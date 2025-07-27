@@ -89,7 +89,7 @@ export default function StudentDashboardPage() {
                                 <div className="relative h-32 w-32 shrink-0">
                                     <CircularProgress percentage={validityPercentage} />
                                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                        <span className="text-4xl font-bold text-primary">{student.daysRemaining}</span>
+                                        <span className="text-3xl font-bold text-primary">{student.daysRemaining}</span>
                                     </div>
                                 </div>
                             </TooltipTrigger>

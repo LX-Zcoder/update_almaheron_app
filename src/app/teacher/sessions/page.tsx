@@ -8,8 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Mic } from 'lucide-react';
+import { Mic, Users, X } from 'lucide-react';
 
 export default function TeacherSessionsPage() {
     const [isSessionActive, setIsSessionActive] = React.useState(false);
@@ -34,29 +33,32 @@ export default function TeacherSessionsPage() {
 
     if (isSessionActive) {
         return (
-             <Card className="max-w-2xl mx-auto">
-                <CardHeader>
-                    <Alert variant="destructive" className="flex items-center gap-4">
-                         <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-red-500 text-white">
-                            <Mic className="h-6 w-6" />
-                            <div className="absolute inset-0 rounded-full bg-red-500 animate-ping"></div>
+             <Card className="max-w-2xl mx-auto overflow-hidden border-destructive/50 shadow-lg shadow-destructive/10">
+                <div className="p-8 bg-gradient-to-br from-background to-destructive/10 text-center space-y-6">
+                    <div className="relative inline-flex items-center justify-center">
+                        <div className="absolute h-40 w-40 rounded-full bg-destructive/20 animate-ping -z-0"></div>
+                        <div className="relative flex h-32 w-32 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                            <Mic className="h-16 w-16" />
                         </div>
-                        <div>
-                            <AlertTitle className="text-lg font-bold">الحلقة نشطة الآن</AlertTitle>
-                            <AlertDescription>
-                                عنوان الحلقة: تسميع سورة البقرة - الآيات 1-50
-                            </AlertDescription>
+                    </div>
+                    
+                    <h2 className="text-2xl font-bold">الحلقة نشطة الآن</h2>
+                    <p className="text-muted-foreground">عنوان الحلقة: تسميع سورة البقرة - الآيات 1-50</p>
+
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                        <div className="p-4 rounded-lg bg-background/50">
+                            <div className="text-4xl font-bold font-mono text-destructive">{formatTime(elapsedTime)}</div>
+                            <div className="text-sm text-muted-foreground mt-1">المدة</div>
                         </div>
-                    </Alert>
-                </CardHeader>
-                <CardContent className="text-center space-y-4">
-                    <div className="text-4xl font-bold font-mono">{formatTime(elapsedTime)}</div>
-                    <div className="text-muted-foreground">المدة</div>
-                    <div className="text-2xl font-bold">25</div>
-                    <div className="text-muted-foreground">عدد المستمعين</div>
-                </CardContent>
-                <CardFooter>
-                    <Button variant="destructive" size="lg" className="w-full" onClick={() => {setIsSessionActive(false); setElapsedTime(0);}}>
+                        <div className="p-4 rounded-lg bg-background/50">
+                            <div className="text-4xl font-bold font-mono text-destructive">25</div>
+                            <div className="text-sm text-muted-foreground mt-1">المستمعون</div>
+                        </div>
+                    </div>
+                </div>
+                <CardFooter className="p-4 bg-background">
+                    <Button variant="destructive" size="lg" className="w-full text-lg" onClick={() => {setIsSessionActive(false); setElapsedTime(0);}}>
+                        <X className="ml-2 h-5 w-5" />
                         إنهاء الحلقة
                     </Button>
                 </CardFooter>
