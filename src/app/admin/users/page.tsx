@@ -1,6 +1,198 @@
 
 'use client'
 
+import { useState } from 'react';
+import { MoreHorizontal, PlusCircle, Search, FileDown } from 'lucide-react';
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    CardDescription,
+} from '@/components/ui/card';
+import {
+    Tabs,
+    TabsContent,
+    TabsList,
+    TabsTrigger,
+} from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+
+const users = [
+    {
+        id: 1,
+        name: 'أحمد محمود',
+        email: 'ahmad.mahmoud@example.com',
+        phone: '01012345678',
+        type: 'student',
+        status: 'active',
+        createdAt: '2023-10-25',
+        avatar: '',
+    },
+    {
+        id: 2,
+        name: 'فاطمة الزهراء',
+        email: 'fatima.zahraa@example.com',
+        phone: '01123456789',
+        type: 'teacher',
+        status: 'active',
+        createdAt: '2023-10-24',
+        avatar: '',
+    },
+    {
+        id: 3,
+        name: 'علي حسن',
+        email: 'ali.hassan@example.com',
+        phone: '01234567890',
+        type: 'student',
+        status: 'pending',
+        createdAt: '2023-10-23',
+        avatar: '',
+    },
+    {
+        id: 4,
+        name: 'سارة إبراهيم',
+        email: 'sara.ibrahim@example.com',
+        phone: '01543210987',
+        type: 'teacher',
+        status: 'inactive',
+        createdAt: '2023-10-22',
+        avatar: '',
+    },
+    {
+        id: 5,
+        name: 'خالد عبد الله',
+        email: 'khaled.abdullah@example.com',
+        phone: '01098765432',
+        type: 'admin',
+        status: 'active',
+        createdAt: '2023-10-21',
+        avatar: '',
+    },
+];
+
+const statusMap = {
+    active: { text: 'نشط', variant: 'secondary' as const, className: 'bg-green-100 text-green-800' },
+    pending: { text: 'قيد المراجعة', variant: 'secondary' as const, className: 'bg-yellow-100 text-yellow-800' },
+    inactive: { text: 'غير نشط', variant: 'destructive' as const, className: 'bg-red-100 text-red-800' },
+};
+
+const userTypeMap = {
+    student: 'طالب',
+    teacher: 'معلم',
+    admin: 'أدمن',
+};
+
 export default function UsersPage() {
-    return <div>إدارة المستخدمين</div>
+    return (
+        <Tabs defaultValue="all">
+            <div className="flex items-center">
+                <TabsList>
+                    <TabsTrigger value="all">الكل</TabsTrigger>
+                    <TabsTrigger value="students">طلاب</TabsTrigger>
+                    <TabsTrigger value="teachers">معلمين</TabsTrigger>
+                    <TabsTrigger value="admins">أدمن</TabsTrigger>
+                </TabsList>
+                <div className="ml-auto flex items-center gap-2">
+                    <Button variant="outline" size="sm" className="h-8 gap-1">
+                        <FileDown className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        تصدير
+                        </span>
+                    </Button>
+                    <Button size="sm" className="h-8 gap-1">
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        إضافة مستخدم
+                        </span>
+                    </Button>
+                </div>
+            </div>
+            <TabsContent value="all">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>إدارة المستخدمين</CardTitle>
+                        <CardDescription>عرض وإدارة جميع المستخدمين في النظام.</CardDescription>
+                         <div className="relative mt-4">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input placeholder="ابحث بالاسم أو البريد الإلكتروني..." className="pl-10" />
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[80px]">الصورة</TableHead>
+                                    <TableHead>الاسم</TableHead>
+                                    <TableHead>النوع</TableHead>
+                                    <TableHead>الحالة</TableHead>
+                                    <TableHead>البريد الإلكتروني</TableHead>
+                                    <TableHead>رقم الهاتف</TableHead>
+                                    <TableHead>تاريخ التسجيل</TableHead>
+                                    <TableHead><span className="sr-only">الإجراءات</span></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {users.map((user) => (
+                                    <TableRow key={user.id}>
+                                        <TableCell>
+                                            <Avatar className="w-10 h-10">
+                                                <AvatarImage src={user.avatar} alt={user.name} data-ai-hint="user avatar" />
+                                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                        </TableCell>
+                                        <TableCell className="font-medium">{user.name}</TableCell>
+                                        <TableCell>{userTypeMap[user.type as keyof typeof userTypeMap]}</TableCell>
+                                        <TableCell>
+                                            <Badge variant={statusMap[user.status as keyof typeof statusMap].variant} className={statusMap[user.status as keyof typeof statusMap].className}>
+                                                {statusMap[user.status as keyof typeof statusMap].text}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell>{user.email}</TableCell>
+                                        <TableCell>{user.phone}</TableCell>
+                                        <TableCell>{user.createdAt}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                                        <span className="sr-only">فتح القائمة</span>
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
+                                                    <DropdownMenuItem>عرض</DropdownMenuItem>
+                                                    <DropdownMenuItem>تعديل</DropdownMenuItem>
+                                                    <DropdownMenuItem>تعطيل</DropdownMenuItem>
+                                                    <DropdownMenuItem className="text-red-600">حذف</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+        </Tabs>
+    );
 }
