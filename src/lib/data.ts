@@ -256,17 +256,34 @@ const teacherRecentSessions: Session[] = [
     { id: 5, title: 'تسميع الجزء الثلاثون', date: '2024-05-16', listeners: 55, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
 ];
 
+let currentUser: User | null = null;
+
 
 // Data access functions
 export const db = {
     getUsers: () => users,
     getCodes: () => codes,
     getNotifications: () => notifications,
-    getStudentById: (id: number): User | undefined => users.find(u => u.type === 'student' && u.id === id),
+    getStudentById: (id: number): User | undefined => {
+        if (currentUser && currentUser.id === id && currentUser.type === 'student') return currentUser;
+        return users.find(u => u.type === 'student' && u.id === id)
+    },
     getStudents: () => users.filter(u => u.type === 'student'),
     getRecentSessions: () => sessions,
     getTeachers: () => teachers,
     getTeacherById: (id: number): Teacher | undefined => {
+        if (currentUser && currentUser.id === id && currentUser.type === 'teacher') {
+             const teacherProfile = teachers.find(t => t.id === id); // assuming ids match
+             if(teacherProfile){
+                return {
+                    ...teacherProfile,
+                    name: currentUser.name,
+                    avatar: currentUser.avatar,
+                    subscriptionEndDate: currentUser.subscriptionEndDate,
+                };
+             }
+        }
+        
         const teacherUser = users.find(u => u.type === 'teacher' && u.id === id);
         const teacherProfile = teachers.find(t => t.id === id); // assuming ids match
         if (teacherUser && teacherProfile) {
@@ -277,10 +294,16 @@ export const db = {
         }
         return undefined;
     },
-    getTeacher: (id: number) => users.find(u => u.type === 'teacher' && u.id === id),
+    getTeacher: (id: number) => {
+        if (currentUser && currentUser.id === id && currentUser.type === 'teacher') return currentUser;
+        return users.find(u => u.type === 'teacher' && u.id === id)
+    },
     getTeacherRecentSessions: () => teacherRecentSessions,
     login: (emailOrPhone: string, password_param: string): User | undefined => {
         const user = users.find(u => (u.email === emailOrPhone || u.phone === emailOrPhone) && u.password === password_param);
+        if (user) {
+            currentUser = user;
+        }
         return user;
     },
     registerUser: (userData: Omit<User, 'id' | 'status' | 'createdAt' | 'avatar'>): User | undefined => {
@@ -298,6 +321,10 @@ export const db = {
             subscriptionEndDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(), // 1 day free trial
         };
         users.push(newUser);
+        currentUser = newUser;
         return newUser;
+    },
+    logout: () => {
+        currentUser = null;
     }
 };

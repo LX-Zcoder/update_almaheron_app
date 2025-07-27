@@ -14,7 +14,8 @@ import {
   LogOut,
   User as UserIcon,
   Users,
-  Radio
+  Radio,
+  PanelLeft,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -88,7 +89,7 @@ function TeacherLayoutContent({
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
   const [teacher, setTeacher] = React.useState(db.getTeacherById(2)); // mock: assuming teacher with id 2 is logged in
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
 
   React.useEffect(() => {
@@ -157,7 +158,7 @@ function TeacherLayoutContent({
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
-                            <Link href="/">
+                             <Link href="/" onClick={() => db.logout()}>
                                 <LogOut />
                                 <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
@@ -169,8 +170,11 @@ function TeacherLayoutContent({
 
         <SidebarInset>
             <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
-                <div className="flex items-center gap-2">
-                    <SidebarTrigger className="" />
+                 <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar}>
+                        <PanelLeft className="h-5 w-5" />
+                        <span className="sr-only">Toggle Sidebar</span>
+                    </Button>
                     <h1 className="text-lg font-semibold md:text-xl">{getPageTitle()}</h1>
                 </div>
 
@@ -199,7 +203,7 @@ function TeacherLayoutContent({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
-                                <Link href="/">
+                                 <Link href="/" onClick={() => db.logout()}>
                                     <LogOut className="mr-2 h-4 w-4" />
                                     <span>تسجيل الخروج</span>
                                 </Link>

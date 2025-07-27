@@ -15,6 +15,7 @@ import {
   LogOut,
   User as UserIcon,
   BookOpen,
+  PanelLeft
 } from 'lucide-react';
 import {
   Sidebar,
@@ -41,6 +42,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { db } from '@/lib/data';
 
 const menuItems = [
     { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
@@ -83,7 +85,7 @@ function AdminLayoutContent({
 }) {
   const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
 
   const toggleTheme = () => {
@@ -148,7 +150,7 @@ function AdminLayoutContent({
                  <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
-                            <Link href="/">
+                            <Link href="/" onClick={() => db.logout()}>
                                 <LogOut />
                                 <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
@@ -160,8 +162,11 @@ function AdminLayoutContent({
 
         <SidebarInset>
             <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
-                <div className="flex items-center gap-2">
-                    <SidebarTrigger className="" />
+                 <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar}>
+                        <PanelLeft className="h-5 w-5" />
+                        <span className="sr-only">Toggle Sidebar</span>
+                    </Button>
                     <h1 className="text-xl font-semibold md:text-2xl">{getPageTitle()}</h1>
                 </div>
 
@@ -190,7 +195,7 @@ function AdminLayoutContent({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
-                               <Link href="/">
+                               <Link href="/" onClick={() => db.logout()}>
                                 <LogOut className="mr-2 h-4 w-4" />
                                 <span>تسجيل الخروج</span>
                                </Link>
