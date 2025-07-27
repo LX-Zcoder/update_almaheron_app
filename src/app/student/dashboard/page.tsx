@@ -24,6 +24,55 @@ const stats = [
 
 const recentSessions = db.getRecentSessions();
 
+function ValidityCircle({ daysRemaining, totalDays }: { daysRemaining: number, totalDays: number }) {
+    const percentage = (daysRemaining / totalDays) * 100;
+    const circumference = 2 * Math.PI * 45; // 2 * pi * r
+    const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
+    return (
+         <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <div className="relative h-32 w-32">
+                        <svg className="w-full h-full" viewBox="0 0 100 100">
+                            {/* Background circle */}
+                            <circle
+                                className="text-gray-200 dark:text-gray-700"
+                                strokeWidth="10"
+                                stroke="currentColor"
+                                fill="transparent"
+                                r="45"
+                                cx="50"
+                                cy="50"
+                            />
+                            {/* Progress circle */}
+                            <circle
+                                className="text-primary"
+                                strokeWidth="10"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={strokeDashoffset}
+                                strokeLinecap="round"
+                                stroke="currentColor"
+                                fill="transparent"
+                                r="45"
+                                cx="50"
+                                cy="50"
+                                style={{ transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }}
+                            />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-3xl font-bold text-primary">{daysRemaining}</span>
+                        </div>
+                    </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>ينتهي الاشتراك في: {new Date(Date.now() + daysRemaining * 24 * 60 * 60 * 1000).toLocaleDateString('ar-EG')}</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    );
+}
+
 export default function StudentDashboardPage() {
     return (
         <div className="space-y-4 md:space-y-6">
@@ -38,6 +87,9 @@ export default function StudentDashboardPage() {
                             <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
                             <p className="text-sm text-muted-foreground">كود الدعوة: <span className="font-mono text-primary">{student.invitationCode}</span></p>
                         </div>
+                    </div>
+                     <div className="flex-shrink-0">
+                        <ValidityCircle daysRemaining={student.daysRemaining} totalDays={student.totalDays} />
                     </div>
                 </CardContent>
             </Card>
