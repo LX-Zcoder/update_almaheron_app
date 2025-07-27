@@ -8,7 +8,6 @@ import {
   Home,
   PlusCircle,
   Settings,
-  Bell,
   Sun,
   Moon,
   LogOut,
@@ -152,10 +151,6 @@ function TeacherLayoutContent({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                    <Button variant="ghost" size="icon" onClick={() => setNotificationsOpen(true)}>
-                        <Bell className="h-5 w-5" />
-                        <span className="sr-only">Notifications</span>
-                    </Button>
                     <Button variant="ghost" size="icon" onClick={toggleTheme}>
                         {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                         <span className="sr-only">Toggle theme</span>

@@ -8,7 +8,6 @@ import {
   Home,
   Users,
   Settings,
-  Bell,
   Sun,
   Moon,
   LogOut,
@@ -152,11 +151,6 @@ function StudentLayoutContent({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                    <Button variant="ghost" size="icon" className="relative" onClick={() => setNotificationsOpen(true)}>
-                        <Bell className="h-5 w-5" />
-                        <Badge className="absolute -top-1 -right-1 h-4 w-4 justify-center p-1 text-xs" variant="destructive">3</Badge>
-                        <span className="sr-only">Notifications</span>
-                    </Button>
                     <Button variant="ghost" size="icon" onClick={toggleTheme}>
                         {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                         <span className="sr-only">Toggle theme</span>

@@ -8,7 +8,6 @@ import {
   Home,
   Users,
   Ticket,
-  Bell,
   Settings,
   Sun,
   Moon,
@@ -45,7 +44,6 @@ const menuItems = [
     { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/admin/users', label: 'المستخدمين', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
-    { href: '/admin/notifications', label: 'الإشعارات', icon: Bell },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -82,7 +80,6 @@ function AdminLayoutContent({
 }) {
   const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
-  const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
@@ -160,10 +157,6 @@ function AdminLayoutContent({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                    <Button variant="ghost" size="icon" onClick={() => setNotificationsOpen(true)}>
-                        <Bell className="h-5 w-5" />
-                        <span className="sr-only">Notifications</span>
-                    </Button>
                     <Button variant="ghost" size="icon" onClick={toggleTheme}>
                         {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                         <span className="sr-only">Toggle theme</span>
@@ -199,17 +192,6 @@ function AdminLayoutContent({
             </header>
             <main className="flex-1 overflow-auto bg-muted/40 p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
             <BottomNavBar items={menuItems} />
-            <Sheet open={isNotificationsOpen} onOpenChange={setNotificationsOpen}>
-              <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>الإشعارات</SheetTitle>
-                  <SheetDescription>
-                    هنا يمكنك رؤية آخر التحديثات والطلبات.
-                  </SheetDescription>
-                </SheetHeader>
-                {/* Notification content will go here */}
-              </SheetContent>
-            </Sheet>
         </SidebarInset>
     </SidebarProvider>
   );
