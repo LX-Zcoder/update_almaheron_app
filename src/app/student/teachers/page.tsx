@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Search, Plus, Check } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { db } from '@/lib/data';
 
 const initialTeachers = db.getTeachers();
@@ -24,52 +25,52 @@ export default function TeachersPage() {
     }
 
     const filteredTeachers = teacherList.filter(teacher => 
-        teacher.name.toLowerCase().includes(searchTerm.toLowerCase())
+        teacher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        teacher.specialty.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
+            <div className="relative">
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input 
+                    placeholder="ابحث عن معلم بالاسم أو التخصص..." 
+                    className="pr-10" 
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                />
+            </div>
+
             <Card>
-                <CardContent className="pt-6">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            placeholder="ابحث عن معلم..." 
-                            className="pl-10" 
-                            value={searchTerm}
-                            onChange={e => setSearchTerm(e.target.value)}
-                        />
+                <CardContent className="p-0">
+                    <div className="space-y-0">
+                        {filteredTeachers.map((teacher, index) => (
+                            <div key={teacher.id}>
+                                <div className="flex items-center gap-4 p-3 hover:bg-muted/50 transition-colors">
+                                    <Avatar className="h-12 w-12">
+                                        <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
+                                        <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1">
+                                        <h3 className="font-semibold">{teacher.name}</h3>
+                                        <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
+                                    </div>
+                                    <Button 
+                                        variant={teacher.isFollowing ? "default" : "outline"} 
+                                        size="sm"
+                                        onClick={() => handleFollowToggle(teacher.id)}
+                                        className="w-[90px]"
+                                    >
+                                        {teacher.isFollowing ? <Check className="ml-2 h-4 w-4" /> : <Plus className="ml-2 h-4 w-4" />}
+                                        {teacher.isFollowing ? 'تتابعه' : 'متابعة'}
+                                    </Button>
+                                </div>
+                                {index < filteredTeachers.length - 1 && <Separator />}
+                            </div>
+                        ))}
                     </div>
                 </CardContent>
             </Card>
-
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredTeachers.map(teacher => (
-                    <Card key={teacher.id}>
-                        <CardContent className="pt-6 flex flex-col items-center text-center">
-                            <Avatar className="h-24 w-24 mb-4">
-                                <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
-                                <AvatarFallback className="text-3xl">{teacher.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <h3 className="text-lg font-semibold">{teacher.name}</h3>
-                            <p className="text-sm text-primary mb-3">{teacher.specialty}</p>
-                            <div className="flex gap-4 text-sm text-muted-foreground mb-4">
-                                <span>{teacher.followers} متابع</span>
-                                <span>&bull;</span>
-                                <span>{teacher.sessions} حلقة</span>
-                            </div>
-                            <Button 
-                                variant={teacher.isFollowing ? "default" : "outline"} 
-                                className="w-full"
-                                onClick={() => handleFollowToggle(teacher.id)}
-                            >
-                                {teacher.isFollowing ? <Check className="ml-2 h-4 w-4" /> : <Plus className="ml-2 h-4 w-4" />}
-                                {teacher.isFollowing ? 'تتابعه' : 'متابعة'}
-                            </Button>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
         </div>
     )
 }
