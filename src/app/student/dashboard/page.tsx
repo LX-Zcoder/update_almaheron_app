@@ -31,7 +31,7 @@ const stats = [
 const recentSessions = db.getRecentSessions();
 
 const CircularProgress = ({ percentage }: { percentage: number }) => {
-    const radius = 52;
+    const radius = 60;
     const stroke = 8;
     const normalizedRadius = radius - stroke * 2;
     const circumference = normalizedRadius * 2 * Math.PI;
@@ -86,11 +86,10 @@ export default function StudentDashboardPage() {
                      <TooltipProvider>
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <div className="relative h-28 w-28 shrink-0">
+                                <div className="relative h-32 w-32 shrink-0">
                                     <CircularProgress percentage={validityPercentage} />
                                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                        <span className="text-2xl font-bold text-primary">{student.daysRemaining}</span>
-                                        <span className="text-xs text-muted-foreground">يوم متبقي</span>
+                                        <span className="text-4xl font-bold text-primary">{student.daysRemaining}</span>
                                     </div>
                                 </div>
                             </TooltipTrigger>
@@ -134,8 +133,8 @@ export default function StudentDashboardPage() {
                                         <p className="text-xs text-muted-foreground">بواسطة {session.teacher.name} &bull; {session.time}</p>
                                     </div>
                                 </div>
-                                <Button variant="outline" size="sm">
-                                    استمع
+                                 <Button variant="outline" size="sm" disabled>
+                                    انتهت الحلقة
                                 </Button>
                             </div>
                         ))}
