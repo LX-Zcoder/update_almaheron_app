@@ -4,17 +4,25 @@
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Users, BookCopy, BarChart3 } from 'lucide-react';
 import { db } from '@/lib/data';
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { ChartContainer } from '@/components/ui/chart';
 
 const student = {
   name: 'أحمد محمود',
   avatarUrl: 'https://placehold.co/100x100.png',
   invitationCode: 'STUDENT01',
   daysRemaining: 25,
-  validityPercentage: (25/30) * 100,
+  totalDays: 30,
 };
+
+const validityPercentage = (student.daysRemaining / student.totalDays) * 100;
+const chartData = [
+  { name: 'Remaining', value: student.daysRemaining, fill: 'hsl(var(--primary))' },
+  { name: 'Elapsed', value: student.totalDays - student.daysRemaining, fill: 'hsl(var(--muted))' },
+];
+
 
 const stats = [
     { title: 'المعلمون المتابعون', value: '12', icon: Users },
@@ -28,25 +36,45 @@ export default function StudentDashboardPage() {
     return (
         <div className="space-y-4 md:space-y-6">
             <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-4">
+                <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4">
+                    <div className="flex flex-1 items-center gap-4">
                         <Avatar className="h-16 w-16 border">
                             <AvatarImage src={student.avatarUrl} alt={student.name} data-ai-hint="student avatar" />
                             <AvatarFallback className="text-2xl">{student.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                            <CardTitle className="text-xl">مرحباً {student.name}</CardTitle>
-                            <CardDescription>كود الدعوة: <span className="font-mono text-primary">{student.invitationCode}</span></CardDescription>
+                            <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
+                            <p className="text-sm text-muted-foreground">كود الدعوة: <span className="font-mono text-primary">{student.invitationCode}</span></p>
                         </div>
                     </div>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-2">
-                        <div className="flex justify-between items-center text-sm font-medium">
-                            <span className="text-muted-foreground">صلاحية الكود</span>
-                            <span>{student.daysRemaining} يوم متبقي</span>
+                    <div className="relative h-28 w-28 shrink-0">
+                        <ChartContainer config={{}} className="absolute inset-0">
+                             <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie 
+                                        data={chartData} 
+                                        dataKey="value" 
+                                        nameKey="name" 
+                                        cx="50%" 
+                                        cy="50%" 
+                                        innerRadius={35} 
+                                        outerRadius={45}
+                                        startAngle={90}
+                                        endAngle={-270}
+                                        paddingAngle={0}
+                                        stroke="none"
+                                    >
+                                        {chartData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                                        ))}
+                                    </Pie>
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </ChartContainer>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span className="text-2xl font-bold text-primary">{student.daysRemaining}</span>
+                            <span className="text-xs text-muted-foreground">يوم متبقي</span>
                         </div>
-                        <Progress value={student.validityPercentage} className="h-2" />
                     </div>
                 </CardContent>
             </Card>
