@@ -1,15 +1,13 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, ReactNode } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Camera, Palette, Paintbrush, User } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { Palette, Paintbrush, User, Lock, ChevronLeft } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -18,9 +16,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-
 
 const themes = [
   { name: 'افتراضي', primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
@@ -150,68 +146,133 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
   );
 }
 
+const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors">
+        <div>
+            <p className="font-semibold">{label}</p>
+            {value && <p className="text-sm text-muted-foreground">{value}</p>}
+        </div>
+        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+    </button>
+);
+
 
 export default function StudentSettingsPage() {
+    const [view, setView] = useState('main'); // 'main', 'profile', 'appearance', 'account'
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
+    
+    const renderSubViewHeader = (title: string, onBack: () => void) => (
+         <div className="flex items-center p-2 border-b mb-2">
+            <Button variant="ghost" size="icon" onClick={onBack}>
+                <ChevronLeft className="h-5 w-5 rotate-180" />
+            </Button>
+            <h2 className="text-lg font-semibold">{title}</h2>
+        </div>
+    );
+
+    const renderMainView = () => (
+         <Card>
+            <CardHeader>
+                <CardTitle>الإعدادات</CardTitle>
+                <CardDescription>إدارة ملفك الشخصي وإعدادات حسابك.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+                <div className="divide-y">
+                     <SettingsListItem label="الملف الشخصي" value="عرض وتعديل معلوماتك" onClick={() => setView('profile')} />
+                     <SettingsListItem label="المظهر" value="تخصيص ألوان التطبيق" onClick={() => setView('appearance')} />
+                     <SettingsListItem label="الحساب" value="إدارة أمان حسابك" onClick={() => setView('account')} />
+                </div>
+            </CardContent>
+        </Card>
+    );
+    
+    const renderProfileView = () => (
+        <Card>
+            {renderSubViewHeader("الملف الشخصي", () => setView('main'))}
+            <CardContent className="pt-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                    <div className="flex items-center gap-3">
+                        <User className="h-6 w-6 text-primary" />
+                        <div>
+                            <Label>تعديل الملف الشخصي</Label>
+                            <p className="text-sm text-muted-foreground">
+                                تحديث اسمك، بريدك الإلكتروني، وصورتك الشخصية.
+                            </p>
+                        </div>
+                    </div>
+                    <Button asChild variant="outline" className="w-full sm:w-auto flex-shrink-0">
+                        <Link href="/student/profile">الانتقال للملف الشخصي</Link>
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+
+    const renderAppearanceView = () => (
+         <Card>
+            {renderSubViewHeader("المظهر", () => setView('main'))}
+            <CardContent className="pt-6">
+                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                    <div className="flex items-center gap-3">
+                        <Palette className="h-6 w-6 text-primary" />
+                        <div>
+                            <Label>تخصيص المظهر</Label>
+                            <p className="text-sm text-muted-foreground">
+                                تغيير الألوان الرئيسية للتطبيق.
+                            </p>
+                        </div>
+                    </div>
+                    <Button variant="outline" onClick={() => setCustomizerOpen(true)} className="w-full sm:w-auto flex-shrink-0">تخصيص</Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+
+    const renderAccountView = () => (
+        <Card>
+            {renderSubViewHeader("الحساب", () => setView('main'))}
+            <CardContent className="pt-6 grid gap-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                    <div className="flex items-center gap-3">
+                        <Lock className="h-6 w-6 text-primary" />
+                        <div>
+                            <Label>تغيير كلمة المرور</Label>
+                             <p className="text-sm text-muted-foreground">
+                                يوصى باستخدام كلمة مرور قوية.
+                            </p>
+                        </div>
+                    </div>
+                    <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">تغيير</Button>
+                </div>
+            </CardContent>
+            <CardFooter className="border-t px-6 py-4 mt-6">
+                <Button variant="destructive">حذف الحساب</Button>
+            </CardFooter>
+        </Card>
+    );
+
+
+    const renderCurrentView = () => {
+        switch (view) {
+            case 'profile':
+                return renderProfileView();
+            case 'appearance':
+                return renderAppearanceView();
+            case 'account':
+                return renderAccountView();
+            case 'main':
+            default:
+                return renderMainView();
+        }
+    };
+
+
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>الملف الشخصي</CardTitle>
-                    <CardDescription>عرض وتعديل معلوماتك الشخصية.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
-                        <div className="flex items-center gap-3">
-                            <User className="h-6 w-6 text-primary" />
-                            <div>
-                                <Label>تعديل الملف الشخصي</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    تحديث اسمك، بريدك الإلكتروني، وصورتك الشخصية.
-                                </p>
-                            </div>
-                        </div>
-                        <Button asChild variant="outline" className="w-full sm:w-auto flex-shrink-0">
-                            <Link href="/student/profile">الانتقال للملف الشخصي</Link>
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>إعدادات التطبيق</CardTitle>
-                     <CardDescription>إدارة الإعدادات التي تؤثر على تجربتك.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
-                        <div className="flex items-center gap-3">
-                            <Palette className="h-6 w-6 text-primary" />
-                            <div>
-                                <Label>تخصيص المظهر</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    تغيير الألوان الرئيسية للتطبيق.
-                                </p>
-                            </div>
-                        </div>
-                        <Button variant="outline" onClick={() => setCustomizerOpen(true)} className="w-full sm:w-auto flex-shrink-0">تخصيص</Button>
-                    </div>
-                </CardContent>
-            </Card>
-            
-            <Card>
-                <CardHeader>
-                    <CardTitle>الحساب</CardTitle>
-                    <CardDescription>إدارة أمان حسابك.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                    <Button variant="outline">تغيير كلمة المرور</Button>
-                </CardContent>
-                 <CardFooter className="border-t px-6 py-4">
-                    <Button variant="destructive">حذف الحساب</Button>
-                </CardFooter>
-            </Card>
+            {renderCurrentView()}
             <ThemeCustomizerDialog open={isCustomizerOpen} onOpenChange={setCustomizerOpen} />
         </div>
     );
 }
+
+    

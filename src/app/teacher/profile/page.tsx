@@ -8,8 +8,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { ChevronLeft, User, Lock, Palette, Camera } from 'lucide-react';
+import { ChevronLeft, User, Lock, Palette, Camera, Paintbrush } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 // Mock data, in a real app this would come from state management or an API
 const teacherData = {
@@ -21,8 +29,136 @@ const teacherData = {
     descriptionStatus: 'approved' as 'approved' | 'pending' | 'rejected'
 };
 
+const themes = [
+  { name: 'افتراضي', primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
+  { name: 'محيط', primary: '#3B82F6', accent: '#06B6D4', background: '#EFF6FF' },
+  { name: 'صحراء', primary: '#D97706', accent: '#F59E0B', background: '#FFFBEB' },
+  { name: 'غابة', primary: '#16A34A', accent: '#4ADE80', background: '#F0FDF4' },
+];
+
+function hexToHsl(hex: string) {
+  let r = parseInt(hex.substring(1, 3), 16) / 255;
+  let g = parseInt(hex.substring(3, 5), 16) / 255;
+  let b = parseInt(hex.substring(5, 7), 16) / 255;
+
+  let max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+
+  if (max !== min) {
+    let d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+
+  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
+
+function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+  const { toast } = useToast();
+  const [currentThemeName, setCurrentThemeName] = useState(themes[0].name);
+  const [colors, setColors] = useState({
+      primary: themes[0].primary,
+      accent: themes[0].accent,
+      background: themes[0].background,
+  });
+
+  const selectTheme = (theme: typeof themes[0]) => {
+    setCurrentThemeName(theme.name);
+    setColors({
+        primary: theme.primary,
+        accent: theme.accent,
+        background: theme.background,
+    });
+  }
+
+  const applyCustomColors = () => {
+    const root = document.documentElement;
+    root.style.setProperty('--primary', hexToHsl(colors.primary));
+    root.style.setProperty('--accent', hexToHsl(colors.accent));
+    root.style.setProperty('--background', hexToHsl(colors.background));
+
+    toast({
+        title: "تم تطبيق المظهر بنجاح!",
+        description: "تم تحديث ألوان التطبيق.",
+        className: "bg-green-600 border-green-600 text-white",
+    });
+
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>تخصيص مظهر التطبيق</DialogTitle>
+          <DialogDescription>
+            اختر أحد الثيمات الجاهزة أو قم بتعيين الألوان بنفسك.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 py-4">
+           <div className="md:col-span-1 space-y-4">
+                <h3 className="text-lg font-medium">الثيمات الجاهزة</h3>
+                <div className="flex flex-row md:flex-col gap-2">
+                    {themes.map(theme => (
+                        <div key={theme.name} className="cursor-pointer flex-1" onClick={() => selectTheme(theme)}>
+                            <div className="p-1 border-2 rounded-lg" style={{ borderColor: currentThemeName === theme.name ? colors.primary : 'transparent' }}>
+                                <div className="flex items-center justify-center h-12 rounded-md" style={{ backgroundColor: theme.background }}>
+                                    <div className="flex gap-2">
+                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.primary }}></div>
+                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.accent }}></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p className="text-xs font-medium text-center mt-1">{theme.name}</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+             <div className="md:col-span-3">
+                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="primaryColor">اللون الرئيسي</Label>
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="primaryColor" value={colors.primary} onChange={(e) => setColors({...colors, primary: e.target.value})} className="p-1 h-10 w-14" />
+                            <Input value={colors.primary.toUpperCase()} onChange={(e) => setColors({...colors, primary: e.target.value})} />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="accentColor">اللون الثانوي (Accent)</Label>
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="accentColor" value={colors.accent} onChange={(e) => setColors({...colors, accent: e.target.value})} className="p-1 h-10 w-14" />
+                            <Input value={colors.accent.toUpperCase()} onChange={(e) => setColors({...colors, accent: e.target.value})} />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="backgroundColor">الخلفية</Label>
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="backgroundColor" value={colors.background} onChange={(e) => setColors({...colors, background: e.target.value})} className="p-1 h-10 w-14" />
+                            <Input value={colors.background.toUpperCase()} onChange={(e) => setColors({...colors, background: e.target.value})} />
+                        </div>
+                    </div>
+                </div>
+             </div>
+        </div>
+        <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2 pt-4">
+             <Button variant="ghost" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">إلغاء</Button>
+            <Button onClick={applyCustomColors} className="w-full sm:w-auto">
+                <Paintbrush className="ml-2 h-4 w-4" />
+                تطبيق التغييرات
+            </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
-    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b hover:bg-muted/50 transition-colors">
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors">
         <div>
             <p className="font-semibold">{label}</p>
             {value && <p className="text-sm text-muted-foreground">{value}</p>}
@@ -49,6 +185,7 @@ export default function TeacherProfilePage() {
     const [view, setView] =useState('main'); // 'main', 'personal', 'security', 'appearance'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description'
     const [teacher, setTeacher] = useState(teacherData);
+    const [isCustomizerOpen, setCustomizerOpen] = useState(false);
     const { toast } = useToast();
 
     const handleSave = (field: string, value: string) => {
@@ -187,7 +324,7 @@ export default function TeacherProfilePage() {
             {renderSubViewHeader("المظهر", () => setView('main'))}
              <CardContent className="p-0">
                 <div className="divide-y">
-                    <SettingsListItem label="تخصيص الألوان" onClick={() => { /* Logic to open theme customizer */ }} />
+                    <SettingsListItem label="تخصيص الألوان" onClick={() => { setCustomizerOpen(true) }} />
                 </div>
             </CardContent>
         </Card>
@@ -207,5 +344,12 @@ export default function TeacherProfilePage() {
         }
     };
 
-    return <div className="space-y-6">{renderCurrentView()}</div>;
+    return (
+        <div className="space-y-6">
+            {renderCurrentView()}
+            <ThemeCustomizerDialog open={isCustomizerOpen} onOpenChange={setCustomizerOpen} />
+        </div>
+    );
 }
+
+    

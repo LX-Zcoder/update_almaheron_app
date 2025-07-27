@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, ReactNode } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Camera, Palette, Bell, Lock, Paintbrush } from 'lucide-react';
+import { Camera, Palette, Bell, Lock, Paintbrush, ChevronLeft } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import {
   Dialog,
@@ -17,7 +17,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
 const themes = [
@@ -148,105 +147,169 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
   );
 }
 
+const adminData = {
+    fullName: "الأدمن الرئيسي",
+    email: "admin@example.com",
+    avatar: "https://placehold.co/100x100.png",
+};
+
+
+const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors">
+        <div>
+            <p className="font-semibold">{label}</p>
+            {value && <p className="text-sm text-muted-foreground">{value}</p>}
+        </div>
+        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+    </button>
+);
 
 export default function AdminSettingsPage() {
+    const [view, setView] = useState('main'); // 'main', 'profile', 'general', 'security'
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
+    const { toast } = useToast();
+
+    const handleSave = () => {
+        toast({
+            title: "تم حفظ التغييرات بنجاح!",
+        });
+    }
+
+    const renderSubViewHeader = (title: string, onBack: () => void) => (
+         <div className="flex items-center p-2 border-b mb-2">
+            <Button variant="ghost" size="icon" onClick={onBack}>
+                <ChevronLeft className="h-5 w-5 rotate-180" />
+            </Button>
+            <h2 className="text-lg font-semibold">{title}</h2>
+        </div>
+    );
+
+    const renderMainView = () => (
+        <Card>
+            <CardHeader>
+                <CardTitle>الإعدادات</CardTitle>
+                <CardDescription>إدارة إعدادات حسابك والتطبيق.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+                <div className="divide-y">
+                     <SettingsListItem label="الملف الشخصي للمدير" onClick={() => setView('profile')} />
+                     <SettingsListItem label="إعدادات التطبيق العامة" onClick={() => setView('general')} />
+                     <SettingsListItem label="الأمان" onClick={() => setView('security')} />
+                </div>
+            </CardContent>
+        </Card>
+    );
+
+    const renderProfileView = () => (
+        <Card>
+            {renderSubViewHeader("الملف الشخصي للمدير", () => setView('main'))}
+            <CardContent className="space-y-4 pt-6">
+                <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
+                     <div className="relative">
+                        <Avatar className="h-20 w-20">
+                            <AvatarImage src={adminData.avatar} data-ai-hint="admin avatar" />
+                            <AvatarFallback>أ</AvatarFallback>
+                        </Avatar>
+                         <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full">
+                            <Camera className="h-4 w-4" />
+                            <span className="sr-only">تغيير الصورة</span>
+                        </Button>
+                    </div>
+                     <div className="flex-1">
+                        <h3 className="text-lg font-semibold">{adminData.fullName}</h3>
+                        <p className="text-sm text-muted-foreground">{adminData.email}</p>
+                    </div>
+                </div>
+                <Separator />
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="fullName">الاسم الكامل</Label>
+                        <Input id="fullName" defaultValue={adminData.fullName} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="email">البريد الإلكتروني</Label>
+                        <Input id="email" type="email" defaultValue={adminData.email} />
+                    </div>
+                </div>
+            </CardContent>
+            <CardFooter className="border-t px-6 py-4 mt-6">
+                <Button onClick={handleSave}>حفظ التغييرات</Button>
+            </CardFooter>
+        </Card>
+    );
+
+    const renderGeneralView = () => (
+        <Card>
+            {renderSubViewHeader("إعدادات التطبيق العامة", () => setView('main'))}
+            <CardContent className="space-y-4 pt-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                    <div className="flex items-center gap-3">
+                        <Palette className="h-6 w-6 text-primary" />
+                        <div>
+                            <Label>تخصيص المظهر</Label>
+                            <p className="text-sm text-muted-foreground">
+                                تغيير الألوان الرئيسية للتطبيق.
+                            </p>
+                        </div>
+                    </div>
+                    <Button variant="outline" onClick={() => setCustomizerOpen(true)} className="w-full sm:w-auto flex-shrink-0">تخصيص</Button>
+                </div>
+                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                    <div className="flex items-center gap-3">
+                        <Bell className="h-6 w-6 text-primary" />
+                        <div>
+                            <Label>إشعارات النظام</Label>
+                            <p className="text-sm text-muted-foreground">
+                                إرسال إشعارات لجميع المستخدمين.
+                            </p>
+                        </div>
+                    </div>
+                    <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">إرسال إشعار</Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+
+    const renderSecurityView = () => (
+         <Card>
+            {renderSubViewHeader("الأمان", () => setView('main'))}
+            <CardContent className="grid gap-4 pt-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                    <div className="flex items-center gap-3">
+                        <Lock className="h-6 w-6 text-primary" />
+                        <div>
+                            <Label>كلمة المرور</Label>
+                            <p className="text-sm text-muted-foreground">
+                                تغيير كلمة المرور الخاصة بحساب المدير.
+                            </p>
+                        </div>
+                    </div>
+                    <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">تغيير</Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+
+    const renderCurrentView = () => {
+        switch (view) {
+            case 'profile':
+                return renderProfileView();
+            case 'general':
+                return renderGeneralView();
+            case 'security':
+                return renderSecurityView();
+            case 'main':
+            default:
+                return renderMainView();
+        }
+    };
 
     return (
         <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>الملف الشخصي للمدير</CardTitle>
-                    <CardDescription>تحديث بيانات حساب المدير.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
-                         <div className="relative">
-                            <Avatar className="h-20 w-20">
-                                <AvatarImage src="https://placehold.co/100x100.png" data-ai-hint="admin avatar" />
-                                <AvatarFallback>أ</AvatarFallback>
-                            </Avatar>
-                             <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full">
-                                <Camera className="h-4 w-4" />
-                                <span className="sr-only">تغيير الصورة</span>
-                            </Button>
-                        </div>
-                         <div className="flex-1">
-                            <h3 className="text-lg font-semibold">الأدمن الرئيسي</h3>
-                            <p className="text-sm text-muted-foreground">admin@example.com</p>
-                        </div>
-                    </div>
-                    <Separator />
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="fullName">الاسم الكامل</Label>
-                            <Input id="fullName" defaultValue="الأدمن الرئيسي" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="email">البريد الإلكتروني</Label>
-                            <Input id="email" type="email" defaultValue="admin@example.com" />
-                        </div>
-                    </div>
-                </CardContent>
-                <CardFooter className="border-t px-6 py-4">
-                    <Button>حفظ التغييرات</Button>
-                </CardFooter>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>إعدادات التطبيق العامة</CardTitle>
-                     <CardDescription>إدارة الإعدادات التي تؤثر على جميع المستخدمين.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
-                        <div className="flex items-center gap-3">
-                            <Palette className="h-6 w-6 text-primary" />
-                            <div>
-                                <Label>تخصيص المظهر</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    تغيير الألوان الرئيسية للتطبيق.
-                                </p>
-                            </div>
-                        </div>
-                        <Button variant="outline" onClick={() => setCustomizerOpen(true)} className="w-full sm:w-auto flex-shrink-0">تخصيص</Button>
-                    </div>
-                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
-                        <div className="flex items-center gap-3">
-                            <Bell className="h-6 w-6 text-primary" />
-                            <div>
-                                <Label>إشعارات النظام</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    إرسال إشعارات لجميع المستخدمين.
-                                </p>
-                            </div>
-                        </div>
-                        <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">إرسال إشعار</Button>
-                    </div>
-                </CardContent>
-            </Card>
-            
-            <Card>
-                <CardHeader>
-                    <CardTitle>الأمان</CardTitle>
-                    <CardDescription>إدارة أمان حسابك.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
-                        <div className="flex items-center gap-3">
-                            <Lock className="h-6 w-6 text-primary" />
-                            <div>
-                                <Label>كلمة المرور</Label>
-                                <p className="text-sm text-muted-foreground">
-                                    تغيير كلمة المرور الخاصة بحساب المدير.
-                                </p>
-                            </div>
-                        </div>
-                        <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">تغيير</Button>
-                    </div>
-                </CardContent>
-            </Card>
+            {renderCurrentView()}
             <ThemeCustomizerDialog open={isCustomizerOpen} onOpenChange={setCustomizerOpen} />
         </div>
     );
 }
+
+    
