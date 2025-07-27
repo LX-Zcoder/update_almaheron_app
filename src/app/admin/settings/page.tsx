@@ -20,11 +20,64 @@ import {
 import { cn } from '@/lib/utils';
 
 const themes = [
-  { name: 'افتراضي', primary: '222 68% 32%', accent: '158 81% 42%', background: '210 20% 98%' },
-  { name: 'محيط', primary: '217 91% 60%', accent: '190 81% 48%', background: '204 100% 97%' },
-  { name: 'صحراء', primary: '30 81% 50%', accent: '47 91% 58%', background: '40 50% 95%' },
-  { name: 'غابة', primary: '142 76% 36%', accent: '80 60% 45%', background: '120 10% 96%' },
+  { name: 'افتراضي', primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
+  { name: 'محيط', primary: '#3B82F6', accent: '#06B6D4', background: '#EFF6FF' },
+  { name: 'صحراء', primary: '#D97706', accent: '#F59E0B', background: '#FFFBEB' },
+  { name: 'غابة', primary: '#16A34A', accent: '#4ADE80', background: '#F0FDF4' },
 ];
+
+function hslStringToHex(hsl: string) {
+    const hslValues = hsl.match(/(\d+(\.\d+)?)/g);
+    if (!hslValues || hslValues.length < 3) return "#000000";
+    let h = parseFloat(hslValues[0]);
+    let s = parseFloat(hslValues[1]) / 100;
+    let l = parseFloat(hslValues[2]) / 100;
+    let c = (1 - Math.abs(2 * l - 1)) * s,
+        x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
+        m = l - c / 2,
+        r = 0,
+        g = 0,
+        b = 0;
+    if (0 <= h && h < 60) {
+        r = c; g = x; b = 0;
+    } else if (60 <= h && h < 120) {
+        r = x; g = c; b = 0;
+    } else if (120 <= h && h < 180) {
+        r = 0; g = c; b = x;
+    } else if (180 <= h && h < 240) {
+        r = 0; g = x; b = c;
+    } else if (240 <= h && h < 300) {
+        r = x; g = 0; b = c;
+    } else if (300 <= h && h < 360) {
+        r = c; g = 0; b = x;
+    }
+    r = Math.round((r + m) * 255);
+    g = Math.round((g + m) * 255);
+    b = Math.round((b + m) * 255);
+    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function hexToHsl(hex: string) {
+  let r = parseInt(hex.substring(1, 3), 16) / 255;
+  let g = parseInt(hex.substring(3, 5), 16) / 255;
+  let b = parseInt(hex.substring(5, 7), 16) / 255;
+
+  let max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+
+  if (max !== min) {
+    let d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+
+  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+}
 
 function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
   const [currentTheme, setCurrentTheme] = useState(themes[0]);
@@ -34,22 +87,17 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
   useEffect(() => {
     // This effect can be expanded to load the saved theme from localStorage or a backend
     const root = document.documentElement;
-    root.style.setProperty('--primary', currentTheme.primary);
-    root.style.setProperty('--accent', currentTheme.accent);
-    root.style.setProperty('--background', currentTheme.background);
+    root.style.setProperty('--primary', hexToHsl(currentTheme.primary));
+    root.style.setProperty('--accent', hexToHsl(currentTheme.accent));
+    document.body.style.backgroundColor = currentTheme.background;
     setPrimaryColor(currentTheme.primary);
     setAccentColor(currentTheme.accent);
   }, [currentTheme]);
 
   const applyCustomColors = () => {
     const root = document.documentElement;
-    root.style.setProperty('--primary', primaryColor);
-    root.style.setProperty('--accent', accentColor);
-    // Find a theme that matches these colors or create a new "custom" one
-    const matchingTheme = themes.find(t => t.primary === primaryColor && t.accent === accentColor);
-    if (!matchingTheme) {
-        // Handle custom theme logic if needed
-    }
+    root.style.setProperty('--primary', hexToHsl(primaryColor));
+    root.style.setProperty('--accent', hexToHsl(accentColor));
   };
 
   return (
@@ -67,11 +115,11 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {themes.map(theme => (
                         <div key={theme.name} className="cursor-pointer" onClick={() => setCurrentTheme(theme)}>
-                            <div className="p-2 border-2 rounded-lg" style={{ borderColor: currentTheme.name === theme.name ? `hsl(${theme.primary})` : 'transparent' }}>
-                                <div className="flex items-center justify-center h-16 rounded-md" style={{ backgroundColor: `hsl(${theme.background})` }}>
+                            <div className="p-2 border-2 rounded-lg" style={{ borderColor: currentTheme.name === theme.name ? theme.primary : 'transparent' }}>
+                                <div className="flex items-center justify-center h-16 rounded-md" style={{ backgroundColor: theme.background }}>
                                     <div className="flex gap-2">
-                                        <div className="w-6 h-6 rounded-full" style={{ backgroundColor: `hsl(${theme.primary})` }}></div>
-                                        <div className="w-6 h-6 rounded-full" style={{ backgroundColor: `hsl(${theme.accent})` }}></div>
+                                        <div className="w-6 h-6 rounded-full" style={{ backgroundColor: theme.primary }}></div>
+                                        <div className="w-6 h-6 rounded-full" style={{ backgroundColor: theme.accent }}></div>
                                     </div>
                                 </div>
                             </div>
@@ -83,15 +131,20 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
              <Separator />
             <div>
                 <h3 className="text-lg font-medium mb-4">تخصيص متقدم</h3>
-                 <p className="text-sm text-muted-foreground mb-4">أدخل قيم الألوان بصيغة HSL (e.g., 222 68% 32%).</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="primaryColor">اللون الرئيسي</Label>
-                        <Input id="primaryColor" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} />
+                        <div className="flex items-center gap-2">
+                           <Input type="color" id="primaryColor" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="p-1 h-10 w-14" />
+                           <Input value={primaryColor.toUpperCase()} onChange={(e) => setPrimaryColor(e.target.value)} />
+                        </div>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="accentColor">اللون الثانوي (Accent)</Label>
-                        <Input id="accentColor" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="accentColor" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="p-1 h-10 w-14" />
+                            <Input value={accentColor.toUpperCase()} onChange={(e) => setAccentColor(e.target.value)} />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -210,3 +263,5 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
+
+    
