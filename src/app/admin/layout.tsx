@@ -159,7 +159,6 @@ export default function AdminLayout({
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon">
                         <Bell className="h-5 w-5" />
-                        <Badge className="absolute -top-1 -right-1 h-4 w-4 justify-center p-1 text-xs" variant="destructive">5</Badge>
                         <span className="sr-only">Notifications</span>
                     </Button>
                     <Button variant="ghost" size="icon" onClick={toggleTheme}>
