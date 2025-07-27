@@ -8,32 +8,26 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db, Session } from '@/lib/data';
+import { Separator } from '@/components/ui/separator';
 
 const SessionCard = ({ session }: { session: Session }) => {
     const isActive = session.status === 'active';
     return (
-        <Card className={`transition-all ${isActive ? 'border-primary/50 bg-primary/5' : 'hover:bg-muted/50'}`}>
-            <CardContent className="p-4 flex items-center gap-4">
-                <Avatar className="h-12 w-12 border">
-                    <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar"/>
-                    <AvatarFallback>{session.teacher.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                    <div className="flex justify-between items-start">
-                        <h3 className="font-semibold">{session.title}</h3>
-                        {!isActive && (
-                            <Badge variant="secondary">منتهية</Badge>
-                        )}
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
-                        بواسطة {session.teacher.name} &bull; {session.time}
-                    </p>
-                </div>
-                <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-24">
-                    {isActive ? "انضم الآن" : "انتهت"}
-                </Button>
-            </CardContent>
-        </Card>
+        <div className="flex items-center gap-4 p-4">
+            <Avatar className="h-16 w-16 border">
+                <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar"/>
+                <AvatarFallback className="text-2xl">{session.teacher.name.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+                <h3 className="font-semibold text-lg">{session.title}</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                    بواسطة {session.teacher.name} &bull; {session.time}
+                </p>
+            </div>
+            <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28 text-base">
+                {isActive ? "انضم الآن" : "انتهت"}
+            </Button>
+        </div>
     );
 };
 
@@ -58,18 +52,22 @@ export default function StudentSessionsPage() {
                             <TabsTrigger value="ended">المنتهية</TabsTrigger>
                         </TabsList>
                         <TabsContent value="active" className="mt-4">
-                             <div className="space-y-3">
+                             <div className="divide-y divide-border rounded-md border">
                                 {activeSessions.length > 0 ? (
-                                    activeSessions.map(session => <SessionCard key={session.id} session={session} />)
+                                    activeSessions.map((session) => (
+                                        <SessionCard key={session.id} session={session} />
+                                    ))
                                 ) : (
                                     <p className="text-center text-muted-foreground py-8">لا توجد حلقات نشطة حاليًا.</p>
                                 )}
                             </div>
                         </TabsContent>
                         <TabsContent value="ended" className="mt-4">
-                            <div className="space-y-3">
+                            <div className="divide-y divide-border rounded-md border">
                                 {endedSessions.length > 0 ? (
-                                    endedSessions.map(session => <SessionCard key={session.id} session={session} />)
+                                    endedSessions.map((session) => (
+                                        <SessionCard key={session.id} session={session} />
+                                    ))
                                 ) : (
                                     <p className="text-center text-muted-foreground py-8">لا توجد حلقات منتهية بعد.</p>
                                 )}
