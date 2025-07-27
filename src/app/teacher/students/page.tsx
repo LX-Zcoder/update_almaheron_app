@@ -20,22 +20,22 @@ const StudentList = ({ students }: { students: User[] }) => {
             {students.map((student) => (
                 <div key={student.id}>
                     <div className="flex items-center justify-between gap-4 p-3">
-                        <div className="flex items-center gap-4">
-                            <Avatar className="h-12 w-12">
-                                <AvatarImage src={student.avatar} alt={student.name} data-ai-hint="student avatar" />
-                                <AvatarFallback className="text-xl">{student.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                             <div>
-                                <h3 className="font-semibold">{student.name}</h3>
-                                <p className="text-sm text-muted-foreground">{student.email}</p>
-                            </div>
-                        </div>
-                        
                          {student.isFollower ? (
                             <Badge variant="secondary" className="bg-blue-100 text-blue-800">متابع</Badge>
                         ) : (
                             <Badge variant="outline">غير متابع</Badge>
                         )}
+
+                        <div className="flex items-center gap-4 flex-1 justify-end">
+                             <div className="text-right">
+                                <h3 className="font-semibold">{student.name}</h3>
+                                <p className="text-sm text-muted-foreground">{student.email}</p>
+                            </div>
+                            <Avatar className="h-12 w-12">
+                                <AvatarImage src={student.avatar} alt={student.name} data-ai-hint="student avatar" />
+                                <AvatarFallback className="text-xl">{student.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </div>
                     </div>
                 </div>
             ))}
