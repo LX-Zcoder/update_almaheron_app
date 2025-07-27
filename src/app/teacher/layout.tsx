@@ -46,6 +46,7 @@ const menuItems = [
     { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/teacher/sessions', label: 'الحلقات', icon: Radio },
     { href: '/teacher/students', label: 'الطلاب', icon: Users },
+    { href: '/teacher/profile', label: 'الإعدادات', icon: Settings },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -99,11 +100,12 @@ function TeacherLayoutContent({
       { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
       { href: '/teacher/sessions', label: 'الحلقات', icon: Radio },
       { href: '/teacher/students', label: 'الطلاب', icon: Users },
+      { href: '/teacher/profile', label: 'الإعدادات', icon: Settings },
   ];
 
     const getPageTitle = () => {
       const currentItem = sidebarMenuItems.find(item => pathname.startsWith(item.href));
-       if (pathname.startsWith('/teacher/profile')) return 'الملف الشخصي';
+       if (pathname.startsWith('/teacher/profile')) return 'الملف الشخصي والإعدادات';
       return currentItem ? currentItem.label : 'لوحة تحكم المعلم';
   }
 
@@ -135,10 +137,10 @@ function TeacherLayoutContent({
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname.startsWith('/teacher/profile')} tooltip={{ children: "الملف الشخصي", side: "left"}}>
-                            <Link href="/teacher/profile">
-                                <UserIcon />
-                                <span className="group-data-[collapsible=icon]:hidden">الملف الشخصي</span>
+                        <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
+                            <Link href="/">
+                                <LogOut />
+                                <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -172,8 +174,8 @@ function TeacherLayoutContent({
                             <DropdownMenuSeparator />
                              <DropdownMenuItem asChild>
                                 <Link href="/teacher/profile">
-                                    <UserIcon className="mr-2 h-4 w-4" />
-                                    <span>الملف الشخصي</span>
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    <span>الإعدادات</span>
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
