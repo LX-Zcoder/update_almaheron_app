@@ -3,7 +3,7 @@
 
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Users, Ticket, User, UserCheck } from 'lucide-react';
-import { LineChart, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, Line } from 'recharts';
+import { LineChart, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell } from 'recharts';
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart';
 
 const monthlyRegistrations = [
@@ -22,10 +22,10 @@ const userDistribution = [
 ];
 
 const stats = [
-    { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500', bgColor: 'bg-blue-100' },
-    { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500', bgColor: 'bg-green-100' },
-    { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500', bgColor: 'bg-orange-100' },
-    { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-purple-500', bgColor: 'bg-purple-100' },
+    { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500', bgColor: 'bg-blue-100 dark:bg-blue-900/50' },
+    { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500', bgColor: 'bg-green-100 dark:bg-green-900/50' },
+    { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500', bgColor: 'bg-orange-100 dark:bg-orange-900/50' },
+    { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-purple-500', bgColor: 'bg-purple-100 dark:bg-purple-900/50' },
 ];
 
 export default function AdminDashboardPage() {
@@ -34,11 +34,11 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-2 gap-4">
                 {stats.map((stat) => (
                     <Card key={stat.title}>
-                        <CardContent className="p-4 flex flex-col items-center justify-center gap-2 text-center">
-                             <div className={`p-3 rounded-full ${stat.bgColor}`}>
-                                <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                        <CardContent className="p-3 sm:p-4 flex flex-col items-center justify-center gap-1 sm:gap-2 text-center">
+                             <div className={`p-2 sm:p-3 rounded-full ${stat.bgColor}`}>
+                                <stat.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.color}`} />
                             </div>
-                            <div className="text-2xl font-bold">{stat.value}</div>
+                            <div className="text-xl sm:text-2xl font-bold">{stat.value}</div>
                             <p className="text-xs text-muted-foreground">{stat.title}</p>
                         </CardContent>
                     </Card>
@@ -72,12 +72,16 @@ export default function AdminDashboardPage() {
                     </CardHeader>
                     <CardContent className="flex items-center justify-center p-0">
                          <ChartContainer config={{}} className="h-[250px] w-full">
-                            <ResponsiveContainer width="100%" height={250}>
-                                <LineChart data={userDistribution}>
-                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-                                     <Legend wrapperStyle={{fontSize: "14px"}} />
-                                    <Line type="monotone" dataKey="value" name="العدد" stroke="hsl(var(--chart-1))" strokeWidth={2} />
-                                </LineChart>
+                             <ResponsiveContainer width="100%" height={250}>
+                                <PieChart>
+                                    <Tooltip content={<ChartTooltipContent nameKey="name" />} />
+                                    <Legend wrapperStyle={{fontSize: "14px"}} />
+                                    <Pie data={userDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                        {userDistribution.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                                        ))}
+                                    </Pie>
+                                </PieChart>
                             </ResponsiveContainer>
                         </ChartContainer>
                     </CardContent>
