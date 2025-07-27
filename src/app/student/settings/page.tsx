@@ -61,18 +61,18 @@ export default function StudentSettingsPage() {
                      <CardDescription>خصص تجربة استخدامك للتطبيق.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex flex-row-reverse items-center justify-between rounded-lg border p-4">
                         <div>
-                            <Label htmlFor="dark-mode">الوضع الليلي</Label>
+                            <Label htmlFor="dark-mode" className="text-right block">الوضع الليلي</Label>
                             <p className="text-sm text-muted-foreground">
                                 قم بتفعيل الوضع الليلي لراحة عينيك.
                             </p>
                         </div>
                         <Switch id="dark-mode" />
                     </div>
-                     <div className="flex items-center justify-between rounded-lg border p-4">
+                     <div className="flex flex-row-reverse items-center justify-between rounded-lg border p-4">
                         <div>
-                            <Label htmlFor="notifications">الإشعارات</Label>
+                            <Label htmlFor="notifications" className="text-right block">الإشعارات</Label>
                             <p className="text-sm text-muted-foreground">
                                 استقبل إشعارات بالحلقات الجديدة والرسائل الهامة.
                             </p>
