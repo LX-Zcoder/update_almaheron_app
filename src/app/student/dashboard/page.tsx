@@ -6,8 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Users, BookCopy, BarChart3 } from 'lucide-react';
 import { db } from '@/lib/data';
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
-import { ChartContainer } from '@/components/ui/chart';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const student = {
   name: 'أحمد محمود',
@@ -18,10 +17,9 @@ const student = {
 };
 
 const validityPercentage = (student.daysRemaining / student.totalDays) * 100;
-const chartData = [
-  { name: 'Remaining', value: student.daysRemaining, fill: 'hsl(var(--primary))' },
-  { name: 'Elapsed', value: student.totalDays - student.daysRemaining, fill: 'hsl(var(--muted))' },
-];
+const endDate = new Date();
+endDate.setDate(endDate.getDate() + student.daysRemaining);
+const formattedEndDate = endDate.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
 
 
 const stats = [
@@ -31,6 +29,44 @@ const stats = [
 ];
 
 const recentSessions = db.getRecentSessions();
+
+const CircularProgress = ({ percentage }: { percentage: number }) => {
+    const radius = 52;
+    const stroke = 8;
+    const normalizedRadius = radius - stroke * 2;
+    const circumference = normalizedRadius * 2 * Math.PI;
+    const strokeDashoffset = circumference - (percentage / 100) * circumference;
+
+    return (
+        <svg
+            height={radius * 2}
+            width={radius * 2}
+            viewBox={`0 0 ${radius*2} ${radius*2}`}
+            className="transform -rotate-90"
+        >
+            <circle
+                stroke="hsl(var(--muted))"
+                fill="transparent"
+                strokeWidth={stroke}
+                r={normalizedRadius}
+                cx={radius}
+                cy={radius}
+            />
+            <circle
+                stroke="hsl(var(--primary))"
+                fill="transparent"
+                strokeWidth={stroke}
+                strokeDasharray={`${circumference} ${circumference}`}
+                style={{ strokeDashoffset }}
+                strokeLinecap="round"
+                r={normalizedRadius}
+                cx={radius}
+                cy={radius}
+                className="transition-all duration-500 ease-in-out"
+            />
+        </svg>
+    )
+}
 
 export default function StudentDashboardPage() {
     return (
@@ -47,35 +83,22 @@ export default function StudentDashboardPage() {
                             <p className="text-sm text-muted-foreground">كود الدعوة: <span className="font-mono text-primary">{student.invitationCode}</span></p>
                         </div>
                     </div>
-                    <div className="relative h-28 w-28 shrink-0">
-                        <ChartContainer config={{}} className="absolute inset-0">
-                             <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie 
-                                        data={chartData} 
-                                        dataKey="value" 
-                                        nameKey="name" 
-                                        cx="50%" 
-                                        cy="50%" 
-                                        innerRadius={35} 
-                                        outerRadius={45}
-                                        startAngle={90}
-                                        endAngle={-270}
-                                        paddingAngle={0}
-                                        stroke="none"
-                                    >
-                                        {chartData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.fill} />
-                                        ))}
-                                    </Pie>
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </ChartContainer>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span className="text-2xl font-bold text-primary">{student.daysRemaining}</span>
-                            <span className="text-xs text-muted-foreground">يوم متبقي</span>
-                        </div>
-                    </div>
+                     <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <div className="relative h-28 w-28 shrink-0">
+                                    <CircularProgress percentage={validityPercentage} />
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                        <span className="text-2xl font-bold text-primary">{student.daysRemaining}</span>
+                                        <span className="text-xs text-muted-foreground">يوم متبقي</span>
+                                    </div>
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>تنتهي الصلاحية في: {formattedEndDate}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
                 </CardContent>
             </Card>
 
