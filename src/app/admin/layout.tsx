@@ -41,6 +41,40 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen } from 'lucide-react';
 
+const menuItems = [
+    { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
+    { href: '/admin/users', label: 'المستخدمين', icon: Users },
+    { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
+    { href: '/admin/notifications', label: 'الإشعارات', icon: Bell, badge: '5' },
+];
+
+const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
+    <Link href={href} className={`flex flex-col items-center gap-1 p-2 rounded-md ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+        <Icon className="h-6 w-6" />
+        <span className="text-xs">{label}</span>
+    </Link>
+);
+
+const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
+    const pathname = usePathname();
+    return (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t z-50">
+            <div className="flex justify-around items-center h-16">
+                {items.map(item => (
+                    <BottomNavItem 
+                        key={item.href}
+                        href={item.href}
+                        label={item.label}
+                        icon={item.icon}
+                        isActive={pathname === item.href}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+};
+
+
 export default function AdminLayout({
   children,
 }: {
@@ -60,20 +94,13 @@ export default function AdminLayout({
     avatarUrl: 'https://placehold.co/100x100.png',
   };
 
-  const menuItems = [
-      { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
-      { href: '/admin/users', label: 'إدارة المستخدمين', icon: Users },
-      { href: '/admin/codes', label: 'أكواد الدعوة', icon: Ticket },
-      { href: '/admin/notifications', label: 'الإشعارات', icon: Bell, badge: '5' },
-  ];
-
   const getPageTitle = () => {
       const currentItem = menuItems.find(item => item.href === pathname);
       return currentItem ? currentItem.label : 'لوحة تحكم الأدمن';
   }
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider>
         <Sidebar side="right" collapsible="icon">
             <SidebarHeader>
                  <div className="flex items-center gap-2 p-2 justify-between">
@@ -168,7 +195,8 @@ export default function AdminLayout({
                     </DropdownMenu>
                 </div>
             </header>
-            <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
+            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
+            <BottomNavBar items={menuItems} />
         </SidebarInset>
     </SidebarProvider>
   );

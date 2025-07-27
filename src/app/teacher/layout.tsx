@@ -39,6 +39,38 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 
+const menuItems = [
+    { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
+    { href: '/teacher/sessions', label: 'رفع حلقة', icon: PlusCircle },
+    { href: '/teacher/profile', label: 'الملف الشخصي', icon: UserIcon },
+];
+
+const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
+    <Link href={href} className={`flex flex-col items-center gap-1 p-2 rounded-md ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+        <Icon className="h-6 w-6" />
+        <span className="text-xs">{label}</span>
+    </Link>
+);
+
+const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
+    const pathname = usePathname();
+    return (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t z-50">
+            <div className="flex justify-around items-center h-16">
+                {items.map(item => (
+                    <BottomNavItem 
+                        key={item.href}
+                        href={item.href}
+                        label={item.label}
+                        icon={item.icon}
+                        isActive={pathname.startsWith(item.href)}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+};
+
 export default function TeacherLayout({
   children,
 }: {
@@ -58,19 +90,19 @@ export default function TeacherLayout({
     avatarUrl: 'https://placehold.co/100x100.png',
   };
 
-  const menuItems = [
+  const sidebarMenuItems = [
       { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
       { href: '/teacher/sessions', label: 'رفع حلقة', icon: PlusCircle },
   ];
 
     const getPageTitle = () => {
-      const currentItem = menuItems.find(item => pathname.startsWith(item.href));
+      const currentItem = sidebarMenuItems.find(item => pathname.startsWith(item.href));
        if (pathname.startsWith('/teacher/profile')) return 'الملف الشخصي';
       return currentItem ? currentItem.label : 'لوحة تحكم المعلم';
   }
 
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider>
         <Sidebar side="right" collapsible="icon">
             <SidebarHeader>
                  <div className="flex items-center gap-2 p-2 justify-between">
@@ -85,7 +117,7 @@ export default function TeacherLayout({
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
-                    {menuItems.map(item => (
+                    {sidebarMenuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{ children: item.label, side: "left"}}>
                                 <Link href={item.href}>
@@ -102,8 +134,8 @@ export default function TeacherLayout({
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={pathname.startsWith('/teacher/profile')} tooltip={{ children: "الملف الشخصي", side: "left"}}>
                             <Link href="/teacher/profile">
-                                <Settings />
-                                <span>الملف الشخصي</span>
+                                <UserIcon />
+                                <span className="group-data-[collapsible=icon]:hidden">الملف الشخصي</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -156,7 +188,8 @@ export default function TeacherLayout({
                     </DropdownMenu>
                 </div>
             </header>
-            <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
+            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
+            <BottomNavBar items={menuItems} />
         </SidebarInset>
     </SidebarProvider>
   );
