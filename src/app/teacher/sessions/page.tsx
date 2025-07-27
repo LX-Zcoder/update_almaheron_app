@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Mic, Users, X } from 'lucide-react';
 
 export default function TeacherSessionsPage() {
-    const [isSessionActive, setIsSessionActive] = React.useState(false);
+    const [isSessionActive, setIsSessionActive] = React.useState(true);
     const [elapsedTime, setElapsedTime] = React.useState(0);
 
     React.useEffect(() => {
