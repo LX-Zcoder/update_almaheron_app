@@ -57,7 +57,6 @@ const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; la
 
 const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
     const pathname = usePathname();
-    const navItems = items.filter(item => item.href !== '/student/settings');
     return (
         <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t z-50">
             <div className="flex justify-around items-center h-16">
@@ -98,6 +97,7 @@ function StudentLayoutContent({
 
     const getPageTitle = () => {
       const currentItem = menuItems.find(item => pathname.startsWith(item.href));
+      if (pathname.startsWith('/student/profile')) return 'الملف الشخصي';
       return currentItem ? currentItem.label : 'لوحة تحكم الطالب';
   }
 
@@ -128,6 +128,14 @@ function StudentLayoutContent({
             </SidebarContent>
             <SidebarFooter>
                 <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild isActive={pathname.startsWith('/student/profile')} tooltip={{ children: "الملف الشخصي", side: "left"}}>
+                            <Link href="/student/profile">
+                                <UserIcon />
+                                <span className="group-data-[collapsible=icon]:hidden">الملف الشخصي</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
                             <Link href="/">
@@ -164,6 +172,12 @@ function StudentLayoutContent({
                         <DropdownMenuContent align="end" className="w-56">
                             <DropdownMenuLabel>{student.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
+                             <DropdownMenuItem asChild>
+                                <Link href="/student/profile">
+                                    <UserIcon className="mr-2 h-4 w-4" />
+                                    <span>الملف الشخصي</span>
+                                </Link>
+                            </DropdownMenuItem>
                             <DropdownMenuItem asChild>
                                 <Link href="/student/settings">
                                     <Settings className="mr-2 h-4 w-4" />
