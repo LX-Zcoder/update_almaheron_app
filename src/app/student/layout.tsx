@@ -42,6 +42,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/student/teachers', label: 'المعلمون', icon: Users },
+    { href: '/student/settings', label: 'الإعدادات', icon: Settings },
 ];
 
 
@@ -54,6 +55,7 @@ const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; la
 
 const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
     const pathname = usePathname();
+    const navItems = items.filter(item => item.href !== '/student/settings');
     return (
         <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t z-50">
             <div className="flex justify-around items-center h-16">
@@ -92,14 +94,8 @@ function StudentLayoutContent({
     avatarUrl: 'https://placehold.co/100x100.png',
   };
 
-  const sidebarMenuItems = [
-      { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
-      { href: '/student/teachers', label: 'المعلمون', icon: Users },
-  ];
-
     const getPageTitle = () => {
-      const currentItem = sidebarMenuItems.find(item => pathname.startsWith(item.href));
-      if (pathname.startsWith('/student/settings')) return 'الإعدادات';
+      const currentItem = menuItems.find(item => pathname.startsWith(item.href));
       return currentItem ? currentItem.label : 'لوحة تحكم الطالب';
   }
 
@@ -116,7 +112,7 @@ function StudentLayoutContent({
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
-                    {sidebarMenuItems.map(item => (
+                    {menuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{ children: item.label, side: "left"}}>
                                 <Link href={item.href}>
@@ -131,10 +127,10 @@ function StudentLayoutContent({
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname.startsWith('/student/settings')} tooltip={{ children: "الإعدادات", side: "left"}}>
-                            <Link href="/student/settings">
-                                <Settings />
-                                <span>الإعدادات</span>
+                        <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
+                            <Link href="/">
+                                <LogOut />
+                                <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
