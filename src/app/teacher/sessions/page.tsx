@@ -136,48 +136,55 @@ export default function TeacherSessionsPage() {
 
     return (
         <Dialog>
-            <Card>
-                <CardHeader>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                        <div>
-                            <CardTitle>سجل الحلقات</CardTitle>
-                            <CardDescription>عرض لجميع الحلقات التي قمت بإنشائها.</CardDescription>
-                        </div>
+             <div className="space-y-4">
+                <Card className="w-full max-w-lg mx-auto">
+                    <CardHeader className="text-center">
+                        <CardTitle>بدء حلقة جديدة</CardTitle>
+                        <CardDescription>انقر على الزر أدناه لبدء حلقة مباشرة مع طلابك.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex justify-center">
                         <DialogTrigger asChild>
-                            <Button>
+                            <Button size="lg">
                                 <PlusCircle className="ml-2 h-4 w-4" />
-                                إنشاء حلقة جديدة
+                                إنشاء حلقة
                             </Button>
                         </DialogTrigger>
-                    </div>
-                </CardHeader>
-                <CardContent>
-                   <div className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>عنوان الحلقة</TableHead>
-                                    <TableHead className="hidden sm:table-cell">تاريخ الرفع</TableHead>
-                                    <TableHead>المستمعون</TableHead>
-                                    <TableHead>الحالة</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {recentSessions.map((session) => (
-                                    <TableRow key={session.id}>
-                                        <TableCell className="font-medium">{session.title}</TableCell>
-                                        <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
-                                        <TableCell>{session.listeners}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="secondary">منتهية</Badge>
-                                        </TableCell>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>سجل الحلقات</CardTitle>
+                        <CardDescription>عرض لجميع الحلقات التي قمت بإنشائها.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                       <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>عنوان الحلقة</TableHead>
+                                        <TableHead className="hidden sm:table-cell">تاريخ الرفع</TableHead>
+                                        <TableHead>المستمعون</TableHead>
+                                        <TableHead>الحالة</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                   </div>
-                </CardContent>
-            </Card>
+                                </TableHeader>
+                                <TableBody>
+                                    {recentSessions.map((session) => (
+                                        <TableRow key={session.id}>
+                                            <TableCell className="font-medium">{session.title}</TableCell>
+                                            <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
+                                            <TableCell>{session.listeners}</TableCell>
+                                            <TableCell>
+                                                <Badge variant="secondary">منتهية</Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                       </div>
+                    </CardContent>
+                </Card>
+            </div>
             <CreateSessionForm onSessionStart={() => setIsSessionActive(true)} />
         </Dialog>
     );
