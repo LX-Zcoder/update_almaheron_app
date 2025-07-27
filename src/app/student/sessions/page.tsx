@@ -21,9 +21,7 @@ const SessionCard = ({ session }: { session: Session }) => {
                 <div className="flex-1">
                     <div className="flex justify-between items-start">
                         <h3 className="font-semibold">{session.title}</h3>
-                        {isActive ? (
-                            <Badge variant="default" className="bg-destructive animate-pulse">مباشر الآن</Badge>
-                        ) : (
+                        {!isActive && (
                             <Badge variant="secondary">منتهية</Badge>
                         )}
                     </div>
