@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import {
   Menu,
   BookUser,
@@ -95,6 +95,9 @@ const Header = () => (
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+                    <SheetHeader className="sr-only">
+                      <SheetTitle>القائمة الرئيسية</SheetTitle>
+                    </SheetHeader>
                     <nav className="flex flex-col gap-4 mt-8">
                         {navLinks.map((link) => (
                             <Link key={link.href} href={link.href} className="text-lg p-2 rounded-md hover:bg-muted">
@@ -311,3 +314,5 @@ export default function LandingPage() {
         </div>
     );
 }
+
+    
