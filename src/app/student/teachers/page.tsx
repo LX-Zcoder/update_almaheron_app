@@ -5,14 +5,14 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Search, Plus, Check } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { db, Teacher } from '@/lib/data';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-const TeacherList = ({ teachers, onFollowToggle }: { teachers: Teacher[], onFollowToggle: (id: number) => void }) => {
+const TeacherList = ({ teachers }: { teachers: Teacher[] }) => {
     if (teachers.length === 0) {
         return <p className="text-center text-muted-foreground py-8">لا يوجد معلمون لعرضهم.</p>;
     }
@@ -20,42 +20,23 @@ const TeacherList = ({ teachers, onFollowToggle }: { teachers: Teacher[], onFoll
     return (
         <div className="space-y-0">
             {teachers.map((teacher, index) => (
-                <div key={teacher.id}>
-                    <div className="flex items-center justify-between gap-4 p-3">
-                         {teacher.isFollowing ? (
-                                <Button 
-                                variant="secondary" 
-                                size="sm"
-                                onClick={() => onFollowToggle(teacher.id)}
-                                className="w-[100px]"
-                            >
-                                <Check className="ml-2 h-4 w-4" />
-                                تتابعه
-                            </Button>
-                        ) : (
-                            <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => onFollowToggle(teacher.id)}
-                                className="w-[100px]"
-                            >
-                                <Plus className="ml-2 h-4 w-4" />
-                                متابعة
-                            </Button>
-                        )}
-                        <Link href={`/student/teachers/${teacher.id}`} className="flex flex-1 items-center gap-4 justify-end">
-                            <div className="text-right">
-                                <h3 className="font-semibold">{teacher.name}</h3>
-                                <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
+                <Link key={teacher.id} href={`/student/teachers/${teacher.id}`} className="block">
+                     <div>
+                        <div className="flex items-center justify-between gap-4 p-3 hover:bg-muted/50 transition-colors">
+                            <div className="flex flex-1 items-center gap-4 justify-end">
+                                <div className="text-right">
+                                    <h3 className="font-semibold">{teacher.name}</h3>
+                                    <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
+                                </div>
+                                <Avatar className="h-12 w-12">
+                                    <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
+                                    <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
                             </div>
-                            <Avatar className="h-12 w-12">
-                                <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
-                                <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                        </Link>
+                        </div>
+                        {index < teachers.length - 1 && <Separator />}
                     </div>
-                    {index < teachers.length - 1 && <Separator />}
-                </div>
+                </Link>
             ))}
         </div>
     );
@@ -65,14 +46,6 @@ export default function TeachersPage() {
     const [teacherList, setTeacherList] = useState(db.getTeachers());
     const [searchTerm, setSearchTerm] = useState('');
     const [activeTab, setActiveTab] = useState('all');
-
-    const handleFollowToggle = (id: number) => {
-        setTeacherList(prev => 
-            prev.map(teacher => 
-                teacher.id === id ? { ...teacher, isFollowing: !teacher.isFollowing } : teacher
-            )
-        );
-    };
 
     const filteredTeachers = teacherList.filter(teacher => {
         const matchesSearch = teacher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -105,7 +78,7 @@ export default function TeachersPage() {
                 </TabsList>
                 <Card className="mt-4">
                     <CardContent className="p-0">
-                         <TeacherList teachers={filteredTeachers} onFollowToggle={handleFollowToggle} />
+                         <TeacherList teachers={filteredTeachers} />
                     </CardContent>
                 </Card>
             </Tabs>
