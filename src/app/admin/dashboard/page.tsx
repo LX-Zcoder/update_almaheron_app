@@ -34,12 +34,12 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {stats.map((stat) => (
                     <Card key={stat.title}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                             <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                             <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stat.value}</div>
+                        <CardContent className="p-4 flex flex-col items-center justify-center gap-2">
+                             <div className="flex justify-between items-start w-full">
+                                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                                <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                            </div>
+                            <div className="text-3xl font-bold">{stat.value}</div>
                         </CardContent>
                     </Card>
                 ))}
