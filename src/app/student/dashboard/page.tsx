@@ -77,16 +77,9 @@ export default function StudentDashboardPage() {
     return (
         <div className="space-y-4 md:space-y-6">
             <Card>
-                <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4">
-                    <div className="flex flex-1 items-center gap-4">
-                        <Avatar className="h-16 w-16 border">
-                            <AvatarImage src={student.avatarUrl} alt={student.name} data-ai-hint="student avatar" />
-                            <AvatarFallback className="text-2xl">{student.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
-                            <p className="text-sm text-muted-foreground">كود الدعوة: <span className="font-mono text-primary">{student.invitationCode}</span></p>
-                        </div>
+                <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="flex-1">
+                        <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
                     </div>
                      <div className="flex-shrink-0">
                         <ValidityCircle daysRemaining={student.daysRemaining} totalDays={student.totalDays} />
