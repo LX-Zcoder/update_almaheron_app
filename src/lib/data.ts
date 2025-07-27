@@ -215,7 +215,16 @@ const notifications: Notification[] = [
         title: 'طلب موافقة على تحديث الوصف',
         details: 'قمت بتحديث خبراتي الرجاء المراجعة.',
         isRead: true
-    }
+    },
+    {
+        id: 5,
+        sender: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' },
+        time: 'الآن',
+        type: 'approval_request',
+        title: 'طلب تغيير الصورة الشخصية',
+        details: 'الرجاء مراجعة الصورة الشخصية الجديدة والموافقة عليها.',
+        isRead: false,
+    },
 ];
 
 const sessions: Session[] = [

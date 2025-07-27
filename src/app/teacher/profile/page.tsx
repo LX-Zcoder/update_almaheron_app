@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ChevronLeft, User, Lock, Palette, Camera } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 // Mock data, in a real app this would come from state management or an API
 const teacherData = {
@@ -30,9 +31,7 @@ const SettingsListItem = ({ label, value, onClick }: { label: string, value?: st
     </button>
 );
 
-function EditableFieldView({ title, value, onSave, onCancel, children }: { title: string, value: string, onSave: (newValue: string) => void, onCancel: () => void, children: ReactNode }) {
-    const [currentValue, setCurrentValue] = useState(value);
-    
+function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest = false }: { title: string, onSave: () => void, onCancel: () => void, children: ReactNode, isChangeRequest?: boolean }) {
     return (
         <div className="p-4">
             <div className="space-y-4">
@@ -40,22 +39,36 @@ function EditableFieldView({ title, value, onSave, onCancel, children }: { title
             </div>
              <div className="flex justify-end gap-2 mt-6">
                 <Button variant="ghost" onClick={onCancel}>إلغاء</Button>
-                <Button onClick={() => onSave(currentValue)}>حفظ التغييرات</Button>
+                <Button onClick={onSave}>{isChangeRequest ? 'إرسال طلب التغيير' : 'حفظ التغييرات'}</Button>
             </div>
         </div>
     )
 }
 
 export default function TeacherProfilePage() {
-    const [view, setView] = useState('main'); // 'main', 'personal', 'security', 'appearance'
+    const [view, setView] =useState('main'); // 'main', 'personal', 'security', 'appearance'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description'
     const [teacher, setTeacher] = useState(teacherData);
+    const { toast } = useToast();
 
     const handleSave = (field: string, value: string) => {
         setTeacher(prev => ({...prev, [field]: value}));
         setEditingField(null);
     }
     
+    const handleChangeRequest = (field: string) => {
+        if (field === 'description') {
+            setTeacher(prev => ({...prev, descriptionStatus: 'pending'}));
+        }
+        
+        toast({
+            title: "تم إرسال طلب التغيير بنجاح",
+            description: "طلبك قيد المراجعة من قبل الإدارة.",
+            className: "bg-blue-600 border-blue-600 text-white",
+        })
+        setEditingField(null);
+    }
+
     const renderMainView = () => (
         <Card>
             <CardHeader>
@@ -86,27 +99,29 @@ export default function TeacherProfilePage() {
             let title = '';
             let value = '';
             let fieldComponent = null;
+            let isChangeRequest = false;
 
             switch(editingField) {
                 case 'fullName':
                     title = 'تعديل الاسم الكامل';
                     value = teacher.fullName;
-                    fieldComponent = <Input defaultValue={value} onChange={(e) => handleSave('fullName', e.target.value)} />;
+                    fieldComponent = <Input defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, fullName: e.target.value}))} />;
                     break;
                 case 'email':
                     title = 'تعديل البريد الإلكتروني';
                     value = teacher.email;
-                    fieldComponent = <Input type="email" defaultValue={value} onChange={(e) => handleSave('email', e.target.value)} />;
+                    fieldComponent = <Input type="email" defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, email: e.target.value}))} />;
                     break;
                 case 'phone':
                      title = 'تعديل رقم الهاتف';
                     value = teacher.phone;
-                    fieldComponent = <Input type="tel" defaultValue={value} onChange={(e) => handleSave('phone', e.target.value)} />;
+                    fieldComponent = <Input type="tel" defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, phone: e.target.value}))} />;
                     break;
                 case 'description':
                      title = 'تعديل الوصف المهني';
                     value = teacher.description;
-                    fieldComponent = <Textarea rows={6} defaultValue={value} onChange={(e) => handleSave('description', e.target.value)} />;
+                    fieldComponent = <Textarea rows={6} defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, description: e.target.value}))} />;
+                    isChangeRequest = true;
                     break;
             }
 
@@ -116,9 +131,9 @@ export default function TeacherProfilePage() {
                      <CardContent>
                          <EditableFieldView 
                             title={title}
-                            value={value}
-                            onSave={(newValue) => handleSave(editingField, newValue)}
+                            onSave={() => isChangeRequest ? handleChangeRequest(editingField) : handleSave(editingField, (teacher as any)[editingField])}
                             onCancel={() => setEditingField(null)}
+                            isChangeRequest={isChangeRequest}
                          >
                             {fieldComponent}
                          </EditableFieldView>
@@ -137,7 +152,7 @@ export default function TeacherProfilePage() {
                                 <AvatarImage src={teacher.avatar} alt={teacher.fullName} data-ai-hint="teacher avatar" />
                                 <AvatarFallback className="text-3xl">{teacher.fullName.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full">
+                            <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full" onClick={() => handleChangeRequest('avatar')}>
                                 <Camera className="h-4 w-4" />
                             </Button>
                         </div>
@@ -194,4 +209,3 @@ export default function TeacherProfilePage() {
 
     return <div className="space-y-6">{renderCurrentView()}</div>;
 }
-
