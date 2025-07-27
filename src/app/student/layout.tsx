@@ -140,14 +140,6 @@ function StudentLayoutContent({
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname.startsWith('/student/profile')} tooltip={{ children: "الملف الشخصي", side: "left"}}>
-                            <Link href="/student/profile">
-                                <UserIcon />
-                                <span className="group-data-[collapsible=icon]:hidden">الملف الشخصي</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
                             <Link href="/">
                                 <LogOut />
