@@ -48,7 +48,7 @@ function CreateSessionForm({ onSessionStart }: { onSessionStart: () => void }) {
                     <Textarea id="description" placeholder="وصف مختصر للحلقة وما تحتويه" />
                 </div>
                  <div className="space-y-2">
-                    <Label htmlFor="sessionLink">رابط الجلسة (اختياري)</Label>
+                    <Label htmlFor="sessionLink">رابط الجلسة</Label>
                     <Input id="sessionLink" placeholder="https://meet.google.com/..." />
                 </div>
                 <div className="space-y-3">
