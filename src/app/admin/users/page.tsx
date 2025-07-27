@@ -101,18 +101,9 @@ const userTypeMap = {
     admin: 'أدمن',
 };
 
-
 const UserTable = ({ users }: { users: any[] }) => (
     <Card>
-        <CardHeader>
-            <CardTitle>إدارة المستخدمين</CardTitle>
-            <CardDescription>عرض وإدارة جميع المستخدمين في النظام.</CardDescription>
-                <div className="relative mt-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="ابحث بالاسم أو البريد الإلكتروني..." className="pl-10" />
-            </div>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -182,33 +173,48 @@ export default function UsersPage() {
     });
 
     return (
-        <Tabs defaultValue="all" onValueChange={setActiveTab}>
-            <div className="flex items-center">
-                <TabsList>
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>إدارة المستخدمين</CardTitle>
+                    <CardDescription>عرض وإدارة جميع المستخدمين في النظام.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <div className="flex justify-between items-center">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input placeholder="ابحث بالاسم أو البريد الإلكتروني..." className="pl-10 w-80" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" className="h-8 gap-1">
+                                <FileDown className="h-3.5 w-3.5" />
+                                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                                تصدير
+                                </span>
+                            </Button>
+                            <Button size="sm" className="h-8 gap-1">
+                                <PlusCircle className="h-3.5 w-3.5" />
+                                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                                إضافة مستخدم
+                                </span>
+                            </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Tabs defaultValue="all" onValueChange={setActiveTab}>
+                <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="all">الكل</TabsTrigger>
                     <TabsTrigger value="students">طلاب</TabsTrigger>
                     <TabsTrigger value="teachers">معلمين</TabsTrigger>
                     <TabsTrigger value="admins">أدمن</TabsTrigger>
                 </TabsList>
-                <div className="ml-auto flex items-center gap-2">
-                    <Button variant="outline" size="sm" className="h-8 gap-1">
-                        <FileDown className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        تصدير
-                        </span>
-                    </Button>
-                    <Button size="sm" className="h-8 gap-1">
-                        <PlusCircle className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        إضافة مستخدم
-                        </span>
-                    </Button>
-                </div>
-            </div>
-            <TabsContent value="all"><UserTable users={users} /></TabsContent>
-            <TabsContent value="students"><UserTable users={users.filter(u => u.type === 'student')} /></TabsContent>
-            <TabsContent value="teachers"><UserTable users={users.filter(u => u.type === 'teacher')} /></TabsContent>
-            <TabsContent value="admins"><UserTable users={users.filter(u => u.type === 'admin')} /></TabsContent>
-        </Tabs>
+                <TabsContent value="all"><UserTable users={users} /></TabsContent>
+                <TabsContent value="students"><UserTable users={users.filter(u => u.type === 'student')} /></TabsContent>
+                <TabsContent value="teachers"><UserTable users={users.filter(u => u.type === 'teacher')} /></TabsContent>
+                <TabsContent value="admins"><UserTable users={users.filter(u => u.type === 'admin')} /></TabsContent>
+            </Tabs>
+        </div>
     );
 }
