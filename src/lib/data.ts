@@ -272,18 +272,6 @@ export const db = {
     getRecentSessions: () => sessions,
     getTeachers: () => teachers,
     getTeacherById: (id: number): Teacher | undefined => {
-        if (currentUser && currentUser.id === id && currentUser.type === 'teacher') {
-             const teacherProfile = teachers.find(t => t.id === id); // assuming ids match
-             if(teacherProfile){
-                return {
-                    ...teacherProfile,
-                    name: currentUser.name,
-                    avatar: currentUser.avatar,
-                    subscriptionEndDate: currentUser.subscriptionEndDate,
-                };
-             }
-        }
-        
         const teacherUser = users.find(u => u.type === 'teacher' && u.id === id);
         const teacherProfile = teachers.find(t => t.id === id); // assuming ids match
         if (teacherUser && teacherProfile) {
@@ -326,5 +314,8 @@ export const db = {
     },
     logout: () => {
         currentUser = null;
+    },
+    getCurrentUser: (): User | null => {
+        return currentUser;
     }
 };

@@ -42,7 +42,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { db } from '@/lib/data';
+import { db, User } from '@/lib/data';
 
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
@@ -87,15 +87,21 @@ function StudentLayoutContent({
   const router = useRouter();
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
-  const [student, setStudent] = React.useState(db.getStudentById(1)); // mock: assuming student with id 1 is logged in
+  const [student, setStudent] = React.useState<User | null>(null);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
 
   React.useEffect(() => {
-    if (student && student.subscriptionEndDate && new Date(student.subscriptionEndDate) < new Date()) {
-      router.push('/subscription/expired');
+    const currentUser = db.getCurrentUser();
+    if (currentUser && currentUser.type === 'student') {
+        setStudent(currentUser);
+        if (currentUser.subscriptionEndDate && new Date(currentUser.subscriptionEndDate) < new Date()) {
+          router.push('/subscription/expired');
+        }
+    } else {
+        router.push('/');
     }
-  }, [student, router]);
+  }, [router, pathname]);
 
 
   const toggleTheme = () => {
@@ -164,7 +170,7 @@ function StudentLayoutContent({
         <SidebarInset>
             <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={toggleSidebar}>
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="md:flex">
                         <PanelLeft className="h-5 w-5" />
                         <span className="sr-only">Toggle Sidebar</span>
                     </Button>

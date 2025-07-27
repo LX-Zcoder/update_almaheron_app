@@ -42,7 +42,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { db } from '@/lib/data';
+import { db, User } from '@/lib/data';
 
 
 const menuItems = [
@@ -88,15 +88,21 @@ function TeacherLayoutContent({
   const router = useRouter();
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
-  const [teacher, setTeacher] = React.useState(db.getTeacherById(2)); // mock: assuming teacher with id 2 is logged in
+  const [teacher, setTeacher] = React.useState<User | null>(null);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
 
   React.useEffect(() => {
-    if (teacher && teacher.subscriptionEndDate && new Date(teacher.subscriptionEndDate) < new Date()) {
-      router.push('/subscription/expired');
+    const currentUser = db.getCurrentUser();
+    if (currentUser && currentUser.type === 'teacher') {
+        setTeacher(currentUser);
+        if (currentUser.subscriptionEndDate && new Date(currentUser.subscriptionEndDate) < new Date()) {
+          router.push('/subscription/expired');
+        }
+    } else {
+        router.push('/');
     }
-  }, [teacher, router]);
+  }, [router, pathname]);
 
 
   const toggleTheme = () => {
@@ -171,7 +177,7 @@ function TeacherLayoutContent({
         <SidebarInset>
             <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={toggleSidebar}>
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="md:flex">
                         <PanelLeft className="h-5 w-5" />
                         <span className="sr-only">Toggle Sidebar</span>
                     </Button>
