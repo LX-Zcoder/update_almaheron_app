@@ -10,7 +10,7 @@ import { Check, X, Eye } from 'lucide-react';
 const notifications = [
     {
         id: 1,
-        sender: { name: 'المعلمة فاطمة', avatar: '' },
+        sender: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' },
         time: 'منذ 5 دقائق',
         type: 'approval_request',
         title: 'طلب موافقة على تحديث الوصف',
@@ -19,7 +19,7 @@ const notifications = [
     },
     {
         id: 2,
-        sender: { name: 'الطالب علي حسن', avatar: '' },
+        sender: { name: 'الطالب علي حسن', avatar: 'https://placehold.co/100x100.png' },
         time: 'منذ ساعة',
         type: 'new_registration',
         title: 'تسجيل مستخدم جديد',
@@ -28,16 +28,16 @@ const notifications = [
     },
     {
         id: 3,
-        sender: { name: 'الإدارة', avatar: '' },
+        sender: { name: 'الإدارة', avatar: 'https://placehold.co/100x100.png' },
         time: 'منذ يومين',
         type: 'general',
         title: 'تحديث جديد في التطبيق',
         details: 'تم إضافة ميزات جديدة لتحسين تجربة المستخدم.',
         isRead: true
     },
-        {
+    {
         id: 4,
-        sender: { name: 'المعلم خالد', avatar: '' },
+        sender: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' },
         time: 'منذ 3 أيام',
         type: 'approval_request',
         title: 'طلب موافقة على تحديث الوصف',
@@ -125,4 +125,3 @@ function NotificationCard({ notification }: { notification: typeof notifications
         </div>
     )
 }
-
