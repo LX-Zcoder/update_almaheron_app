@@ -21,20 +21,8 @@ const TeacherList = ({ teachers, onFollowToggle }: { teachers: Teacher[], onFoll
         <div className="space-y-0">
             {teachers.map((teacher, index) => (
                 <div key={teacher.id}>
-                    <div className="flex items-center gap-4 p-3">
-                        <div className="flex-1">
-                             <Link href={`/student/teachers/${teacher.id}`} className="flex items-center gap-4">
-                                <Avatar className="h-12 w-12">
-                                    <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
-                                    <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <h3 className="font-semibold">{teacher.name}</h3>
-                                    <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
-                                </div>
-                            </Link>
-                         </div>
-                        {teacher.isFollowing ? (
+                    <div className="flex items-center justify-between gap-4 p-3">
+                         {teacher.isFollowing ? (
                                 <Button 
                                 variant="secondary" 
                                 size="sm"
@@ -55,6 +43,16 @@ const TeacherList = ({ teachers, onFollowToggle }: { teachers: Teacher[], onFoll
                                 متابعة
                             </Button>
                         )}
+                        <Link href={`/student/teachers/${teacher.id}`} className="flex flex-1 items-center gap-4 justify-end">
+                            <div className="text-right">
+                                <h3 className="font-semibold">{teacher.name}</h3>
+                                <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
+                            </div>
+                            <Avatar className="h-12 w-12">
+                                <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
+                                <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </Link>
                     </div>
                     {index < teachers.length - 1 && <Separator />}
                 </div>
