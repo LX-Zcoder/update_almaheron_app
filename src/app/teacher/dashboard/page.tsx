@@ -42,13 +42,13 @@ export default function TeacherDashboardPage() {
             <Card>
                  <CardHeader>
                     <CardTitle>مرحباً {teacher.name}</CardTitle>
-                    <CardDescription className="flex items-center gap-2 pt-1">
+                    <div className="text-sm text-muted-foreground flex items-center gap-2 pt-1">
                         <span>حالة الوصف:</span>
                         <Badge variant="outline" className={`gap-1 border-dashed ${statusInfo.className}`}>
                            <statusInfo.icon className="h-3 w-3" />
                            {statusInfo.text}
                         </Badge>
-                    </CardDescription>
+                    </div>
                 </CardHeader>
             </Card>
 
