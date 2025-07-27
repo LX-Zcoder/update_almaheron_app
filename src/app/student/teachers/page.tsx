@@ -22,8 +22,8 @@ const TeacherList = ({ teachers, onFollowToggle }: { teachers: Teacher[], onFoll
             {teachers.map((teacher, index) => (
                 <div key={teacher.id}>
                     <div className="flex items-center gap-4 p-3">
-                         <div className="flex-1">
-                             <Link href={`/student/teachers/${teacher.id}`} className="flex items-center gap-4 justify-start">
+                        <div className="flex-1">
+                             <Link href={`/student/teachers/${teacher.id}`} className="flex items-center gap-4">
                                 <Avatar className="h-12 w-12">
                                     <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
                                     <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
