@@ -82,10 +82,6 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
     const user = db.login(values.emailOrPhone, values.password);
 
     if (user) {
-      toast({
-        title: "تم تسجيل الدخول بنجاح!",
-        description: "جاري توجيهك...",
-      });
       switch (user.type) {
         case 'admin':
           router.push('/admin/dashboard');
@@ -174,14 +170,10 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
       phone: values.phoneNumber,
       type: values.userType,
       password: values.password,
+      avatar: preview || 'https://placehold.co/100x100.png',
     });
 
     if (newUser) {
-        toast({
-            title: "تم إنشاء الحساب بنجاح!",
-            description: "جاري تسجيل دخولك وتوجيهك...",
-        });
-        
         // Directly use the returned newUser object for routing
         switch (newUser.type) {
             case 'admin':

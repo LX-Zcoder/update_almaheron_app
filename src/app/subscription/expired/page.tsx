@@ -36,10 +36,6 @@ export default function SubscriptionExpiredPage() {
 
   function onSubmit(values: z.infer<typeof inviteCodeSchema>) {
     console.log(values);
-    toast({
-      title: "جاري التحقق من الكود...",
-      description: `الكود المدخل: ${values.inviteCode}`,
-    });
     // Simulate API call
     setTimeout(() => {
         // In a real app, you would verify the code and then redirect
@@ -50,7 +46,7 @@ export default function SubscriptionExpiredPage() {
         });
         // Redirect to a dashboard, for now we redirect to home
         router.push('/');
-    }, 2000);
+    }, 1000);
   }
 
   return (
