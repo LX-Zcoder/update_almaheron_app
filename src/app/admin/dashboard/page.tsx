@@ -23,20 +23,20 @@ const userDistribution = [
 
 export default function AdminDashboardPage() {
     const stats = [
-        { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500', borderColor: 'border-blue-500' },
-        { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500', borderColor: 'border-green-500' },
-        { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500', borderColor: 'border-orange-500' },
-        { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-red-500', borderColor: 'border-red-500' },
+        { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500' },
+        { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500' },
+        { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500' },
+        { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-red-500' },
     ];
 
     return (
         <div className="flex flex-col gap-4 md:gap-6">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {stats.map((stat) => (
-                    <Card key={stat.title} className={`border-r-4 ${stat.borderColor}`}>
+                    <Card key={stat.title}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                            <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                             <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                             <stat.icon className={`h-5 w-5 ${stat.color}`} />
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{stat.value}</div>
