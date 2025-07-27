@@ -1,396 +1,313 @@
 
 'use client';
 
-import { useState } from 'react';
+import React from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useFormContext, FormProvider } from "react-hook-form";
-import * as z from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Eye, EyeOff } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import { useRouter } from 'next/navigation';
-import { db } from '@/lib/data';
+  Menu,
+  BookReader,
+  Video,
+  CalendarAlt,
+  ChartLine,
+  ShieldAlt,
+  Globe,
+  Star,
+  Phone,
+  Mail,
+  MapPin,
+} from 'lucide-react';
 
+const navLinks = [
+  { href: '#features', label: 'المميزات' },
+  { href: '#about', label: 'من نحن' },
+  { href: '#contact', label: 'تواصل معنا' },
+];
 
-const loginSchema = z.object({
-  emailOrPhone: z.string().min(1, { message: "البريد الإلكتروني أو رقم الهاتف مطلوب" }),
-  password: z.string().min(1, { message: "كلمة المرور مطلوبة" }),
-});
+const features = [
+  {
+    icon: <BookReader className="w-12 h-12 text-primary" />,
+    title: 'معلمون متخصصون',
+    description: 'فريق من المعلمين والمعلمات المجازين في القراءات، لتقديم أفضل تجربة تعليمية.',
+  },
+  {
+    icon: <Video className="w-12 h-12 text-primary" />,
+    title: 'حصص مباشرة',
+    description: 'دروس تفاعلية عبر الفيديو والصوت، تضمن التجويد الصحيح والتصحيح الفوري.',
+  },
+  {
+    icon: <CalendarAlt className="w-12 h-12 text-primary" />,
+    title: 'مرونة في المواعيد',
+    description: 'اختر الأوقات التي تناسبك من جدول حصص مرن، ليتناسب مع حياتك اليومية.',
+  },
+  {
+    icon: <ChartLine className="w-12 h-12 text-primary" />,
+    title: 'متابعة التقدم',
+    description: 'نظام متكامل لمتابعة تقدمك في الحفظ والمراجعة، مع تقارير دورية.',
+  },
+  {
+    icon: <ShieldAlt className="w-12 h-12 text-primary" />,
+    title: 'بيئة آمنة وداعمة',
+    description: 'منصة مصممة لتوفير بيئة تعليمية إيجابية ومشجعة للجميع.',
+  },
+  {
+    icon: <Globe className="w-12 h-12 text-primary" />,
+    title: 'من أي مكان في العالم',
+    description: 'خدماتنا متاحة لجميع الطلاب في جميع أنحاء العالم، كل ما تحتاجه هو اتصال بالإنترنت.',
+  },
+];
 
-const registerSchema = z.object({
-  profileImage: z.any().optional(),
-  fullName: z.string().min(3, { message: "يجب أن يكون الاسم 3 أحرف على الأقل" }).max(50, { message: "يجب أن يكون الاسم 50 حرفًا على الأكثر" }),
-  phoneNumber: z.string().regex(/^01[0-9]{9}$/, { message: "رقم الهاتف غير صحيح" }),
-  email: z.string().email({ message: "البريد الإلكتروني غير صحيح" }),
-  password: z.string().min(8, { message: "يجب أن تكون كلمة المرور 8 أحرف على الأقل" }).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, { message: "يجب أن تحتوي كلمة المرور على حرف كبير وصغير ورقم" }),
-  gender: z.enum(["male", "female"], { required_error: "الجنس مطلوب" }),
-  userType: z.enum(["student", "teacher", "admin"], { required_error: "نوع المستخدم مطلوب" }),
-}).refine(data => data.profileImage, {
-    message: "صورة البروفايل مطلوبة.",
-    path: ["profileImage"],
-});
+const Header = () => (
+    <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
+        <div className="container mx-auto flex items-center justify-between p-4">
+            <Link href="/" className="flex items-center gap-2">
+                <Image src="/logo.svg" alt="Academy logo" width={32} height={32} />
+                <span className="text-2xl font-bold text-primary">الماهرون</span>
+            </Link>
 
+            <nav className="hidden md:flex items-center gap-6">
+                {navLinks.map((link) => (
+                    <Link key={link.href} href={link.href} className="text-foreground/80 hover:text-primary transition-colors">
+                        {link.label}
+                    </Link>
+                ))}
+            </nav>
 
-export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+            <div className="hidden md:flex items-center gap-2">
+                <Button asChild variant="ghost">
+                    <Link href="/auth">تسجيل الدخول</Link>
+                </Button>
+                <Button asChild>
+                    <Link href="/auth">إنشاء حساب</Link>
+                </Button>
+            </div>
 
-  return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
-      <div className="text-center mb-8">
-        <Image src="/logo.svg" alt="Academy logo" width={48} height={48} className="mx-auto" />
-        <h1 className="text-3xl font-bold mt-2">أكاديمية الماهرون</h1>
+            <Sheet>
+                <SheetTrigger asChild>
+                    <Button variant="ghost" size="icon" className="md:hidden">
+                        <Menu className="h-6 w-6" />
+                        <span className="sr-only">Open menu</span>
+                    </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+                    <nav className="flex flex-col gap-4 mt-8">
+                        {navLinks.map((link) => (
+                            <Link key={link.href} href={link.href} className="text-lg p-2 rounded-md hover:bg-muted">
+                                {link.label}
+                            </Link>
+                        ))}
+                    </nav>
+                     <div className="absolute bottom-8 right-6 left-6 flex flex-col gap-2">
+                         <Button asChild variant="outline">
+                            <Link href="/auth">تسجيل الدخول</Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href="/auth">إنشاء حساب</Link>
+                        </Button>
+                    </div>
+                </SheetContent>
+            </Sheet>
+        </div>
+    </header>
+);
+
+const HeroSection = () => (
+    <section id="hero" className="relative h-[60vh] min-h-[500px] flex items-center justify-center text-white">
+        <div className="absolute inset-0 bg-black/60 z-10" />
+        <Image
+            src="https://placehold.co/1600x900.png"
+            alt="Quran book"
+            layout="fill"
+            objectFit="cover"
+            className="z-0"
+            data-ai-hint="quran book"
+        />
+        <div className="relative z-20 text-center container mx-auto px-4">
+            <h1 className="text-4xl md:text-6xl font-headline font-bold mb-4">
+                منصة الماهرون لتحفيظ القرآن الكريم أونلاين
+            </h1>
+            <p className="text-lg md:text-xl max-w-3xl mx-auto">
+                انضم إلينا لتبدأ رحلتك في حفظ وتجويد القرآن الكريم على يد معلمين متخصصين، في أي وقت ومن أي مكان.
+            </p>
+            <div className="mt-8 flex justify-center gap-4">
+                <Button asChild size="lg">
+                    <Link href="/auth">ابدأ الآن مجاناً</Link>
+                </Button>
+                <Button asChild size="lg" variant="secondary">
+                     <Link href="/auth">تسجيل الدخول</Link>
+                </Button>
+            </div>
+        </div>
+    </section>
+);
+
+const FeaturesSection = () => (
+    <section id="features" className="py-20 bg-muted/50">
+        <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+                <h2 className="text-3xl md:text-4xl font-bold text-primary">مميزات منصة الماهرون</h2>
+                <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
+                    نقدم لكم مجموعة من أفضل الأدوات والميزات لتسهيل رحلتكم في تعلم القرآن الكريم.
+                </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                {features.map((feature, index) => (
+                    <Card key={index} className="text-center p-6 shadow-md hover:shadow-xl hover:-translate-y-2 transition-transform duration-300">
+                        <div className="flex justify-center mb-4">{feature.icon}</div>
+                        <h3 className="text-xl font-bold mb-2">{feature.title}</h3>
+                        <p className="text-muted-foreground">{feature.description}</p>
+                    </Card>
+                ))}
+            </div>
+        </div>
+    </section>
+);
+
+const AboutSection = () => (
+  <section id="about" className="py-20">
+    <div className="container mx-auto px-4">
+      <div className="text-center mb-12">
+        <h2 className="text-3xl md:text-4xl font-bold text-primary">من نحن</h2>
       </div>
-      
-      {isLogin ? <LoginForm setIsLogin={setIsLogin} /> : <RegisterForm setIsLogin={setIsLogin} />}
-    </div>
-  );
-}
-
-
-function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
-  const { toast } = useToast();
-  const router = useRouter();
-  const form = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      emailOrPhone: "",
-      password: "",
-    },
-  });
-
-  function onSubmit(values: z.infer<typeof loginSchema>) {
-    const user = db.login(values.emailOrPhone, values.password);
-
-    if (user) {
-      switch (user.type) {
-        case 'admin':
-          router.push('/admin/dashboard');
-          break;
-        case 'teacher':
-          router.push('/teacher/dashboard');
-          break;
-        case 'student':
-          router.push('/student/dashboard');
-          break;
-        default:
-          router.push('/');
-      }
-    } else {
-      toast({
-        title: "خطأ في تسجيل الدخول",
-        description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-        variant: "destructive",
-      });
-    }
-  }
-
-  return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>تسجيل الدخول</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="emailOrPhone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>البريد الإلكتروني أو رقم الهاتف</FormLabel>
-                  <FormControl>
-                    <Input placeholder="example@email.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <PasswordField name="password" label="كلمة المرور" placeholder="••••••••" />
-            
-            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}}>
-              تسجيل الدخول
-            </Button>
-          </form>
-        </FormProvider>
-        <div className="mt-4 text-center">
-          <a href="#" className="text-sm text-primary hover:underline">
-            نسيت كلمة المرور؟
-          </a>
-          <p className="mt-2 text-sm">
-            ليس لديك حساب؟{' '}
-            <button onClick={() => setIsLogin(false)} className="text-primary hover:underline font-semibold">
-              إنشاء حساب جديد
-            </button>
+      <div className="grid md:grid-cols-2 gap-12 items-center">
+        <div className="space-y-4 text-lg text-muted-foreground">
+          <p>
+            في منصة الماهرون، نؤمن بأن تعلم القرآن الكريم يجب أن يكون متاحاً للجميع، بغض النظر عن موقعهم الجغرافي أو جدولهم الزمني. لذلك، قمنا ببناء هذه المنصة لتوفير تجربة تعليمية فريدة وميسرة لتحفيظ وتجويد كتاب الله.
+          </p>
+          <p>
+            نحن نجمع بين أحدث التقنيات وأفضل الممارسات التعليمية لضمان جودة التعليم. فريقنا من المعلمين المجازين ملتزم بتوجيه كل طالب في رحلته الروحانية.
+          </p>
+           <p>
+            هدفنا هو تمكينك من الارتباط بالقرآن الكريم، فهمه، وتطبيقه في حياتك اليومية.
           </p>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
-  const { toast } = useToast();
-  const router = useRouter();
-  const form = useForm<z.infer<typeof registerSchema>>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: {
-        fullName: "",
-        phoneNumber: "",
-        email: "",
-        password: "",
-    },
-  });
-
-  const [preview, setPreview] = useState<string | null>(null);
-
-  function onSubmit(values: z.infer<typeof registerSchema>) {
-    const newUser = db.registerUser({
-      name: values.fullName,
-      email: values.email,
-      phone: values.phoneNumber,
-      type: values.userType,
-      password: values.password,
-      avatar: preview || 'https://placehold.co/100x100.png',
-    });
-
-    if (newUser) {
-        // Directly use the returned newUser object for routing
-        switch (newUser.type) {
-            case 'admin':
-                router.push('/admin/dashboard');
-                break;
-            case 'teacher':
-                router.push('/teacher/dashboard');
-                break;
-            case 'student':
-                router.push('/student/dashboard');
-                break;
-            default:
-                router.push('/');
-        }
-    } else {
-        toast({
-            title: "حدث خطأ ما",
-            description: "لم نتمكن من إنشاء حسابك. قد يكون البريد الإلكتروني أو رقم الهاتف مستخدماً بالفعل.",
-            variant: "destructive",
-        });
-    }
-  }
-
-  return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>إنشاء حساب جديد</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="profileImage"
-              render={({ field }) => (
-                <FormItem className="flex flex-col items-center">
-                   <FormControl>
-                    <div className="relative">
-                      <Avatar className="w-32 h-32 border-2 border-muted">
-                        <AvatarImage src={preview || ''} alt="Profile Preview" />
-                        <AvatarFallback>
-                          <Camera className="w-12 h-12 text-muted-foreground" />
-                        </AvatarFallback>
-                      </Avatar>
-                      <label htmlFor="profileImageInput" className="absolute bottom-1 right-1 bg-primary text-primary-foreground p-2 rounded-full cursor-pointer hover:bg-primary/90">
-                         <Camera className="w-4 h-4" />
-                      </label>
-                      <input
-                        id="profileImageInput"
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                           const file = e.target.files?.[0];
-                           if (file) {
-                               field.onChange(file);
-                               const reader = new FileReader();
-                               reader.onloadend = () => {
-                                   setPreview(reader.result as string);
-                               };
-                               reader.readAsDataURL(file);
-                           }
-                        }}
-                       />
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="fullName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>الاسم الكامل</FormLabel>
-                  <FormControl>
-                    <Input placeholder="أدخل اسمك الكامل" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="phoneNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>رقم الهاتف</FormLabel>
-                  <FormControl>
-                    <Input type="tel" placeholder="01xxxxxxxxx" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>البريد الإلكتروني</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="example@email.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <PasswordField name="password" label="كلمة المرور" placeholder="كلمة مرور قوية" />
-
-            <FormField
-              control={form.control}
-              name="gender"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel>الجنس</FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="flex space-x-4"
-                    >
-                      <FormItem className="flex items-center space-x-2 space-x-reverse">
-                        <FormControl>
-                          <RadioGroupItem value="male" />
-                        </FormControl>
-                        <FormLabel className="font-normal">ذكر</FormLabel>
-                      </FormItem>
-                      <FormItem className="flex items-center space-x-2 space-x-reverse">
-                        <FormControl>
-                          <RadioGroupItem value="female" />
-                        </FormControl>
-                        <FormLabel className="font-normal">أنثى</FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="userType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>نوع المستخدم</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="اختر نوع المستخدم" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="student">طالب</SelectItem>
-                      <SelectItem value="teacher">معلم</SelectItem>
-                      <SelectItem value="admin">أدمن</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}}>
-              إنشاء حساب
-            </Button>
-          </form>
-        </FormProvider>
-        <div className="mt-4 text-center">
-            <p className="mt-2 text-sm">
-                لديك حساب بالفعل؟{' '}
-                <button onClick={() => setIsLogin(true)} className="text-primary hover:underline font-semibold">
-                سجل دخول
-                </button>
-            </p>
+        <div>
+          <Image
+            src="https://placehold.co/600x400.png"
+            alt="Muslim student"
+            width={600}
+            height={400}
+            className="rounded-lg shadow-lg"
+            data-ai-hint="muslim student"
+          />
         </div>
-      </CardContent>
-    </Card>
-  );
-}
+      </div>
+    </div>
+  </section>
+);
 
-function PasswordField({ name, label, placeholder } : {name: "password", label: string, placeholder: string}) {
-  const { control } = useFormContext();
-  const [showPassword, setShowPassword] = useState(false);
+const CtaSection = () => (
+    <section id="cta" className="py-20 bg-primary text-primary-foreground">
+        <div className="container mx-auto px-4 text-center">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">هل أنت مستعد لبدء رحلتك القرآنية؟</h2>
+            <p className="text-lg md:text-xl max-w-3xl mx-auto mb-8">
+                انضم إلى آلاف الطلاب الذين بدؤوا رحلتهم معنا. سجل الآن وابدأ في تحفيظ القرآن الكريم.
+            </p>
+            <Button asChild size="lg" variant="secondary">
+                <Link href="/auth">سجل مجاناً</Link>
+            </Button>
+        </div>
+    </section>
+);
 
-  return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <FormControl>
-            <div className="relative">
-              <Input
-                type={showPassword ? "text" : "password"}
-                placeholder={placeholder}
-                {...field}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 left-0 flex items-center px-3 text-muted-foreground"
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </button>
-            </div>
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
+const ContactSection = () => (
+  <section id="contact" className="py-20 bg-muted/50">
+    <div className="container mx-auto px-4">
+      <div className="text-center mb-12">
+        <h2 className="text-3xl md:text-4xl font-bold text-primary">تواصل معنا</h2>
+        <p className="text-muted-foreground mt-2">نحن هنا للإجابة على جميع استفساراتكم.</p>
+      </div>
+      <div className="grid md:grid-cols-2 gap-8">
+         <Card className="p-6">
+            <h3 className="text-xl font-bold mb-4">معلومات الاتصال</h3>
+            <ul className="space-y-4 text-muted-foreground">
+              <li className="flex items-center gap-3">
+                <MapPin className="w-5 h-5 text-primary" />
+                <span>القاهرة، مصر</span>
+              </li>
+              <li className="flex items-center gap-3">
+                <Phone className="w-5 h-5 text-primary" />
+                <a href="tel:+201234567890" className="hover:text-primary">+20 123 456 7890</a>
+              </li>
+              <li className="flex items-center gap-3">
+                <Mail className="w-5 h-5 text-primary" />
+                <a href="mailto:info@almahirun.com" className="hover:text-primary">info@almahirun.com</a>
+              </li>
+            </ul>
+        </Card>
+         <Card className="p-6">
+            <h3 className="text-xl font-bold mb-4">أرسل لنا رسالة</h3>
+            <form className="space-y-4">
+                <Input placeholder="الاسم الكامل" />
+                <Input type="email" placeholder="البريد الإلكتروني" />
+                <Textarea placeholder="رسالتك" rows={5} />
+                <Button type="submit" className="w-full">إرسال الرسالة</Button>
+            </form>
+        </Card>
+      </div>
+    </div>
+  </section>
+);
+
+const Footer = () => (
+  <footer className="bg-foreground text-background">
+    <div className="container mx-auto px-4 py-12">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div>
+          <h3 className="text-lg font-bold mb-4">الماهرون</h3>
+          <p className="text-sm text-background/70">
+            منصة تعليمية متخصصة في تحفيظ وتجويد القرآن الكريم عبر الإنترنت.
+          </p>
+        </div>
+        <div>
+          <h3 className="text-lg font-bold mb-4">روابط سريعة</h3>
+          <ul className="space-y-2">
+            {navLinks.map(link => (
+              <li key={link.href}>
+                <Link href={link.href} className="text-sm text-background/70 hover:text-background">{link.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+           <h3 className="text-lg font-bold mb-4">قانوني</h3>
+           <ul className="space-y-2">
+              <li><Link href="#" className="text-sm text-background/70 hover:text-background">سياسة الخصوصية</Link></li>
+              <li><Link href="#" className="text-sm text-background/70 hover:text-background">شروط الاستخدام</Link></li>
+           </ul>
+        </div>
+         <div>
+          <h3 className="text-lg font-bold mb-4">تابعنا</h3>
+           <div className="flex gap-4">
+              {/* Add social links here */}
+           </div>
+        </div>
+      </div>
+      <div className="border-t border-background/20 pt-8 text-center text-sm text-background/60">
+        <p>جميع الحقوق محفوظة © {new Date().getFullYear()} منصة الماهرون</p>
+      </div>
+    </div>
+  </footer>
+);
+
+
+export default function LandingPage() {
+    return (
+        <div className="bg-background text-foreground">
+            <Header />
+            <main>
+                <HeroSection />
+                <FeaturesSection />
+                <AboutSection />
+                <CtaSection />
+                <ContactSection />
+            </main>
+            <Footer />
+        </div>
+    );
 }
