@@ -75,8 +75,7 @@ const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
     );
 };
 
-
-export default function AdminLayout({
+function AdminLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -199,4 +198,13 @@ export default function AdminLayout({
         </SidebarInset>
     </SidebarProvider>
   );
+}
+
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <AdminLayoutContent>{children}</AdminLayoutContent>;
 }

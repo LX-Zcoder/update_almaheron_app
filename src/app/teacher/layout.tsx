@@ -71,7 +71,8 @@ const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
     );
 };
 
-export default function TeacherLayout({
+
+function TeacherLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -193,4 +194,13 @@ export default function TeacherLayout({
         </SidebarInset>
     </SidebarProvider>
   );
+}
+
+
+export default function TeacherLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <TeacherLayoutContent>{children}</TeacherLayoutContent>;
 }
