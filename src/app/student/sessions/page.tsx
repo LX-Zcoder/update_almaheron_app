@@ -14,8 +14,14 @@ const SessionCard = ({ session }: { session: Session }) => {
     const isActive = session.status === 'active';
     return (
         <div className="flex items-center gap-4 p-4">
-            <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28">
-                {isActive ? "انضم الآن" : "انتهت"}
+             <Button asChild variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28">
+                {isActive ? (
+                    <a href={session.sessionLink} target="_blank" rel="noopener noreferrer" className={!session.sessionLink ? 'pointer-events-none' : ''}>
+                       انضم الآن
+                    </a>
+                ) : (
+                    <span>انتهت</span>
+                )}
             </Button>
             <div className="flex-1 text-right">
                 <h3 className="font-semibold">{session.title}</h3>

@@ -1,4 +1,5 @@
 
+
 // In-memory database
 export type User = {
     id: number;
@@ -39,6 +40,7 @@ export type Session = {
     listeners?: number;
     date?: string;
     status: 'active' | 'ended';
+    sessionLink?: string;
 };
 
 export type Teacher = {
@@ -192,7 +194,7 @@ const notifications: Notification[] = [
 ];
 
 const sessions: Session[] = [
-    { id: 1, teacher: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' }, title: 'تسميع سورة الكهف', time: 'الآن', status: 'active' },
+    { id: 1, teacher: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' }, title: 'تسميع سورة الكهف', time: 'الآن', status: 'active', sessionLink: 'https://meet.google.com' },
     { id: 2, teacher: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' }, title: 'مراجعة أحكام التجويد', time: 'منذ يوم', status: 'ended' },
     { id: 3, teacher: { name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png' }, title: 'شرح الآيات 1-20 من سورة الرحمن', time: 'منذ 3 أيام', status: 'ended' },
 ];

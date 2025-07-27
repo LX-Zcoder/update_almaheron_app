@@ -123,8 +123,10 @@ export default function StudentDashboardPage() {
                                             <p className="text-xs text-muted-foreground">بواسطة {session.teacher.name} &bull; {session.time}</p>
                                         </div>
                                     </div>
-                                    <Button variant="default" size="sm">
-                                        انضم الآن
+                                    <Button asChild variant="default" size="sm" disabled={!session.sessionLink}>
+                                        <a href={session.sessionLink} target="_blank" rel="noopener noreferrer">
+                                            انضم الآن
+                                        </a>
                                     </Button>
                                 </div>
                             ))}
