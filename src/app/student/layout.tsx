@@ -134,7 +134,7 @@ function StudentLayoutContent({
             <SidebarHeader className="p-2 justify-center">
                  <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" className="group-data-[collapsible=icon]:hidden h-9 w-9">
-                        <Image src="/logo.svg" alt="Academy logo" width={24} height={24} className="text-primary" />
+                        <Image src="/logo.png" alt="Academy logo" width={24} height={24} className="text-primary" />
                     </Button>
                     <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">أكاديمية</h1>
                 </div>
@@ -170,7 +170,7 @@ function StudentLayoutContent({
         <SidebarInset>
             <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
                  <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="md:flex">
+                    <Button variant="ghost" size="icon" onClick={toggleSidebar} className="flex">
                         <PanelLeft className="h-5 w-5" />
                         <span className="sr-only">Toggle Sidebar</span>
                     </Button>
