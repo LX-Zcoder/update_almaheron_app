@@ -4,21 +4,20 @@
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Search, Check, UserPlus } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 import { db, User } from '@/lib/data';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-const StudentList = ({ students, onFollowToggle }: { students: User[], onFollowToggle: (id: number) => void }) => {
+const StudentList = ({ students }: { students: User[] }) => {
     if (students.length === 0) {
         return <p className="text-center text-muted-foreground py-8">لا يوجد طلاب لعرضهم.</p>;
     }
 
     return (
         <div className="divide-y divide-border rounded-md border">
-            {students.map((student, index) => (
+            {students.map((student) => (
                 <div key={student.id}>
                     <div className="flex items-center justify-between gap-4 p-3">
                         <div className="flex items-center gap-4">
@@ -33,25 +32,9 @@ const StudentList = ({ students, onFollowToggle }: { students: User[], onFollowT
                         </div>
                         
                          {student.isFollower ? (
-                            <Button 
-                                variant="secondary" 
-                                size="sm"
-                                onClick={() => onFollowToggle(student.id)}
-                                className="w-[100px]"
-                            >
-                                <Check className="ml-2 h-4 w-4" />
-                                متابع
-                            </Button>
+                            <Badge variant="secondary" className="bg-blue-100 text-blue-800">متابع</Badge>
                         ) : (
-                            <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => onFollowToggle(student.id)}
-                                className="w-[100px]"
-                            >
-                                <UserPlus className="ml-2 h-4 w-4" />
-                                متابعة
-                            </Button>
+                            <Badge variant="outline">غير متابع</Badge>
                         )}
                     </div>
                 </div>
@@ -61,17 +44,9 @@ const StudentList = ({ students, onFollowToggle }: { students: User[], onFollowT
 };
 
 export default function TeacherStudentsPage() {
-    const [studentList, setStudentList] = useState(db.getStudents());
+    const [studentList] = useState(db.getStudents());
     const [searchTerm, setSearchTerm] = useState('');
     const [activeTab, setActiveTab] = useState('all');
-
-    const handleFollowToggle = (id: number) => {
-        setStudentList(prev => 
-            prev.map(student => 
-                student.id === id ? { ...student, isFollower: !student.isFollower } : student
-            )
-        );
-    };
 
     const filteredStudents = studentList.filter(student => {
         const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -104,7 +79,7 @@ export default function TeacherStudentsPage() {
                 </TabsList>
                 <Card className="mt-4">
                     <CardContent className="p-0">
-                         <StudentList students={filteredStudents} onFollowToggle={handleFollowToggle} />
+                         <StudentList students={filteredStudents} />
                     </CardContent>
                 </Card>
             </Tabs>
