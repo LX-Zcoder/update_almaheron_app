@@ -70,19 +70,24 @@ export default function TeacherLayout({
   }
 
   return (
-    <SidebarProvider>
-        <Sidebar>
+    <SidebarProvider defaultOpen={false}>
+        <Sidebar side="right" collapsible="icon">
             <SidebarHeader>
-                <div className="flex items-center gap-2 p-2">
-                    <BookOpen className="h-8 w-8 text-primary" />
-                    <h1 className="text-xl font-bold">أكاديمية الماهرون</h1>
+                 <div className="flex items-center gap-2 p-2 justify-between">
+                    <div className="flex items-center gap-2">
+                        <Button variant="ghost" size="icon" className="group-data-[collapsible=icon]:hidden h-8 w-8">
+                            <BookOpen className="h-5 w-5 text-primary" />
+                        </Button>
+                        <h1 className="text-lg font-bold group-data-[collapsible=icon]:hidden">أكاديمية الماهرون</h1>
+                    </div>
+                    <SidebarTrigger className="group-data-[collapsible=icon]:-rotate-180" />
                 </div>
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
                     {menuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
-                            <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)}>
+                            <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{ children: item.label, side: "left"}}>
                                 <Link href={item.href}>
                                     <item.icon />
                                     <span>{item.label}</span>
@@ -95,7 +100,7 @@ export default function TeacherLayout({
             <SidebarFooter>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname.startsWith('/teacher/profile')}>
+                        <SidebarMenuButton asChild isActive={pathname.startsWith('/teacher/profile')} tooltip={{ children: "الملف الشخصي", side: "left"}}>
                             <Link href="/teacher/profile">
                                 <Settings />
                                 <span>الملف الشخصي</span>
