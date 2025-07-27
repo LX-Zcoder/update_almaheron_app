@@ -155,7 +155,7 @@ const adminData = {
 
 
 const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
-    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors">
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50">
         <div>
             <p className="font-semibold">{label}</p>
             {value && <p className="text-sm text-muted-foreground">{value}</p>}
@@ -168,12 +168,25 @@ export default function AdminSettingsPage() {
     const [view, setView] = useState('main'); // 'main', 'profile', 'general', 'security'
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
     const { toast } = useToast();
+    const [avatarPreview, setAvatarPreview] = useState(adminData.avatar);
+
 
     const handleSave = () => {
         toast({
             title: "تم حفظ التغييرات بنجاح!",
         });
     }
+    
+    const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setAvatarPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const renderSubViewHeader = (title: string, onBack: () => void) => (
          <div className="flex items-center p-2 border-b mb-2">
@@ -207,13 +220,16 @@ export default function AdminSettingsPage() {
                 <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
                      <div className="relative">
                         <Avatar className="h-20 w-20">
-                            <AvatarImage src={adminData.avatar} data-ai-hint="admin avatar" />
+                            <AvatarImage src={avatarPreview} data-ai-hint="admin avatar" />
                             <AvatarFallback>أ</AvatarFallback>
                         </Avatar>
-                         <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full">
-                            <Camera className="h-4 w-4" />
-                            <span className="sr-only">تغيير الصورة</span>
+                         <Button asChild size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full cursor-pointer">
+                           <label htmlFor="avatar-upload">
+                                <Camera className="h-4 w-4" />
+                                <span className="sr-only">تغيير الصورة</span>
+                           </label>
                         </Button>
+                        <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                     </div>
                      <div className="flex-1">
                         <h3 className="text-lg font-semibold">{adminData.fullName}</h3>

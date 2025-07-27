@@ -158,7 +158,7 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
 }
 
 const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
-    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors">
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50 focus:outline-none focus:bg-muted/50">
         <div>
             <p className="font-semibold">{label}</p>
             {value && <p className="text-sm text-muted-foreground">{value}</p>}
@@ -182,9 +182,10 @@ function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest 
 }
 
 export default function TeacherProfilePage() {
-    const [view, setView] =useState('main'); // 'main', 'personal', 'security', 'appearance'
+    const [view, setView] = useState('main'); // 'main', 'personal', 'security', 'appearance'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description'
     const [teacher, setTeacher] = useState(teacherData);
+    const [avatarPreview, setAvatarPreview] = useState(teacherData.avatar);
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
     const { toast } = useToast();
 
@@ -192,6 +193,17 @@ export default function TeacherProfilePage() {
         setTeacher(prev => ({...prev, [field]: value}));
         setEditingField(null);
     }
+    
+    const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setAvatarPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
     
     const handleChangeRequest = (field: string) => {
         if (field === 'description') {
@@ -286,13 +298,18 @@ export default function TeacherProfilePage() {
                     <div className="p-4 flex flex-col items-center gap-4">
                         <div className="relative">
                             <Avatar className="w-24 h-24 border">
-                                <AvatarImage src={teacher.avatar} alt={teacher.fullName} data-ai-hint="teacher avatar" />
+                                <AvatarImage src={avatarPreview} alt={teacher.fullName} data-ai-hint="teacher avatar" />
                                 <AvatarFallback className="text-3xl">{teacher.fullName.charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full" onClick={() => handleChangeRequest('avatar')}>
-                                <Camera className="h-4 w-4" />
+                            <Button asChild size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full cursor-pointer">
+                                <label htmlFor="avatar-upload">
+                                    <Camera className="h-4 w-4" />
+                                    <span className="sr-only">تغيير الصورة</span>
+                                </label>
                             </Button>
+                            <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                         </div>
+                        <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar')}>إرسال طلب تغيير الصورة</Button>
                     </div>
                     <div className="divide-y">
                         <SettingsListItem label="الاسم الكامل" value={teacher.fullName} onClick={() => setEditingField('fullName')} />
@@ -351,5 +368,3 @@ export default function TeacherProfilePage() {
         </div>
     );
 }
-
-    

@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +10,28 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Camera } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
+const studentData = {
+    fullName: "أحمد محمود",
+    email: "ahmad.mahmoud@example.com",
+    phone: "01012345678",
+    avatar: "https://placehold.co/100x100.png",
+};
+
+
 export default function StudentProfilePage() {
+    const [avatarPreview, setAvatarPreview] = useState(studentData.avatar);
+
+    const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setAvatarPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     return (
         <div className="space-y-6">
             <Card>
@@ -21,12 +43,16 @@ export default function StudentProfilePage() {
                     <div className="flex items-center gap-4">
                          <div className="relative">
                             <Avatar className="h-20 w-20">
-                                <AvatarImage src="https://placehold.co/100x100.png" data-ai-hint="student avatar" />
+                                <AvatarImage src={avatarPreview} data-ai-hint="student avatar" />
                                 <AvatarFallback>أم</AvatarFallback>
                             </Avatar>
-                             <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full">
-                                <Camera className="h-4 w-4" />
+                             <Button asChild size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full cursor-pointer">
+                                <label htmlFor="avatar-upload">
+                                    <Camera className="h-4 w-4" />
+                                     <span className="sr-only">تغيير الصورة</span>
+                                </label>
                             </Button>
+                            <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                         </div>
                          <div className="flex-1">
                             <h3 className="text-lg font-semibold">أحمد محمود</h3>
