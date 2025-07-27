@@ -14,18 +14,18 @@ const SessionCard = ({ session }: { session: Session }) => {
     const isActive = session.status === 'active';
     return (
         <div className="flex items-center gap-4 p-4">
-            <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28 text-base">
+            <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28">
                 {isActive ? "انضم الآن" : "انتهت"}
             </Button>
             <div className="flex-1 text-right">
-                <h3 className="font-semibold text-lg">{session.title}</h3>
+                <h3 className="font-semibold">{session.title}</h3>
                 <p className="text-sm text-muted-foreground mt-1">
                     بواسطة {session.teacher.name} &bull; {session.time}
                 </p>
             </div>
-            <Avatar className="h-16 w-16 border">
+            <Avatar className="h-12 w-12 border">
                 <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar"/>
-                <AvatarFallback className="text-2xl">{session.teacher.name.charAt(0)}</AvatarFallback>
+                <AvatarFallback className="text-xl">{session.teacher.name.charAt(0)}</AvatarFallback>
             </Avatar>
         </div>
     );
