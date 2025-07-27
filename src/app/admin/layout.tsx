@@ -3,12 +3,12 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   Home,
   Users,
   Ticket,
   Bell,
-  PanelLeft,
   Settings,
   Sun,
   Moon,
@@ -26,6 +26,7 @@ import {
   SidebarMenuButton,
   SidebarInset,
   SidebarTrigger,
+  SidebarMenuBadge,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,6 +46,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
 
   const toggleTheme = () => {
@@ -55,8 +57,20 @@ export default function AdminLayout({
 
   const admin = {
     name: 'الأدمن الرئيسي',
-    avatarUrl: '',
+    avatarUrl: 'https://placehold.co/100x100.png',
   };
+
+  const menuItems = [
+      { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
+      { href: '/admin/users', label: 'إدارة المستخدمين', icon: Users },
+      { href: '/admin/codes', label: 'أكواد الدعوة', icon: Ticket },
+      { href: '/admin/notifications', label: 'الإشعارات', icon: Bell, badge: '5' },
+  ];
+
+  const getPageTitle = () => {
+      const currentItem = menuItems.find(item => item.href === pathname);
+      return currentItem ? currentItem.label : 'لوحة تحكم الأدمن';
+  }
 
   return (
     <SidebarProvider>
@@ -69,39 +83,17 @@ export default function AdminLayout({
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive>
-                            <Link href="/admin/dashboard">
-                                <Home />
-                                <span>الرئيسية</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild>
-                            <Link href="/admin/users">
-                                <Users />
-                                <span>إدارة المستخدمين</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild>
-                            <Link href="/admin/codes">
-                                <Ticket />
-                                <span>أكواد الدعوة</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild>
-                            <Link href="/admin/notifications">
-                                <Bell />
-                                <span>الإشعارات</span>
-                                <SidebarMenuBadge>5</SidebarMenuBadge>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
+                    {menuItems.map(item => (
+                        <SidebarMenuItem key={item.href}>
+                            <SidebarMenuButton asChild isActive={pathname === item.href}>
+                                <Link href={item.href}>
+                                    <item.icon />
+                                    <span>{item.label}</span>
+                                    {item.badge && <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    ))}
                 </SidebarMenu>
             </SidebarContent>
             <SidebarFooter>
@@ -122,7 +114,7 @@ export default function AdminLayout({
             <header className="flex h-14 items-center justify-between gap-4 border-b bg-background px-4 sm:px-6">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger className="md:hidden" />
-                    <h1 className="text-lg font-semibold">لوحة تحكم الأدمن</h1>
+                    <h1 className="text-lg font-semibold">{getPageTitle()}</h1>
                 </div>
 
                 <div className="flex items-center gap-4">
