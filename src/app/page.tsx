@@ -66,7 +66,7 @@ const Header = () => (
     <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <div className="container mx-auto flex items-center justify-between p-4">
             <Link href="/" className="flex items-center gap-2">
-                <Image src="/logo.png" alt="Academy logo" width={32} height={32} />
+                <Image src="/image/logo.png" alt="Academy logo" width={32} height={32} />
                 <span className="text-2xl font-bold text-primary">الماهرون</span>
             </Link>
 
@@ -314,5 +314,3 @@ export default function LandingPage() {
         </div>
     );
 }
-
-    

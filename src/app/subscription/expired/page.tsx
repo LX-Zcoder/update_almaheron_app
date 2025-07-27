@@ -52,7 +52,7 @@ export default function SubscriptionExpiredPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-muted/40 p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
        <div className="text-center mb-8">
-        <Image src="/logo.png" alt="Academy logo" width={56} height={56} className="mx-auto" />
+        <Image src="/image/logo.png" alt="Academy logo" width={56} height={56} className="mx-auto" />
         <h1 className="text-3xl font-bold mt-4">أكاديمية الماهرون</h1>
       </div>
       <Card className="w-full max-w-md text-center">
