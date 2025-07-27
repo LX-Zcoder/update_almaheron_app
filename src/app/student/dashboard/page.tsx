@@ -16,12 +16,6 @@ const student = {
   totalDays: 30,
 };
 
-const validityPercentage = (student.daysRemaining / student.totalDays) * 100;
-const endDate = new Date();
-endDate.setDate(endDate.getDate() + student.daysRemaining);
-const formattedEndDate = endDate.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-
-
 const stats = [
     { title: 'المعلمون المتابعون', value: '12', icon: Users },
     { title: 'الحلقات هذا الأسبوع', value: '8', icon: BookCopy },
@@ -29,44 +23,6 @@ const stats = [
 ];
 
 const recentSessions = db.getRecentSessions();
-
-const CircularProgress = ({ percentage }: { percentage: number }) => {
-    const radius = 60;
-    const stroke = 8;
-    const normalizedRadius = radius - stroke * 2;
-    const circumference = normalizedRadius * 2 * Math.PI;
-    const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-    return (
-        <svg
-            height={radius * 2}
-            width={radius * 2}
-            viewBox={`0 0 ${radius*2} ${radius*2}`}
-            className="transform -rotate-90"
-        >
-            <circle
-                stroke="hsl(var(--muted))"
-                fill="transparent"
-                strokeWidth={stroke}
-                r={normalizedRadius}
-                cx={radius}
-                cy={radius}
-            />
-            <circle
-                stroke="hsl(var(--primary))"
-                fill="transparent"
-                strokeWidth={stroke}
-                strokeDasharray={`${circumference} ${circumference}`}
-                style={{ strokeDashoffset }}
-                strokeLinecap="round"
-                r={normalizedRadius}
-                cx={radius}
-                cy={radius}
-                className="transition-all duration-500 ease-in-out"
-            />
-        </svg>
-    )
-}
 
 export default function StudentDashboardPage() {
     return (
@@ -83,21 +39,6 @@ export default function StudentDashboardPage() {
                             <p className="text-sm text-muted-foreground">كود الدعوة: <span className="font-mono text-primary">{student.invitationCode}</span></p>
                         </div>
                     </div>
-                     <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <div className="relative h-32 w-32 shrink-0">
-                                    <CircularProgress percentage={validityPercentage} />
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                        <span className="text-3xl font-bold text-primary">{student.daysRemaining}</span>
-                                    </div>
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>تنتهي الصلاحية في: {formattedEndDate}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
                 </CardContent>
             </Card>
 
