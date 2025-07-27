@@ -29,7 +29,7 @@ export default function TeacherProfilePage() {
                     <CardDescription>قم بتحديث صورتك وبياناتك الشخصية والوصف المهني هنا.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="flex items-center gap-6">
+                    <div className="flex flex-col md:flex-row items-center gap-6">
                          <div className="relative">
                             <Avatar className="h-24 w-24">
                                 <AvatarImage src="https://placehold.co/100x100.png" data-ai-hint="teacher avatar" />
@@ -37,9 +37,10 @@ export default function TeacherProfilePage() {
                             </Avatar>
                              <Button size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full">
                                 <Camera className="h-4 w-4" />
+                                <span className="sr-only">Change profile picture</span>
                             </Button>
                         </div>
-                         <div className="flex-1">
+                         <div className="flex-1 w-full">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="fullName">الاسم الكامل</Label>
@@ -49,7 +50,7 @@ export default function TeacherProfilePage() {
                                     <Label htmlFor="email">البريد الإلكتروني</Label>
                                     <Input id="email" type="email" defaultValue="fatima.zahraa@example.com" />
                                 </div>
-                                 <div className="space-y-2">
+                                 <div className="space-y-2 sm:col-span-2">
                                     <Label htmlFor="phone">رقم الهاتف</Label>
                                     <Input id="phone" type="tel" defaultValue="01123456789" />
                                 </div>
@@ -58,7 +59,7 @@ export default function TeacherProfilePage() {
                     </div>
                      <Separator />
                      <div>
-                        <Label htmlFor="description" className="text-base">الوصف المهني</Label>
+                        <Label htmlFor="description" className="text-base font-medium">الوصف المهني</Label>
                         <div className="flex items-center gap-2 text-sm mt-1 mb-2">
                             <span>الحالة:</span>
                              <Badge variant="outline" className={`gap-1 ${statusInfo.className}`}>
@@ -74,7 +75,7 @@ export default function TeacherProfilePage() {
                         />
                      </div>
                 </CardContent>
-                <CardFooter className="border-t px-6 py-4 flex justify-between">
+                <CardFooter className="border-t px-6 py-4 flex justify-between items-center">
                     <Button>حفظ التغييرات</Button>
                     <Button variant="secondary">طلب تحديث الوصف</Button>
                 </CardFooter>
@@ -96,4 +97,3 @@ export default function TeacherProfilePage() {
         </div>
     );
 }
-
