@@ -12,7 +12,8 @@ import {
   Moon,
   LogOut,
   User as UserIcon,
-  BookOpen
+  BookOpen,
+  Radio,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -41,6 +42,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
+    { href: '/student/sessions', label: 'الحلقات', icon: Radio },
     { href: '/student/teachers', label: 'المعلمون', icon: Users },
     { href: '/student/settings', label: 'الإعدادات', icon: Settings },
 ];

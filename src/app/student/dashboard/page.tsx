@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Users, BookCopy, BarChart3 } from 'lucide-react';
 import { db } from '@/lib/data';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import Link from 'next/link';
 
 const student = {
   name: 'أحمد محمود',
@@ -17,12 +18,12 @@ const student = {
 };
 
 const stats = [
-    { title: 'المعلمون المتابعون', value: '12', icon: Users },
-    { title: 'الحلقات هذا الأسبوع', value: '8', icon: BookCopy },
-    { title: 'المعدل اليومي', value: '1.2 حلقة', icon: BarChart3 },
+    { title: 'المعلمون المتابعون', value: '12', icon: Users, href: '/student/teachers' },
+    { title: 'الحلقات هذا الأسبوع', value: '5', icon: BookCopy, href: '/student/sessions' },
+    { title: 'المعدل اليومي', value: '1.2 حلقة', icon: BarChart3, href: '/student/sessions' },
 ];
 
-const recentSessions = db.getRecentSessions();
+const recentSessions = db.getRecentSessions().filter(s => s.status === 'active');
 
 function ValidityCircle({ daysRemaining, totalDays }: { daysRemaining: number, totalDays: number }) {
     const percentage = (daysRemaining / totalDays) * 100;
@@ -33,7 +34,7 @@ function ValidityCircle({ daysRemaining, totalDays }: { daysRemaining: number, t
          <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <div className="relative h-32 w-32">
+                    <div className="relative h-24 w-24">
                         <svg className="w-full h-full" viewBox="0 0 100 100">
                             {/* Background circle */}
                             <circle
@@ -61,7 +62,7 @@ function ValidityCircle({ daysRemaining, totalDays }: { daysRemaining: number, t
                             />
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-3xl font-bold text-primary">{daysRemaining}</span>
+                            <span className="text-2xl font-bold text-primary">{daysRemaining}</span>
                         </div>
                     </div>
                 </TooltipTrigger>
@@ -89,42 +90,48 @@ export default function StudentDashboardPage() {
 
             <div className="grid gap-4 sm:grid-cols-3">
                 {stats.map(stat => (
-                    <Card key={stat.title}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                            <stat.icon className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stat.value}</div>
-                        </CardContent>
-                    </Card>
+                     <Link href={stat.href} key={stat.title}>
+                        <Card className="hover:bg-muted/50 transition-colors">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                                <stat.icon className="h-4 w-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{stat.value}</div>
+                            </CardContent>
+                        </Card>
+                    </Link>
                 ))}
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>آخر الحلقات من معلميك</CardTitle>
+                    <CardTitle>حلقات نشطة الآن</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-2">
-                        {recentSessions.map(session => (
-                            <div key={session.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50">
-                                <div className="flex items-center gap-3">
-                                     <Avatar className="h-10 w-10 border">
-                                        <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar" />
-                                        <AvatarFallback>{session.teacher.name.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-semibold text-sm">{session.title}</p>
-                                        <p className="text-xs text-muted-foreground">بواسطة {session.teacher.name} &bull; {session.time}</p>
+                    {recentSessions.length > 0 ? (
+                        <div className="space-y-2">
+                            {recentSessions.map(session => (
+                                <div key={session.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50">
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-10 w-10 border">
+                                            <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar" />
+                                            <AvatarFallback>{session.teacher.name.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <p className="font-semibold text-sm">{session.title}</p>
+                                            <p className="text-xs text-muted-foreground">بواسطة {session.teacher.name} &bull; {session.time}</p>
+                                        </div>
                                     </div>
+                                    <Button variant="default" size="sm">
+                                        انضم الآن
+                                    </Button>
                                 </div>
-                                 <Button variant="outline" size="sm" disabled>
-                                    انتهت الحلقة
-                                </Button>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-center text-muted-foreground py-4">لا توجد حلقات نشطة حاليًا.</p>
+                    )}
                 </CardContent>
             </Card>
         </div>
