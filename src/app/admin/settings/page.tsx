@@ -18,6 +18,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const themes = [
   { name: 'افتراضي', primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
@@ -25,37 +26,6 @@ const themes = [
   { name: 'صحراء', primary: '#D97706', accent: '#F59E0B', background: '#FFFBEB' },
   { name: 'غابة', primary: '#16A34A', accent: '#4ADE80', background: '#F0FDF4' },
 ];
-
-function hslStringToHex(hsl: string) {
-    const hslValues = hsl.match(/(\d+(\.\d+)?)/g);
-    if (!hslValues || hslValues.length < 3) return "#000000";
-    let h = parseFloat(hslValues[0]);
-    let s = parseFloat(hslValues[1]) / 100;
-    let l = parseFloat(hslValues[2]) / 100;
-    let c = (1 - Math.abs(2 * l - 1)) * s,
-        x = c * (1 - Math.abs(((h / 60) % 2) - 1)),
-        m = l - c / 2,
-        r = 0,
-        g = 0,
-        b = 0;
-    if (0 <= h && h < 60) {
-        r = c; g = x; b = 0;
-    } else if (60 <= h && h < 120) {
-        r = x; g = c; b = 0;
-    } else if (120 <= h && h < 180) {
-        r = 0; g = c; b = x;
-    } else if (180 <= h && h < 240) {
-        r = 0; g = x; b = c;
-    } else if (240 <= h && h < 300) {
-        r = x; g = 0; b = c;
-    } else if (300 <= h && h < 360) {
-        r = c; g = 0; b = x;
-    }
-    r = Math.round((r + m) * 255);
-    g = Math.round((g + m) * 255);
-    b = Math.round((b + m) * 255);
-    return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-}
 
 function hexToHsl(hex: string) {
   let r = parseInt(hex.substring(1, 3), 16) / 255;
@@ -80,24 +50,50 @@ function hexToHsl(hex: string) {
 }
 
 function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
+  const { toast } = useToast();
   const [currentTheme, setCurrentTheme] = useState(themes[0]);
   const [primaryColor, setPrimaryColor] = useState(themes[0].primary);
   const [accentColor, setAccentColor] = useState(themes[0].accent);
 
   useEffect(() => {
-    // This effect can be expanded to load the saved theme from localStorage or a backend
+    // This just updates the live preview
     const root = document.documentElement;
-    root.style.setProperty('--primary', hexToHsl(currentTheme.primary));
-    root.style.setProperty('--accent', hexToHsl(currentTheme.accent));
-    document.body.style.backgroundColor = currentTheme.background;
-    setPrimaryColor(currentTheme.primary);
-    setAccentColor(currentTheme.accent);
-  }, [currentTheme]);
+    root.style.setProperty('--primary-preview', hexToHsl(primaryColor));
+    root.style.setProperty('--accent-preview', hexToHsl(accentColor));
+  }, [primaryColor, accentColor]);
+  
+  useEffect(() => {
+    if (open) {
+        // When dialog opens, set the preview colors from the current theme
+        setPrimaryColor(currentTheme.primary);
+        setAccentColor(currentTheme.accent);
+    }
+  }, [open, currentTheme])
+
+  const selectTheme = (theme: typeof themes[0]) => {
+    setCurrentTheme(theme);
+    setPrimaryColor(theme.primary);
+    setAccentColor(theme.accent);
+  }
 
   const applyCustomColors = () => {
     const root = document.documentElement;
-    root.style.setProperty('--primary', hexToHsl(primaryColor));
-    root.style.setProperty('--accent', hexToHsl(accentColor));
+    const style = getComputedStyle(root);
+
+    const newPrimary = hexToHsl(primaryColor);
+    const newAccent = hexToHsl(accentColor);
+    
+    // Set CSS variables on the root element to apply theme
+    root.style.setProperty('--primary', newPrimary);
+    root.style.setProperty('--accent', newAccent);
+    
+    toast({
+        title: "تم تطبيق المظهر بنجاح!",
+        description: "تم تحديث ألوان التطبيق.",
+        className: "bg-green-600 border-green-600 text-white",
+    });
+
+    onOpenChange(false);
   };
 
   return (
@@ -114,8 +110,8 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
                 <h3 className="text-lg font-medium mb-4">الثيمات الجاهزة</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {themes.map(theme => (
-                        <div key={theme.name} className="cursor-pointer" onClick={() => setCurrentTheme(theme)}>
-                            <div className="p-2 border-2 rounded-lg" style={{ borderColor: currentTheme.name === theme.name ? theme.primary : 'transparent' }}>
+                        <div key={theme.name} className="cursor-pointer" onClick={() => selectTheme(theme)}>
+                            <div className="p-2 border-2 rounded-lg" style={{ borderColor: currentTheme.name === theme.name ? primaryColor : 'transparent' }}>
                                 <div className="flex items-center justify-center h-16 rounded-md" style={{ backgroundColor: theme.background }}>
                                     <div className="flex gap-2">
                                         <div className="w-6 h-6 rounded-full" style={{ backgroundColor: theme.primary }}></div>
@@ -149,12 +145,12 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
                 </div>
             </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-          <Button onClick={applyCustomColors}>
-            <Paintbrush className="ml-2 h-4 w-4" />
-            تطبيق التغييرات
-          </Button>
+        <DialogFooter className="sm:justify-between sm:gap-2">
+            <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">إلغاء</Button>
+            <Button onClick={applyCustomColors} className="w-full sm:w-auto">
+                <Paintbrush className="ml-2 h-4 w-4" />
+                تطبيق التغييرات
+            </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -263,5 +259,7 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
+
+    
 
     
