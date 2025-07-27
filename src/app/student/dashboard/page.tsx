@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Users, BookCopy, BarChart3 } from 'lucide-react';
+import { db } from '@/lib/data';
 
 const student = {
   name: 'أحمد محمود',
@@ -21,11 +22,7 @@ const stats = [
     { title: 'المعدل اليومي', value: '1.2 حلقة', icon: BarChart3 },
 ];
 
-const recentSessions = [
-    { id: 1, teacher: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' }, title: 'تسميع سورة الكهف', time: 'منذ ساعتين' },
-    { id: 2, teacher: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' }, title: 'مراجعة أحكام التجويد', time: 'منذ يوم' },
-    { id: 3, teacher: { name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png' }, title: 'شرح الآيات 1-20 من سورة الرحمن', time: 'منذ 3 أيام' },
-];
+const recentSessions = db.getRecentSessions();
 
 export default function StudentDashboardPage() {
     return (

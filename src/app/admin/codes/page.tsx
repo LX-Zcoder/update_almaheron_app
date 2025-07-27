@@ -26,49 +26,9 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import { db } from '@/lib/data';
 
-const codes = [
-  {
-    code: 'XF3E89K1',
-    type: 'student',
-    validity: 30,
-    usedBy: 'أحمد محمود',
-    status: 'used',
-    createdAt: '2023-10-20',
-  },
-  {
-    code: 'PLM567N2',
-    type: 'teacher',
-    validity: 15,
-    usedBy: null,
-    status: 'active',
-    createdAt: '2023-10-22',
-  },
-  {
-    code: 'QWERTYUI',
-    type: 'student',
-    validity: 7,
-    usedBy: null,
-    status: 'expired',
-    createdAt: '2023-09-15',
-  },
-  {
-    code: 'ASDFGHJK',
-    type: 'admin',
-    validity: 999,
-    usedBy: 'علي حسن',
-    status: 'used',
-    createdAt: '2023-01-01',
-  },
-  {
-    code: 'ZXCVBNM0',
-    type: 'student',
-    validity: 30,
-    usedBy: null,
-    status: 'banned',
-    createdAt: '2023-10-18',
-  },
-];
+const codes = db.getCodes();
 
 const statusMap = {
     used: { text: 'مستخدم', variant: 'secondary' as const, className: 'bg-gray-100 text-gray-800' },

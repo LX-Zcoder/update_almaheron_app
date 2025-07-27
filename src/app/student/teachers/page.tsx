@@ -7,16 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Search, Plus, Check } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { db } from '@/lib/data';
 
-const teachers = [
-  { id: 1, name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', followers: 120, sessions: 45, isFollowing: true },
-  { id: 2, name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', followers: 85, sessions: 30, isFollowing: false },
-  { id: 3, name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتسميع', followers: 250, sessions: 112, isFollowing: true },
-  { id: 4, name: 'المعلم يوسف', avatar: 'https://placehold.co/100x100.png', specialty: 'قاعدة نورانية', followers: 40, sessions: 25, isFollowing: false },
-];
+const initialTeachers = db.getTeachers();
 
 export default function TeachersPage() {
-    const [teacherList, setTeacherList] = useState(teachers);
+    const [teacherList, setTeacherList] = useState(initialTeachers);
+    const [searchTerm, setSearchTerm] = useState('');
     
     const handleFollowToggle = (id: number) => {
         setTeacherList(prev => 
@@ -26,19 +23,28 @@ export default function TeachersPage() {
         );
     }
 
+    const filteredTeachers = teacherList.filter(teacher => 
+        teacher.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
     return (
         <div className="space-y-6">
             <Card>
                 <CardContent className="pt-6">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="ابحث عن معلم..." className="pl-10" />
+                        <Input 
+                            placeholder="ابحث عن معلم..." 
+                            className="pl-10" 
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                        />
                     </div>
                 </CardContent>
             </Card>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {teacherList.map(teacher => (
+                {filteredTeachers.map(teacher => (
                     <Card key={teacher.id}>
                         <CardContent className="pt-6 flex flex-col items-center text-center">
                             <Avatar className="h-24 w-24 mb-4">

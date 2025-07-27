@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -26,6 +27,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Eye, EyeOff, BookOpen } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from 'next/navigation';
+import { db } from '@/lib/data';
 
 
 const loginSchema = z.object({
@@ -65,6 +68,7 @@ export default function AuthPage() {
 
 function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -74,11 +78,33 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   });
 
   function onSubmit(values: z.infer<typeof loginSchema>) {
-    console.log(values);
-    toast({
-      title: "تم تسجيل الدخول بنجاح!",
-      description: "جاري توجيهك...",
-    });
+    const user = db.login(values.emailOrPhone, values.password);
+
+    if (user) {
+      toast({
+        title: "تم تسجيل الدخول بنجاح!",
+        description: "جاري توجيهك...",
+      });
+      switch (user.type) {
+        case 'admin':
+          router.push('/admin/dashboard');
+          break;
+        case 'teacher':
+          router.push('/teacher/dashboard');
+          break;
+        case 'student':
+          router.push('/student/dashboard');
+          break;
+        default:
+          router.push('/');
+      }
+    } else {
+      toast({
+        title: "خطأ في تسجيل الدخول",
+        description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        variant: "destructive",
+      });
+    }
   }
 
   return (
@@ -141,6 +167,8 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
 
   function onSubmit(values: z.infer<typeof registerSchema>) {
     console.log(values);
+    // Here you would typically send the data to your backend to create a new user.
+    // For this mock version, we'll just show a success message.
     toast({
       title: "تم إنشاء الحساب بنجاح!",
       description: "يرجى تسجيل الدخول للمتابعة.",
@@ -345,4 +373,3 @@ function PasswordField({ name, label, placeholder } : {name: "password", label: 
     />
   );
 }
-    

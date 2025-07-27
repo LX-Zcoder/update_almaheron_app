@@ -6,45 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Check, X, Eye } from 'lucide-react';
+import { db, Notification } from '@/lib/data';
 
-const notifications = [
-    {
-        id: 1,
-        sender: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ 5 دقائق',
-        type: 'approval_request',
-        title: 'طلب موافقة على تحديث الوصف',
-        details: 'الرجاء مراجعة الوصف المهني الجديد والموافقة عليه.',
-        isRead: false
-    },
-    {
-        id: 2,
-        sender: { name: 'الطالب علي حسن', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ ساعة',
-        type: 'new_registration',
-        title: 'تسجيل مستخدم جديد',
-        details: 'انضم الطالب علي حسن إلى الأكاديمية.',
-        isRead: false
-    },
-    {
-        id: 3,
-        sender: { name: 'الإدارة', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ يومين',
-        type: 'general',
-        title: 'تحديث جديد في التطبيق',
-        details: 'تم إضافة ميزات جديدة لتحسين تجربة المستخدم.',
-        isRead: true
-    },
-    {
-        id: 4,
-        sender: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ 3 أيام',
-        type: 'approval_request',
-        title: 'طلب موافقة على تحديث الوصف',
-        details: 'قمت بتحديث خبراتي الرجاء المراجعة.',
-        isRead: true
-    }
-];
+const allNotifications = db.getNotifications();
 
 export default function NotificationsPage() {
     return (
@@ -65,13 +29,13 @@ export default function NotificationsPage() {
                     </div>
 
                     <TabsContent value="all">
-                        <NotificationList notifications={notifications} />
+                        <NotificationList notifications={allNotifications} />
                     </TabsContent>
                     <TabsContent value="unread">
-                        <NotificationList notifications={notifications.filter(n => !n.isRead)} />
+                        <NotificationList notifications={allNotifications.filter(n => !n.isRead)} />
                     </TabsContent>
                     <TabsContent value="requests">
-                         <NotificationList notifications={notifications.filter(n => n.type === 'approval_request')} />
+                         <NotificationList notifications={allNotifications.filter(n => n.type === 'approval_request')} />
                     </TabsContent>
                 </Tabs>
             </CardContent>
@@ -80,7 +44,7 @@ export default function NotificationsPage() {
 }
 
 
-function NotificationList({ notifications }: { notifications: typeof notifications}) {
+function NotificationList({ notifications }: { notifications: Notification[]}) {
     return (
         <div className="space-y-4">
             {notifications.length > 0 ? notifications.map(notification => (
@@ -90,7 +54,7 @@ function NotificationList({ notifications }: { notifications: typeof notificatio
     )
 }
 
-function NotificationCard({ notification }: { notification: typeof notifications[0]}) {
+function NotificationCard({ notification }: { notification: Notification}) {
     return (
         <div className={`p-4 rounded-lg flex items-start gap-4 transition-colors ${!notification.isRead ? 'bg-primary/5' : 'bg-transparent hover:bg-muted/50'}`}>
             <Avatar className="h-12 w-12 border">

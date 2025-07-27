@@ -35,59 +35,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { db, User } from '@/lib/data';
 
-const users = [
-    {
-        id: 1,
-        name: 'أحمد محمود',
-        email: 'ahmad.mahmoud@example.com',
-        phone: '01012345678',
-        type: 'student',
-        status: 'active',
-        createdAt: '2023-10-25',
-        avatar: 'https://placehold.co/100x100.png',
-    },
-    {
-        id: 2,
-        name: 'فاطمة الزهراء',
-        email: 'fatima.zahraa@example.com',
-        phone: '01123456789',
-        type: 'teacher',
-        status: 'active',
-        createdAt: '2023-10-24',
-        avatar: 'https://placehold.co/100x100.png',
-    },
-    {
-        id: 3,
-        name: 'علي حسن',
-        email: 'ali.hassan@example.com',
-        phone: '01234567890',
-        type: 'student',
-        status: 'pending',
-        createdAt: '2023-10-23',
-        avatar: 'https://placehold.co/100x100.png',
-    },
-    {
-        id: 4,
-        name: 'سارة إبراهيم',
-        email: 'sara.ibrahim@example.com',
-        phone: '01543210987',
-        type: 'teacher',
-        status: 'inactive',
-        createdAt: '2023-10-22',
-        avatar: 'https://placehold.co/100x100.png',
-    },
-    {
-        id: 5,
-        name: 'خالد عبد الله',
-        email: 'khaled.abdullah@example.com',
-        phone: '01098765432',
-        type: 'admin',
-        status: 'active',
-        createdAt: '2023-10-21',
-        avatar: 'https://placehold.co/100x100.png',
-    },
-];
+const allUsers = db.getUsers();
 
 const statusMap = {
     active: { text: 'نشط', className: 'bg-green-100 text-green-800' },
@@ -101,7 +51,7 @@ const userTypeMap = {
     admin: 'أدمن',
 };
 
-const UserTable = ({ users }: { users: any[] }) => (
+const UserTable = ({ users }: { users: User[] }) => (
     <Card>
         <CardContent className="pt-6">
             <Table>
@@ -163,13 +113,19 @@ const UserTable = ({ users }: { users: any[] }) => (
 
 export default function UsersPage() {
     const [activeTab, setActiveTab] = useState('all');
+    const [searchTerm, setSearchTerm] = useState('');
 
-    const filteredUsers = users.filter(user => {
-        if (activeTab === 'all') return true;
-        if (activeTab === 'students') return user.type === 'student';
-        if (activeTab === 'teachers') return user.type === 'teacher';
-        if (activeTab === 'admins') return user.type === 'admin';
-        return false;
+    const filteredUsers = allUsers.filter(user => {
+        const byType = 
+            activeTab === 'all' ||
+            (activeTab === 'students' && user.type === 'student') ||
+            (activeTab === 'teachers' && user.type === 'teacher') ||
+            (activeTab === 'admins' && user.type === 'admin');
+
+        const bySearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                         user.email.toLowerCase().includes(searchTerm.toLowerCase());
+
+        return byType && bySearch;
     });
 
     return (
@@ -183,7 +139,12 @@ export default function UsersPage() {
                      <div className="flex justify-between items-center">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="ابحث بالاسم أو البريد الإلكتروني..." className="pl-10 w-80" />
+                            <Input 
+                                placeholder="ابحث بالاسم أو البريد الإلكتروني..." 
+                                className="pl-10 w-80" 
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
                         </div>
                         <div className="flex items-center gap-2">
                             <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -203,17 +164,17 @@ export default function UsersPage() {
                 </CardContent>
             </Card>
 
-            <Tabs defaultValue="all" onValueChange={setActiveTab}>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="all">الكل</TabsTrigger>
                     <TabsTrigger value="students">طلاب</TabsTrigger>
                     <TabsTrigger value="teachers">معلمين</TabsTrigger>
                     <TabsTrigger value="admins">أدمن</TabsTrigger>
                 </TabsList>
-                <TabsContent value="all"><UserTable users={users} /></TabsContent>
-                <TabsContent value="students"><UserTable users={users.filter(u => u.type === 'student')} /></TabsContent>
-                <TabsContent value="teachers"><UserTable users={users.filter(u => u.type === 'teacher')} /></TabsContent>
-                <TabsContent value="admins"><UserTable users={users.filter(u => u.type === 'admin')} /></TabsContent>
+                <TabsContent value="all"><UserTable users={filteredUsers} /></TabsContent>
+                <TabsContent value="students"><UserTable users={filteredUsers} /></TabsContent>
+                <TabsContent value="teachers"><UserTable users={filteredUsers} /></TabsContent>
+                <TabsContent value="admins"><UserTable users={filteredUsers} /></TabsContent>
             </Tabs>
         </div>
     );

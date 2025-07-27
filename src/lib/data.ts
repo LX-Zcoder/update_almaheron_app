@@ -1,0 +1,228 @@
+
+// In-memory database
+export type User = {
+    id: number;
+    name: string;
+    email: string;
+    phone: string;
+    type: 'student' | 'teacher' | 'admin';
+    status: 'active' | 'pending' | 'inactive';
+    createdAt: string;
+    avatar: string;
+    password?: string;
+};
+
+export type Code = {
+    code: string;
+    type: 'student' | 'teacher' | 'admin';
+    validity: number;
+    usedBy: string | null;
+    status: 'used' | 'active' | 'expired' | 'banned';
+    createdAt: string;
+};
+
+export type Notification = {
+    id: number;
+    sender: { name: string; avatar: string };
+    time: string;
+    type: 'approval_request' | 'new_registration' | 'general';
+    title: string;
+    details: string;
+    isRead: boolean;
+};
+
+export type Session = {
+    id: number;
+    teacher: { name: string; avatar: string };
+    title: string;
+    time: string;
+    listeners?: number;
+    date?: string;
+    status?: 'ended';
+};
+
+export type Teacher = {
+    id: number;
+    name: string;
+    avatar: string;
+    specialty: string;
+    followers: number;
+    sessions: number;
+    isFollowing: boolean;
+};
+
+const users: User[] = [
+    {
+        id: 1,
+        name: 'أحمد محمود',
+        email: 'student@example.com',
+        phone: '01012345678',
+        type: 'student',
+        status: 'active',
+        createdAt: '2023-10-25',
+        avatar: 'https://placehold.co/100x100.png',
+        password: 'password123',
+    },
+    {
+        id: 2,
+        name: 'فاطمة الزهراء',
+        email: 'teacher@example.com',
+        phone: '01123456789',
+        type: 'teacher',
+        status: 'active',
+        createdAt: '2023-10-24',
+        avatar: 'https://placehold.co/100x100.png',
+        password: 'password123',
+    },
+    {
+        id: 3,
+        name: 'علي حسن',
+        email: 'ali.hassan@example.com',
+        phone: '01234567890',
+        type: 'student',
+        status: 'pending',
+        createdAt: '2023-10-23',
+        avatar: 'https://placehold.co/100x100.png',
+    },
+    {
+        id: 4,
+        name: 'سارة إبراهيم',
+        email: 'sara.ibrahim@example.com',
+        phone: '01543210987',
+        type: 'teacher',
+        status: 'inactive',
+        createdAt: '2023-10-22',
+        avatar: 'https://placehold.co/100x100.png',
+    },
+    {
+        id: 5,
+        name: 'الأدمن الرئيسي',
+        email: 'admin@example.com',
+        phone: '01098765432',
+        type: 'admin',
+        status: 'active',
+        createdAt: '2023-10-21',
+        avatar: 'https://placehold.co/100x100.png',
+        password: 'password123',
+    },
+];
+
+const codes: Code[] = [
+  {
+    code: 'XF3E89K1',
+    type: 'student',
+    validity: 30,
+    usedBy: 'أحمد محمود',
+    status: 'used',
+    createdAt: '2023-10-20',
+  },
+  {
+    code: 'PLM567N2',
+    type: 'teacher',
+    validity: 15,
+    usedBy: null,
+    status: 'active',
+    createdAt: '2023-10-22',
+  },
+  {
+    code: 'QWERTYUI',
+    type: 'student',
+    validity: 7,
+    usedBy: null,
+    status: 'expired',
+    createdAt: '2023-09-15',
+  },
+  {
+    code: 'ASDFGHJK',
+    type: 'admin',
+    validity: 999,
+    usedBy: 'علي حسن',
+    status: 'used',
+    createdAt: '2023-01-01',
+  },
+  {
+    code: 'ZXCVBNM0',
+    type: 'student',
+    validity: 30,
+    usedBy: null,
+    status: 'banned',
+    createdAt: '2023-10-18',
+  },
+];
+
+const notifications: Notification[] = [
+    {
+        id: 1,
+        sender: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' },
+        time: 'منذ 5 دقائق',
+        type: 'approval_request',
+        title: 'طلب موافقة على تحديث الوصف',
+        details: 'الرجاء مراجعة الوصف المهني الجديد والموافقة عليه.',
+        isRead: false
+    },
+    {
+        id: 2,
+        sender: { name: 'الطالب علي حسن', avatar: 'https://placehold.co/100x100.png' },
+        time: 'منذ ساعة',
+        type: 'new_registration',
+        title: 'تسجيل مستخدم جديد',
+        details: 'انضم الطالب علي حسن إلى الأكاديمية.',
+        isRead: false
+    },
+    {
+        id: 3,
+        sender: { name: 'الإدارة', avatar: 'https://placehold.co/100x100.png' },
+        time: 'منذ يومين',
+        type: 'general',
+        title: 'تحديث جديد في التطبيق',
+        details: 'تم إضافة ميزات جديدة لتحسين تجربة المستخدم.',
+        isRead: true
+    },
+    {
+        id: 4,
+        sender: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' },
+        time: 'منذ 3 أيام',
+        type: 'approval_request',
+        title: 'طلب موافقة على تحديث الوصف',
+        details: 'قمت بتحديث خبراتي الرجاء المراجعة.',
+        isRead: true
+    }
+];
+
+const sessions: Session[] = [
+    { id: 1, teacher: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' }, title: 'تسميع سورة الكهف', time: 'منذ ساعتين' },
+    { id: 2, teacher: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' }, title: 'مراجعة أحكام التجويد', time: 'منذ يوم' },
+    { id: 3, teacher: { name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png' }, title: 'شرح الآيات 1-20 من سورة الرحمن', time: 'منذ 3 أيام' },
+];
+
+const teachers: Teacher[] = [
+  { id: 1, name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', followers: 120, sessions: 45, isFollowing: true },
+  { id: 2, name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', followers: 85, sessions: 30, isFollowing: false },
+  { id: 3, name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتسميع', followers: 250, sessions: 112, isFollowing: true },
+  { id: 4, name: 'المعلم يوسف', avatar: 'https://placehold.co/100x100.png', specialty: 'قاعدة نورانية', followers: 40, sessions: 25, isFollowing: false },
+];
+
+const teacherRecentSessions: Session[] = [
+    { id: 1, title: 'تسميع سورة الكهف', date: '2024-05-20', listeners: 35, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
+    { id: 2, title: 'مراجعة أحكام التجويد', date: '2024-05-19', listeners: 28, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
+    { id: 3, title: 'شرح الآيات 1-20 من سورة الرحمن', date: '2024-05-18', listeners: 42, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
+    { id: 4, title: 'حلقة مفتوحة للأسئلة', date: '2024-05-17', listeners: 15, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
+    { id: 5, title: 'تسميع الجزء الثلاثون', date: '2024-05-16', listeners: 55, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
+];
+
+
+// Data access functions
+export const db = {
+    getUsers: () => users,
+    getCodes: () => codes,
+    getNotifications: () => notifications,
+    getStudent: (id: number) => users.find(u => u.type === 'student' && u.id === id),
+    getRecentSessions: () => sessions,
+    getTeachers: () => teachers,
+    getTeacher: (id: number) => users.find(u => u.type === 'teacher' && u.id === id),
+    getTeacherRecentSessions: () => teacherRecentSessions,
+    login: (emailOrPhone: string, password_param: string) => {
+        const user = users.find(u => (u.email === emailOrPhone || u.phone === emailOrPhone) && u.password === password_param);
+        return user;
+    }
+};

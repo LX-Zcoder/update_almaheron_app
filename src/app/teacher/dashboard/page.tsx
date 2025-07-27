@@ -13,6 +13,7 @@ import {
     TableBody,
     TableCell,
 } from '@/components/ui/table';
+import { db } from '@/lib/data';
 
 const teacher = {
     name: 'المعلمة فاطمة',
@@ -25,13 +26,7 @@ const stats = [
     { title: 'إجمالي الحلقات', value: '112', icon: BarChart3, change: '' },
 ];
 
-const recentSessions = [
-    { id: 1, title: 'تسميع سورة الكهف', date: '2024-05-20', listeners: 35, status: 'ended' },
-    { id: 2, title: 'مراجعة أحكام التجويد', date: '2024-05-19', listeners: 28, status: 'ended' },
-    { id: 3, title: 'شرح الآيات 1-20 من سورة الرحمن', date: '2024-05-18', listeners: 42, status: 'ended' },
-    { id: 4, title: 'حلقة مفتوحة للأسئلة', date: '2024-05-17', listeners: 15, status: 'ended' },
-    { id: 5, title: 'تسميع الجزء الثلاثون', date: '2024-05-16', listeners: 55, status: 'ended' },
-];
+const recentSessions = db.getTeacherRecentSessions();
 
 const statusMap = {
     approved: { text: 'معتمد', icon: CheckCircle, className: 'text-green-600' },
