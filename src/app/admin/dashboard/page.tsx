@@ -21,25 +21,25 @@ const userDistribution = [
   { name: 'أدمن', value: 40, fill: 'hsl(var(--chart-3))' },
 ];
 
-export default function AdminDashboardPage() {
-    const stats = [
-        { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500' },
-        { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500' },
-        { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500' },
-        { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-purple-500' },
-    ];
+const stats = [
+    { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500', bgColor: 'bg-blue-100' },
+    { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500', bgColor: 'bg-green-100' },
+    { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500', bgColor: 'bg-orange-100' },
+    { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-purple-500', bgColor: 'bg-purple-100' },
+];
 
+export default function AdminDashboardPage() {
     return (
         <div className="flex flex-col gap-6">
             <div className="grid grid-cols-2 gap-4">
                 {stats.map((stat) => (
                     <Card key={stat.title}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                            <stat.icon className={`h-4 w-4 text-muted-foreground ${stat.color}`} />
-                        </CardHeader>
-                        <CardContent>
+                        <CardContent className="p-4 flex flex-col items-center justify-center gap-2">
+                             <div className={`p-3 rounded-full ${stat.bgColor}`}>
+                                <stat.icon className={`h-6 w-6 ${stat.color}`} />
+                            </div>
                             <div className="text-2xl font-bold">{stat.value}</div>
+                            <p className="text-xs text-muted-foreground text-center">{stat.title}</p>
                         </CardContent>
                     </Card>
                 ))}
@@ -58,7 +58,7 @@ export default function AdminDashboardPage() {
                                 <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                                 <YAxis tick={{ fontSize: 12 }} />
                                 <Tooltip content={<ChartTooltipContent />} />
-                                <Legend />
+                                <Legend wrapperStyle={{fontSize: "14px"}} />
                                 <Line type="monotone" dataKey="students" name="الطلاب" stroke="hsl(var(--chart-1))" strokeWidth={2} />
                                 <Line type="monotone" dataKey="teachers" name="المعلمين" stroke="hsl(var(--chart-2))" strokeWidth={2} />
                             </LineChart>
@@ -79,7 +79,7 @@ export default function AdminDashboardPage() {
                                         <Cell key={`cell-${index}`} fill={entry.fill} />
                                     ))}
                                 </Pie>
-                                <Legend />
+                                <Legend wrapperStyle={{fontSize: "14px"}} />
                             </PieChart>
                         </ChartContainer>
                     </CardContent>

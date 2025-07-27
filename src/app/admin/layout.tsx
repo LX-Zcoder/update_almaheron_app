@@ -153,10 +153,10 @@ function AdminLayoutContent({
         </Sidebar>
 
         <SidebarInset>
-            <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
+            <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
                 <div className="flex items-center gap-2">
                     <SidebarTrigger className="md:hidden" />
-                    <h1 className="text-lg font-semibold md:text-xl">{getPageTitle()}</h1>
+                    <h1 className="text-xl font-semibold md:text-2xl">{getPageTitle()}</h1>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -197,7 +197,7 @@ function AdminLayoutContent({
                     </DropdownMenu>
                 </div>
             </header>
-            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
+            <main className="flex-1 overflow-auto bg-muted/40 p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
             <BottomNavBar items={menuItems} />
             <Sheet open={isNotificationsOpen} onOpenChange={setNotificationsOpen}>
               <SheetContent>
