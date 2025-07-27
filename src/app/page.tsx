@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Eye, EyeOff, BookOpen } from "lucide-react";
+import { Camera, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/data';
@@ -167,12 +167,20 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   const [preview, setPreview] = useState<string | null>(null);
 
   function onSubmit(values: z.infer<typeof registerSchema>) {
-    console.log(values);
-    // Here you would typically send the data to your backend to create a new user.
-    // For this mock version, we'll just show a success message.
+    // In a real app, you would send this to the backend.
+    // Here we'll just add it to our mock DB.
+    db.registerUser({
+      name: values.fullName,
+      email: values.email,
+      phone: values.phoneNumber,
+      type: values.userType,
+      password: values.password,
+      // The rest of the user properties will be set by default in `registerUser`
+    });
+
     toast({
       title: "تم إنشاء الحساب بنجاح!",
-      description: "يرجى تسجيل الدخول للمتابعة.",
+      description: "لقد حصلت على يوم مجاني. يرجى تسجيل الدخول للمتابعة.",
     });
     setIsLogin(true);
   }

@@ -4,7 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Home,
   PlusCircle,
@@ -40,6 +40,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { db } from '@/lib/data';
 
 
 const menuItems = [
@@ -82,18 +83,22 @@ function TeacherLayoutContent({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
+  const [teacher, setTeacher] = React.useState(db.getTeacherById(2)); // mock: assuming teacher with id 2 is logged in
+
+  React.useEffect(() => {
+    if (teacher && teacher.subscriptionEndDate && new Date(teacher.subscriptionEndDate) < new Date()) {
+      router.push('/subscription/expired');
+    }
+  }, [teacher, router]);
+
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(newTheme);
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
-  };
-
-  const teacher = {
-    name: 'المعلمة فاطمة',
-    avatarUrl: 'https://placehold.co/100x100.png',
   };
 
   const sidebarMenuItems = [
@@ -107,6 +112,11 @@ function TeacherLayoutContent({
       const currentItem = sidebarMenuItems.find(item => pathname.startsWith(item.href));
        if (pathname.startsWith('/teacher/profile')) return 'الملف الشخصي والإعدادات';
       return currentItem ? currentItem.label : 'لوحة تحكم المعلم';
+  }
+
+   if (!teacher) {
+    // Or a loading spinner
+    return null;
   }
 
   return (
@@ -164,7 +174,7 @@ function TeacherLayoutContent({
                         <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                             <Avatar className="h-9 w-9">
-                            <AvatarImage src={teacher.avatarUrl} alt={teacher.name} data-ai-hint="teacher avatar" />
+                            <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
                             <AvatarFallback>{teacher.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Button>

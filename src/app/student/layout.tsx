@@ -4,7 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Home,
   Users,
@@ -40,6 +40,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { db } from '@/lib/data';
 
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
@@ -81,8 +82,16 @@ function StudentLayoutContent({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
+  const [student, setStudent] = React.useState(db.getStudentById(1)); // mock: assuming student with id 1 is logged in
+
+  React.useEffect(() => {
+    if (student && student.subscriptionEndDate && new Date(student.subscriptionEndDate) < new Date()) {
+      router.push('/subscription/expired');
+    }
+  }, [student, router]);
 
 
   const toggleTheme = () => {
@@ -91,15 +100,16 @@ function StudentLayoutContent({
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
 
-  const student = {
-    name: 'أحمد محمود',
-    avatarUrl: 'https://placehold.co/100x100.png',
-  };
 
     const getPageTitle = () => {
       const currentItem = menuItems.find(item => pathname.startsWith(item.href));
       if (pathname.startsWith('/student/profile')) return 'الملف الشخصي';
       return currentItem ? currentItem.label : 'لوحة تحكم الطالب';
+  }
+
+  if (!student) {
+    // Or a loading spinner
+    return null;
   }
 
   return (
@@ -165,7 +175,7 @@ function StudentLayoutContent({
                         <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                             <Avatar className="h-9 w-9">
-                            <AvatarImage src={student.avatarUrl} alt={student.name} data-ai-hint="student avatar" />
+                            <AvatarImage src={student.avatar} alt={student.name} data-ai-hint="student avatar" />
                             <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Button>
