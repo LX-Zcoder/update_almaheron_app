@@ -112,7 +112,6 @@ function AdminLayoutContent({
                     </Button>
                     <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">أكاديمية</h1>
                 </div>
-                 <SidebarTrigger className="group-data-[collapsible=icon]:-rotate-180" />
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
