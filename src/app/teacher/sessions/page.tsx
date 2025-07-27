@@ -29,7 +29,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 
-function CreateSessionForm({ onSessionStart }: { onSessionStart: () => void }) {
+function CreateSessionForm({ onSessionStart, setOpen }: { onSessionStart: () => void, setOpen: (open: boolean) => void }) {
     return (
         <DialogContent className="sm:max-w-[525px]">
             <DialogHeader>
@@ -70,10 +70,7 @@ function CreateSessionForm({ onSessionStart }: { onSessionStart: () => void }) {
                 </div>
             </div>
             <DialogFooter>
-                <Button variant="ghost">حفظ كمسودة</Button>
-                <DialogTrigger asChild>
-                    <Button size="lg" onClick={onSessionStart}>بدء الحلقة</Button>
-                </DialogTrigger>
+                <Button size="lg" onClick={() => { onSessionStart(); setOpen(false); }}>بدء الحلقة</Button>
             </DialogFooter>
         </DialogContent>
     );
@@ -132,6 +129,7 @@ function ActiveSessionView({ onSessionEnd }: { onSessionEnd: () => void }) {
 
 export default function TeacherSessionsPage() {
     const [isSessionActive, setIsSessionActive] = React.useState(false);
+    const [isDialogOpen, setDialogOpen] = React.useState(false);
     const recentSessions = db.getTeacherRecentSessions();
 
     if (isSessionActive) {
@@ -139,8 +137,8 @@ export default function TeacherSessionsPage() {
     }
 
     return (
-        <Dialog>
-             <div className="space-y-4">
+        <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
+            <div className="space-y-4">
                 <Card className="w-full max-w-lg mx-auto">
                     <CardHeader className="text-center">
                         <CardTitle>بدء حلقة جديدة</CardTitle>
@@ -189,7 +187,7 @@ export default function TeacherSessionsPage() {
                     </CardContent>
                 </Card>
             </div>
-            <CreateSessionForm onSessionStart={() => setIsSessionActive(true)} />
+            <CreateSessionForm onSessionStart={() => setIsSessionActive(true)} setOpen={setDialogOpen} />
         </Dialog>
     );
 }
