@@ -14,19 +14,19 @@ const SessionCard = ({ session }: { session: Session }) => {
     const isActive = session.status === 'active';
     return (
         <div className="flex items-center gap-4 p-4">
-            <Avatar className="h-16 w-16 border">
-                <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar"/>
-                <AvatarFallback className="text-2xl">{session.teacher.name.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1">
+            <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28 text-base">
+                {isActive ? "انضم الآن" : "انتهت"}
+            </Button>
+            <div className="flex-1 text-right">
                 <h3 className="font-semibold text-lg">{session.title}</h3>
                 <p className="text-sm text-muted-foreground mt-1">
                     بواسطة {session.teacher.name} &bull; {session.time}
                 </p>
             </div>
-            <Button variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28 text-base">
-                {isActive ? "انضم الآن" : "انتهت"}
-            </Button>
+            <Avatar className="h-16 w-16 border">
+                <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar"/>
+                <AvatarFallback className="text-2xl">{session.teacher.name.charAt(0)}</AvatarFallback>
+            </Avatar>
         </div>
     );
 };
@@ -54,8 +54,11 @@ export default function StudentSessionsPage() {
                         <TabsContent value="active" className="mt-4">
                              <div className="divide-y divide-border rounded-md border">
                                 {activeSessions.length > 0 ? (
-                                    activeSessions.map((session) => (
-                                        <SessionCard key={session.id} session={session} />
+                                    activeSessions.map((session, index) => (
+                                       <div key={session.id}>
+                                            <SessionCard session={session} />
+                                            {index < activeSessions.length - 1 && <Separator />}
+                                        </div>
                                     ))
                                 ) : (
                                     <p className="text-center text-muted-foreground py-8">لا توجد حلقات نشطة حاليًا.</p>
@@ -65,8 +68,11 @@ export default function StudentSessionsPage() {
                         <TabsContent value="ended" className="mt-4">
                             <div className="divide-y divide-border rounded-md border">
                                 {endedSessions.length > 0 ? (
-                                    endedSessions.map((session) => (
-                                        <SessionCard key={session.id} session={session} />
+                                    endedSessions.map((session, index) => (
+                                        <div key={session.id}>
+                                            <SessionCard session={session} />
+                                            {index < endedSessions.length - 1 && <Separator />}
+                                        </div>
                                     ))
                                 ) : (
                                     <p className="text-center text-muted-foreground py-8">لا توجد حلقات منتهية بعد.</p>
