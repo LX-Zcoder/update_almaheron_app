@@ -218,7 +218,7 @@ function TeacherLayoutContent({
                     </DropdownMenu>
                 </div>
             </header>
-            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
+            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{React.cloneElement(children as React.ReactElement, { teacher })}</main>
             <BottomNavBar items={menuItems} />
             <Sheet open={isNotificationsOpen} onOpenChange={setNotificationsOpen}>
               <SheetContent>

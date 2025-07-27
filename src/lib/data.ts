@@ -265,7 +265,6 @@ export const db = {
     getCodes: () => codes,
     getNotifications: () => notifications,
     getStudentById: (id: number): User | undefined => {
-        if (currentUser && currentUser.id === id && currentUser.type === 'student') return currentUser;
         return users.find(u => u.type === 'student' && u.id === id)
     },
     getStudents: () => users.filter(u => u.type === 'student'),
@@ -283,7 +282,6 @@ export const db = {
         return undefined;
     },
     getTeacher: (id: number) => {
-        if (currentUser && currentUser.id === id && currentUser.type === 'teacher') return currentUser;
         return users.find(u => u.type === 'teacher' && u.id === id)
     },
     getTeacherRecentSessions: () => teacherRecentSessions,
@@ -316,6 +314,25 @@ export const db = {
         currentUser = null;
     },
     getCurrentUser: (): User | null => {
+        if (!currentUser) {
+            // This is a fallback for development to ensure a user is always logged in.
+            // In a real app, you might redirect to login.
+            // Let's try to find the user from the last registration if possible.
+             if (users.length > 0) {
+               // currentUser = users[users.length - 1]; // This can be risky
+             }
+        }
         return currentUser;
+    },
+    updateUser: (updatedUser: User) => {
+        const userIndex = users.findIndex(u => u.id === updatedUser.id);
+        if (userIndex !== -1) {
+            users[userIndex] = updatedUser;
+            if (currentUser && currentUser.id === updatedUser.id) {
+                currentUser = updatedUser;
+            }
+            return true;
+        }
+        return false;
     }
 };

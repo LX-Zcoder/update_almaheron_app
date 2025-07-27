@@ -1,21 +1,14 @@
 
 'use client';
 
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import React, { useEffect, useState } from 'react';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Users, BookCopy, BarChart3 } from 'lucide-react';
-import { db } from '@/lib/data';
+import { db, Session, User } from '@/lib/data';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
-
-const student = {
-  name: 'أحمد محمود',
-  avatarUrl: 'https://placehold.co/100x100.png',
-  invitationCode: 'STUDENT01',
-  daysRemaining: 25,
-  totalDays: 30,
-};
 
 const stats = [
     { title: 'المعلمون المتابعون', value: '12', icon: Users, href: '/student/teachers' },
@@ -25,7 +18,15 @@ const stats = [
 
 const recentSessions = db.getRecentSessions().filter(s => s.status === 'active');
 
-function ValidityCircle({ daysRemaining, totalDays }: { daysRemaining: number, totalDays: number }) {
+function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string }) {
+    if (!subscriptionEndDate) {
+        return null;
+    }
+    const endDate = new Date(subscriptionEndDate);
+    const now = new Date();
+    const totalDays = 30; // Assuming a 30-day subscription for the circle's fullness
+    const daysRemaining = Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+
     const percentage = (daysRemaining / totalDays) * 100;
     const circumference = 2 * Math.PI * 45; // 2 * pi * r
     const strokeDashoffset = circumference - (percentage / 100) * circumference;
@@ -67,14 +68,19 @@ function ValidityCircle({ daysRemaining, totalDays }: { daysRemaining: number, t
                     </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                    <p>ينتهي الاشتراك في: {new Date(Date.now() + daysRemaining * 24 * 60 * 60 * 1000).toLocaleDateString('ar-EG')}</p>
+                    <p>ينتهي الاشتراك في: {endDate.toLocaleDateString('ar-EG')}</p>
                 </TooltipContent>
             </Tooltip>
         </TooltipProvider>
     );
 }
 
-export default function StudentDashboardPage() {
+export default function StudentDashboardPage({ student }: { student?: User }) {
+
+    if (!student) {
+        return <div>Loading...</div>; // Or a skeleton loader
+    }
+    
     return (
         <div className="space-y-4 md:space-y-6">
             <Card>
@@ -83,7 +89,7 @@ export default function StudentDashboardPage() {
                         <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
                     </div>
                      <div className="flex-shrink-0">
-                        <ValidityCircle daysRemaining={student.daysRemaining} totalDays={student.totalDays} />
+                        <ValidityCircle subscriptionEndDate={student.subscriptionEndDate} />
                     </div>
                 </CardContent>
             </Card>

@@ -1,6 +1,7 @@
 
 'use client';
 
+import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,10 +14,9 @@ import {
     TableBody,
     TableCell,
 } from '@/components/ui/table';
-import { db } from '@/lib/data';
+import { db, User } from '@/lib/data';
 
-const teacher = {
-    name: 'المعلمة فاطمة',
+const teacherData = {
     descriptionStatus: 'approved' as 'approved' | 'pending' | 'rejected',
 };
 
@@ -34,8 +34,13 @@ const statusMap = {
     rejected: { text: 'مرفوض', icon: Pencil, className: 'text-red-600' },
 }
 
-export default function TeacherDashboardPage() {
-    const statusInfo = statusMap[teacher.descriptionStatus];
+export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
+    
+    if (!teacher) {
+        return <div>Loading...</div>
+    }
+
+    const statusInfo = statusMap[teacherData.descriptionStatus];
 
     return (
         <div className="space-y-4 md:space-y-6">
