@@ -11,6 +11,7 @@ export type User = {
     createdAt: string;
     avatar: string;
     password?: string;
+    isFollower?: boolean;
 };
 
 export type Code = {
@@ -66,6 +67,7 @@ const users: User[] = [
         createdAt: '2023-10-25',
         avatar: 'https://placehold.co/100x100.png',
         password: 'password123',
+        isFollower: true,
     },
     {
         id: 2,
@@ -87,6 +89,7 @@ const users: User[] = [
         status: 'pending',
         createdAt: '2023-10-23',
         avatar: 'https://placehold.co/100x100.png',
+        isFollower: false,
     },
     {
         id: 4,
@@ -108,6 +111,28 @@ const users: User[] = [
         createdAt: '2023-10-21',
         avatar: 'https://placehold.co/100x100.png',
         password: 'password123',
+    },
+     {
+        id: 6,
+        name: 'مريم عمر',
+        email: 'maryam.omar@example.com',
+        phone: '01011122233',
+        type: 'student',
+        status: 'active',
+        createdAt: '2023-11-05',
+        avatar: 'https://placehold.co/100x100.png',
+        isFollower: true,
+    },
+    {
+        id: 7,
+        name: 'يوسف خالد',
+        email: 'youssef.khaled@example.com',
+        phone: '01244455566',
+        type: 'student',
+        status: 'active',
+        createdAt: '2023-11-10',
+        avatar: 'https://placehold.co/100x100.png',
+        isFollower: false,
     },
 ];
 
@@ -221,6 +246,7 @@ export const db = {
     getCodes: () => codes,
     getNotifications: () => notifications,
     getStudent: (id: number) => users.find(u => u.type === 'student' && u.id === id),
+    getStudents: () => users.filter(u => u.type === 'student'),
     getRecentSessions: () => sessions,
     getTeachers: () => teachers,
     getTeacherById: (id: number) => teachers.find(t => t.id === id),

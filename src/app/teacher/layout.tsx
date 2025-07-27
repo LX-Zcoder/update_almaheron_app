@@ -13,7 +13,7 @@ import {
   Moon,
   LogOut,
   User as UserIcon,
-  BookOpen,
+  Users,
   Radio
 } from 'lucide-react';
 import {
@@ -45,6 +45,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 const menuItems = [
     { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/teacher/sessions', label: 'الحلقات', icon: Radio },
+    { href: '/teacher/students', label: 'الطلاب', icon: Users },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -97,6 +98,7 @@ function TeacherLayoutContent({
   const sidebarMenuItems = [
       { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
       { href: '/teacher/sessions', label: 'الحلقات', icon: Radio },
+      { href: '/teacher/students', label: 'الطلاب', icon: Users },
   ];
 
     const getPageTitle = () => {
