@@ -11,11 +11,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import {
   Menu,
-  BookReader,
-  Video,
-  CalendarAlt,
-  ChartLine,
-  ShieldAlt,
+  BookUser,
+  PlaySquare,
+  CalendarDays,
+  TrendingUp,
+  ShieldCheck,
   Globe,
   Star,
   Phone,
@@ -31,27 +31,27 @@ const navLinks = [
 
 const features = [
   {
-    icon: <BookReader className="w-12 h-12 text-primary" />,
+    icon: <BookUser className="w-12 h-12 text-primary" />,
     title: 'معلمون متخصصون',
     description: 'فريق من المعلمين والمعلمات المجازين في القراءات، لتقديم أفضل تجربة تعليمية.',
   },
   {
-    icon: <Video className="w-12 h-12 text-primary" />,
+    icon: <PlaySquare className="w-12 h-12 text-primary" />,
     title: 'حصص مباشرة',
     description: 'دروس تفاعلية عبر الفيديو والصوت، تضمن التجويد الصحيح والتصحيح الفوري.',
   },
   {
-    icon: <CalendarAlt className="w-12 h-12 text-primary" />,
+    icon: <CalendarDays className="w-12 h-12 text-primary" />,
     title: 'مرونة في المواعيد',
     description: 'اختر الأوقات التي تناسبك من جدول حصص مرن، ليتناسب مع حياتك اليومية.',
   },
   {
-    icon: <ChartLine className="w-12 h-12 text-primary" />,
+    icon: <TrendingUp className="w-12 h-12 text-primary" />,
     title: 'متابعة التقدم',
     description: 'نظام متكامل لمتابعة تقدمك في الحفظ والمراجعة، مع تقارير دورية.',
   },
   {
-    icon: <ShieldAlt className="w-12 h-12 text-primary" />,
+    icon: <ShieldCheck className="w-12 h-12 text-primary" />,
     title: 'بيئة آمنة وداعمة',
     description: 'منصة مصممة لتوفير بيئة تعليمية إيجابية ومشجعة للجميع.',
   },
