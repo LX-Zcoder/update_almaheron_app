@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Users, Ticket, User, UserCheck } from 'lucide-react';
 import { Line, LineChart, Pie, PieChart, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cell, CartesianGrid } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -30,22 +30,22 @@ export default function AdminDashboardPage() {
     ];
 
     return (
-        <div className="flex flex-col gap-4 md:gap-6">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-2 gap-4">
                 {stats.map((stat) => (
                     <Card key={stat.title}>
-                        <CardContent className="p-4 flex flex-col items-center justify-center gap-2">
-                             <div className="flex justify-between items-center w-full">
-                                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                                <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                            </div>
-                            <div className="text-3xl font-bold self-start">{stat.value}</div>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                            <stat.icon className={`h-4 w-4 text-muted-foreground ${stat.color}`} />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{stat.value}</div>
                         </CardContent>
                     </Card>
                 ))}
             </div>
             
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
                 <Card>
                     <CardHeader>
                         <CardTitle>التسجيلات الشهرية</CardTitle>
@@ -55,12 +55,12 @@ export default function AdminDashboardPage() {
                         <ChartContainer config={{}} className="h-[250px] w-full">
                             <LineChart data={monthlyRegistrations} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                                 <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="month" />
-                                <YAxis />
+                                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                                <YAxis tick={{ fontSize: 12 }} />
                                 <Tooltip content={<ChartTooltipContent />} />
                                 <Legend />
-                                <Line type="monotone" dataKey="students" name="الطلاب" stroke="hsl(var(--chart-1))" />
-                                <Line type="monotone" dataKey="teachers" name="المعلمين" stroke="hsl(var(--chart-2))" />
+                                <Line type="monotone" dataKey="students" name="الطلاب" stroke="hsl(var(--chart-1))" strokeWidth={2} />
+                                <Line type="monotone" dataKey="teachers" name="المعلمين" stroke="hsl(var(--chart-2))" strokeWidth={2} />
                             </LineChart>
                         </ChartContainer>
                     </CardContent>
