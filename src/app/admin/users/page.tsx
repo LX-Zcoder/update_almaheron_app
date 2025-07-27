@@ -52,18 +52,17 @@ const userTypeMap = {
 };
 
 const UserTable = ({ users }: { users: User[] }) => (
-    <Card>
-        <CardContent className="pt-6">
+    <div className="overflow-hidden">
+        <div className="overflow-x-auto">
             <Table>
                 <TableHeader>
                     <TableRow>
                         <TableHead className="w-[80px]">الصورة</TableHead>
                         <TableHead>الاسم</TableHead>
-                        <TableHead>النوع</TableHead>
+                        <TableHead className="hidden sm:table-cell">النوع</TableHead>
                         <TableHead>الحالة</TableHead>
                         <TableHead className="hidden md:table-cell">البريد الإلكتروني</TableHead>
-                        <TableHead className="hidden md:table-cell">رقم الهاتف</TableHead>
-                        <TableHead className="hidden sm:table-cell">تاريخ التسجيل</TableHead>
+                        <TableHead className="hidden lg:table-cell">تاريخ التسجيل</TableHead>
                         <TableHead><span className="sr-only">الإجراءات</span></TableHead>
                     </TableRow>
                 </TableHeader>
@@ -71,21 +70,20 @@ const UserTable = ({ users }: { users: User[] }) => (
                     {users.map((user) => (
                         <TableRow key={user.id}>
                             <TableCell>
-                                <Avatar className="w-10 h-10">
+                                <Avatar className="w-10 h-10 border">
                                     <AvatarImage src={user.avatar} alt={user.name} data-ai-hint="user avatar" />
                                     <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             </TableCell>
                             <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell>{userTypeMap[user.type as keyof typeof userTypeMap]}</TableCell>
+                            <TableCell className="hidden sm:table-cell">{userTypeMap[user.type as keyof typeof userTypeMap]}</TableCell>
                             <TableCell>
-                                <Badge variant="secondary" className={statusMap[user.status as keyof typeof statusMap].className}>
+                                <Badge variant="secondary" className={`status-badge ${statusMap[user.status as keyof typeof statusMap].className}`}>
                                     {statusMap[user.status as keyof typeof statusMap].text}
                                 </Badge>
                             </TableCell>
                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                            <TableCell className="hidden md:table-cell">{user.phone}</TableCell>
-                            <TableCell className="hidden sm:table-cell">{user.createdAt}</TableCell>
+                            <TableCell className="hidden lg:table-cell">{user.createdAt}</TableCell>
                             <TableCell>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -107,8 +105,8 @@ const UserTable = ({ users }: { users: User[] }) => (
                     ))}
                 </TableBody>
             </Table>
-        </CardContent>
-    </Card>
+        </div>
+    </div>
 );
 
 export default function UsersPage() {
@@ -129,52 +127,48 @@ export default function UsersPage() {
     });
 
     return (
-        <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>إدارة المستخدمين</CardTitle>
-                    <CardDescription>عرض وإدارة جميع المستخدمين في النظام.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <div className="flex justify-between items-center">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input 
-                                placeholder="ابحث بالاسم أو البريد الإلكتروني..." 
-                                className="pl-10 w-80" 
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" className="h-8 gap-1">
-                                <FileDown className="h-3.5 w-3.5" />
-                                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                                تصدير
-                                </span>
-                            </Button>
-                            <Button size="sm" className="h-8 gap-1">
-                                <PlusCircle className="h-3.5 w-3.5" />
-                                <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                                إضافة مستخدم
-                                </span>
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+        <div className="space-y-4 md:space-y-6">
+             <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div className="relative w-full sm:w-auto">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="ابحث بالاسم أو البريد الإلكتروني..." 
+                        className="pl-10 w-full sm:w-64 md:w-80" 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <Button variant="outline" size="sm" className="h-9 gap-1 flex-1 sm:flex-initial">
+                        <FileDown className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        تصدير
+                        </span>
+                    </Button>
+                    <Button size="sm" className="h-9 gap-1 flex-1 sm:flex-initial">
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        إضافة مستخدم
+                        </span>
+                    </Button>
+                </div>
+            </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-4">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                     <TabsTrigger value="all">الكل</TabsTrigger>
                     <TabsTrigger value="students">طلاب</TabsTrigger>
                     <TabsTrigger value="teachers">معلمين</TabsTrigger>
                     <TabsTrigger value="admins">أدمن</TabsTrigger>
                 </TabsList>
-                <TabsContent value="all"><UserTable users={filteredUsers} /></TabsContent>
-                <TabsContent value="students"><UserTable users={filteredUsers} /></TabsContent>
-                <TabsContent value="teachers"><UserTable users={filteredUsers} /></TabsContent>
-                <TabsContent value="admins"><UserTable users={filteredUsers} /></TabsContent>
+                <Card className="mt-4">
+                    <CardContent className="p-0">
+                        <TabsContent value="all" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
+                        <TabsContent value="students" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
+                        <TabsContent value="teachers" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
+                        <TabsContent value="admins" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
+                    </CardContent>
+                </Card>
             </Tabs>
         </div>
     );

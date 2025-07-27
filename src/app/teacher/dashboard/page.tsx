@@ -38,13 +38,13 @@ export default function TeacherDashboardPage() {
     const statusInfo = statusMap[teacher.descriptionStatus];
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 md:space-y-6">
             <Card>
                  <CardHeader>
                     <CardTitle>مرحباً {teacher.name}</CardTitle>
-                    <CardDescription className="flex items-center gap-2">
+                    <CardDescription className="flex items-center gap-2 pt-1">
                         <span>حالة الوصف:</span>
-                        <Badge variant="outline" className={`gap-1 ${statusInfo.className}`}>
+                        <Badge variant="outline" className={`gap-1 border-dashed ${statusInfo.className}`}>
                            <statusInfo.icon className="h-3 w-3" />
                            {statusInfo.text}
                         </Badge>
@@ -52,7 +52,7 @@ export default function TeacherDashboardPage() {
                 </CardHeader>
             </Card>
 
-             <div className="grid gap-4 md:grid-cols-3">
+             <div className="grid gap-4 sm:grid-cols-3">
                 {stats.map(stat => (
                     <Card key={stat.title}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -73,28 +73,30 @@ export default function TeacherDashboardPage() {
                      <CardDescription>عرض لآخر 5 حلقات قمت بإنشائها.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                   <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>عنوان الحلقة</TableHead>
-                                <TableHead>تاريخ الرفع</TableHead>
-                                <TableHead>عدد المستمعين</TableHead>
-                                <TableHead>الحالة</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {recentSessions.map((session) => (
-                                <TableRow key={session.id}>
-                                    <TableCell className="font-medium">{session.title}</TableCell>
-                                    <TableCell>{session.date}</TableCell>
-                                    <TableCell>{session.listeners}</TableCell>
-                                    <TableCell>
-                                        <Badge variant="secondary">منتهية</Badge>
-                                    </TableCell>
+                   <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>عنوان الحلقة</TableHead>
+                                    <TableHead className="hidden sm:table-cell">تاريخ الرفع</TableHead>
+                                    <TableHead>المستمعون</TableHead>
+                                    <TableHead>الحالة</TableHead>
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {recentSessions.map((session) => (
+                                    <TableRow key={session.id}>
+                                        <TableCell className="font-medium">{session.title}</TableCell>
+                                        <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
+                                        <TableCell>{session.listeners}</TableCell>
+                                        <TableCell>
+                                            <Badge variant="secondary">منتهية</Badge>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                   </div>
                 </CardContent>
             </Card>
         </div>
