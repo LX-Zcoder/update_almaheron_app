@@ -43,6 +43,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { db, User } from '@/lib/data';
+import Loading from '@/app/loading';
 
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
@@ -124,8 +125,7 @@ function StudentLayoutContent({
   }
 
   if (!student) {
-    // Or a loading spinner
-    return null;
+    return <Loading />;
   }
 
   return (
@@ -217,7 +217,7 @@ function StudentLayoutContent({
                     </DropdownMenu>
                 </div>
             </header>
-            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{React.cloneElement(children as React.ReactElement, { student })}</main>
+            <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
              <BottomNavBar items={menuItems} />
              <Sheet open={isNotificationsOpen} onOpenChange={setNotificationsOpen}>
               <SheetContent>

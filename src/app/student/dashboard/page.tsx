@@ -9,6 +9,7 @@ import { Users, BookCopy, BarChart3 } from 'lucide-react';
 import { db, Session, User } from '@/lib/data';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
+import Loading from '@/app/loading';
 
 const stats = [
     { title: 'المعلمون المتابعون', value: '12', icon: Users, href: '/student/teachers' },
@@ -75,10 +76,19 @@ function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string 
     );
 }
 
-export default function StudentDashboardPage({ student }: { student?: User }) {
+export default function StudentDashboardPage() {
+    const [student, setStudent] = useState<User | null>(null);
+
+    useEffect(() => {
+        const currentUser = db.getCurrentUser();
+        if (currentUser && currentUser.type === 'student') {
+            setStudent(currentUser);
+        }
+    }, []);
+
 
     if (!student) {
-        return <div>Loading...</div>; // Or a skeleton loader
+        return <Loading />;
     }
     
     return (
