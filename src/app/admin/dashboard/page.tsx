@@ -1,8 +1,25 @@
 
 'use client';
 
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Users, Ticket, User, UserCheck } from 'lucide-react';
+import { CartesianGrid, Line, LineChart, Pie, PieChart, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+
+const monthlyRegistrations = [
+  { month: 'يناير', students: 30, teachers: 5 },
+  { month: 'فبراير', students: 45, teachers: 7 },
+  { month: 'مارس', students: 60, teachers: 10 },
+  { month: 'أبريل', students: 50, teachers: 8 },
+  { month: 'مايو', students: 70, teachers: 12 },
+  { month: 'يونيو', students: 85, teachers: 15 },
+];
+
+const userDistribution = [
+  { name: 'طلاب', value: 980, fill: 'hsl(var(--chart-1))' },
+  { name: 'معلمين', value: 230, fill: 'hsl(var(--chart-2))' },
+  { name: 'أدمن', value: 40, fill: 'hsl(var(--chart-3))' },
+];
 
 export default function AdminDashboardPage() {
     const stats = [
@@ -27,7 +44,47 @@ export default function AdminDashboardPage() {
                     </Card>
                 ))}
             </div>
-            {/* Charts and recent activities will go here */}
+            
+            <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>التسجيلات الشهرية</CardTitle>
+                        <CardDescription>آخر 6 أشهر</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ChartContainer config={{}} className="h-[250px] w-full">
+                            <LineChart data={monthlyRegistrations} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="month" />
+                                <YAxis />
+                                <Tooltip content={<ChartTooltipContent />} />
+                                <Legend />
+                                <Line type="monotone" dataKey="students" name="الطلاب" stroke="hsl(var(--chart-1))" />
+                                <Line type="monotone" dataKey="teachers" name="المعلمين" stroke="hsl(var(--chart-2))" />
+                            </LineChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>توزيع المستخدمين</CardTitle>
+                        <CardDescription>توزيع أنواع المستخدمين في النظام</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex items-center justify-center">
+                        <ChartContainer config={{}} className="h-[250px] w-full">
+                           <PieChart>
+                                <Tooltip content={<ChartTooltipContent nameKey="name" />} />
+                                <Pie data={userDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                                    {userDistribution.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                                    ))}
+                                </Pie>
+                                <Legend />
+                            </PieChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     )
 }
