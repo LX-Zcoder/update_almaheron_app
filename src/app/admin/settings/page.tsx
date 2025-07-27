@@ -153,7 +153,7 @@ export default function AdminSettingsPage() {
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
 
     return (
-        <div className="space-y-6 max-w-4xl mx-auto">
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>الملف الشخصي للمدير</CardTitle>

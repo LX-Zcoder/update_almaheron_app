@@ -153,7 +153,7 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
 export default function StudentSettingsPage() {
     const [isCustomizerOpen, setCustomizerOpen] = useState(false);
     return (
-        <div className="space-y-6 max-w-3xl mx-auto">
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>المعلومات الشخصية</CardTitle>
