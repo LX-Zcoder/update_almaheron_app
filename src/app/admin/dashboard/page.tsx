@@ -26,7 +26,7 @@ export default function AdminDashboardPage() {
         { title: 'إجمالي المستخدمين', value: '1,250', icon: Users, color: 'text-blue-500' },
         { title: 'أكواد الدعوة', value: '340', icon: Ticket, color: 'text-green-500' },
         { title: 'الطلاب', value: '980', icon: User, color: 'text-orange-500' },
-        { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-red-500' },
+        { title: 'المعلمين', value: '230', icon: UserCheck, color: 'text-purple-500' },
     ];
 
     return (
@@ -35,11 +35,11 @@ export default function AdminDashboardPage() {
                 {stats.map((stat) => (
                     <Card key={stat.title}>
                         <CardContent className="p-4 flex flex-col items-center justify-center gap-2">
-                             <div className="flex justify-between items-start w-full">
+                             <div className="flex justify-between items-center w-full">
                                 <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
                                 <stat.icon className={`h-5 w-5 ${stat.color}`} />
                             </div>
-                            <div className="text-3xl font-bold">{stat.value}</div>
+                            <div className="text-3xl font-bold self-start">{stat.value}</div>
                         </CardContent>
                     </Card>
                 ))}
@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
                         <ChartContainer config={{}} className="h-[250px] w-full">
                            <PieChart>
                                 <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-                                <Pie data={userDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
+                                <Pie data={userDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
                                     {userDistribution.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={entry.fill} />
                                     ))}
