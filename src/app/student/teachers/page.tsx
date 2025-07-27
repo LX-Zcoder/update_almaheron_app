@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Search, Plus, Check } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 
 const teachers = [
   { id: 1, name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', followers: 120, sessions: 45, isFollowing: true },
