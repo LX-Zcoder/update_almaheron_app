@@ -1,3 +1,348 @@
-export default function Home() {
-  return <></>;
+'use client';
+
+import { useState } from 'react';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useFormContext, FormProvider } from "react-hook-form";
+import * as z from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Camera, Eye, EyeOff, BookOpen } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+
+const loginSchema = z.object({
+  emailOrPhone: z.string().min(1, { message: "البريد الإلكتروني أو رقم الهاتف مطلوب" }),
+  password: z.string().min(1, { message: "كلمة المرور مطلوبة" }),
+});
+
+const registerSchema = z.object({
+  profileImage: z.any().optional(),
+  fullName: z.string().min(3, { message: "يجب أن يكون الاسم 3 أحرف على الأقل" }).max(50, { message: "يجب أن يكون الاسم 50 حرفًا على الأكثر" }),
+  phoneNumber: z.string().regex(/^01[0-9]{9}$/, { message: "رقم الهاتف غير صحيح" }),
+  email: z.string().email({ message: "البريد الإلكتروني غير صحيح" }),
+  password: z.string().min(8, { message: "يجب أن تكون كلمة المرور 8 أحرف على الأقل" }).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, { message: "يجب أن تحتوي كلمة المرور على حرف كبير وصغير ورقم" }),
+  gender: z.enum(["male", "female"], { required_error: "الجنس مطلوب" }),
+  userType: z.enum(["student", "teacher", "admin"], { required_error: "نوع المستخدم مطلوب" }),
+}).refine(data => data.profileImage, {
+    message: "صورة البروفايل مطلوبة.",
+    path: ["profileImage"],
+});
+
+
+export default function AuthPage() {
+  const [isLogin, setIsLogin] = useState(true);
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
+      <div className="text-center mb-8">
+        <BookOpen className="mx-auto h-12 w-12 text-primary" />
+        <h1 className="text-3xl font-bold mt-2">أكاديمية الماهرون</h1>
+      </div>
+      
+      {isLogin ? <LoginForm setIsLogin={setIsLogin} /> : <RegisterForm setIsLogin={setIsLogin} />}
+    </div>
+  );
 }
+
+
+function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      emailOrPhone: "",
+      password: "",
+    },
+  });
+
+  function onSubmit(values: z.infer<typeof loginSchema>) {
+    console.log(values);
+    toast({
+      title: "تم تسجيل الدخول بنجاح!",
+      description: "جاري توجيهك...",
+    });
+  }
+
+  return (
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle>تسجيل الدخول</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FormProvider {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="emailOrPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>البريد الإلكتروني أو رقم الهاتف</FormLabel>
+                  <FormControl>
+                    <Input placeholder="example@email.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <PasswordField name="password" label="كلمة المرور" placeholder="••••••••" />
+            
+            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}}>
+              تسجيل الدخول
+            </Button>
+          </form>
+        </FormProvider>
+        <div className="mt-4 text-center">
+          <a href="#" className="text-sm text-primary hover:underline">
+            نسيت كلمة المرور؟
+          </a>
+          <p className="mt-2 text-sm">
+            ليس لديك حساب؟{' '}
+            <button onClick={() => setIsLogin(false)} className="text-primary hover:underline font-semibold">
+              إنشاء حساب جديد
+            </button>
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof registerSchema>>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+        fullName: "",
+        phoneNumber: "",
+        email: "",
+        password: "",
+    },
+  });
+
+  const [preview, setPreview] = useState<string | null>(null);
+
+  function onSubmit(values: z.infer<typeof registerSchema>) {
+    console.log(values);
+    toast({
+      title: "تم إنشاء الحساب بنجاح!",
+      description: "يرجى تسجيل الدخول للمتابعة.",
+    });
+    setIsLogin(true);
+  }
+
+  return (
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle>إنشاء حساب جديد</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <FormProvider {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="profileImage"
+              render={({ field }) => (
+                <FormItem className="flex flex-col items-center">
+                   <FormControl>
+                    <div className="relative">
+                      <Avatar className="w-32 h-32 border-2 border-muted">
+                        <AvatarImage src={preview || ''} alt="Profile Preview" />
+                        <AvatarFallback>
+                          <Camera className="w-12 h-12 text-muted-foreground" />
+                        </AvatarFallback>
+                      </Avatar>
+                      <label htmlFor="profileImageInput" className="absolute bottom-1 right-1 bg-primary text-primary-foreground p-2 rounded-full cursor-pointer hover:bg-primary/90">
+                         <Camera className="w-4 h-4" />
+                      </label>
+                      <input
+                        id="profileImageInput"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                           const file = e.target.files?.[0];
+                           if (file) {
+                               field.onChange(file);
+                               const reader = new FileReader();
+                               reader.onloadend = () => {
+                                   setPreview(reader.result as string);
+                               };
+                               reader.readAsDataURL(file);
+                           }
+                        }}
+                       />
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="fullName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>الاسم الكامل</FormLabel>
+                  <FormControl>
+                    <Input placeholder="أدخل اسمك الكامل" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="phoneNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>رقم الهاتف</FormLabel>
+                  <FormControl>
+                    <Input type="tel" placeholder="01xxxxxxxxx" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>البريد الإلكتروني</FormLabel>
+                  <FormControl>
+                    <Input type="email" placeholder="example@email.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <PasswordField name="password" label="كلمة المرور" placeholder="كلمة مرور قوية" />
+
+            <FormField
+              control={form.control}
+              name="gender"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel>الجنس</FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex space-x-4"
+                    >
+                      <FormItem className="flex items-center space-x-2 space-x-reverse">
+                        <FormControl>
+                          <RadioGroupItem value="male" />
+                        </FormControl>
+                        <FormLabel className="font-normal">ذكر</FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-2 space-x-reverse">
+                        <FormControl>
+                          <RadioGroupItem value="female" />
+                        </FormControl>
+                        <FormLabel className="font-normal">أنثى</FormLabel>
+                      </FormItem>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="userType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>نوع المستخدم</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر نوع المستخدم" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="student">طالب</SelectItem>
+                      <SelectItem value="teacher">معلم</SelectItem>
+                      <SelectItem value="admin">أدمن</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}}>
+              إنشاء حساب
+            </Button>
+          </form>
+        </FormProvider>
+        <div className="mt-4 text-center">
+            <p className="mt-2 text-sm">
+                لديك حساب بالفعل؟{' '}
+                <button onClick={() => setIsLogin(true)} className="text-primary hover:underline font-semibold">
+                سجل دخول
+                </button>
+            </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PasswordField({ name, label, placeholder } : {name: "password", label: string, placeholder: string}) {
+  const { control } = useFormContext();
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                placeholder={placeholder}
+                {...field}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 left-0 flex items-center px-3 text-muted-foreground"
+              >
+                {showPassword ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+    
