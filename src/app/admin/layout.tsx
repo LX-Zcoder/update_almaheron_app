@@ -152,7 +152,7 @@ function AdminLayoutContent({
         <SidebarInset>
             <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
                 <div className="flex items-center gap-2">
-                    <SidebarTrigger className="md:hidden" />
+                    <SidebarTrigger className="" />
                     <h1 className="text-xl font-semibold md:text-2xl">{getPageTitle()}</h1>
                 </div>
 
