@@ -71,13 +71,15 @@ export default function AdminDashboardPage() {
                         <CardDescription>توزيع أنواع المستخدمين في النظام</CardDescription>
                     </CardHeader>
                     <CardContent className="flex items-center justify-center p-0">
-                         <ResponsiveContainer width="100%" height={250}>
-                            <LineChart data={userDistribution}>
-                                 <Tooltip content={<ChartTooltipContent nameKey="name" />} />
-                                 <Legend wrapperStyle={{fontSize: "14px"}} />
-                                <Line type="monotone" dataKey="value" name="العدد" stroke="hsl(var(--chart-1))" strokeWidth={2} />
-                            </LineChart>
-                        </ResponsiveContainer>
+                         <ChartContainer config={{}} className="h-[250px] w-full">
+                            <ResponsiveContainer width="100%" height={250}>
+                                <LineChart data={userDistribution}>
+                                     <Tooltip content={<ChartTooltipContent nameKey="name" />} />
+                                     <Legend wrapperStyle={{fontSize: "14px"}} />
+                                    <Line type="monotone" dataKey="value" name="العدد" stroke="hsl(var(--chart-1))" strokeWidth={2} />
+                                </LineChart>
+                            </ResponsiveContainer>
+                        </ChartContainer>
                     </CardContent>
                 </Card>
             </div>
