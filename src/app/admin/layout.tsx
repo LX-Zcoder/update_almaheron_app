@@ -183,12 +183,6 @@ function AdminLayoutContent({
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
                                 <Link href="/admin/settings">
-                                    <UserIcon className="ml-2 h-4 w-4" />
-                                    <span>الملف الشخصي</span>
-                                </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                                <Link href="/admin/settings">
                                     <Settings className="ml-2 h-4 w-4" />
                                     <span>الإعدادات</span>
                                 </Link>

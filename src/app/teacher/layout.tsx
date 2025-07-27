@@ -171,12 +171,6 @@ function TeacherLayoutContent({
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>{teacher.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                                <Link href="/teacher/profile">
-                                    <UserIcon className="ml-2 h-4 w-4" />
-                                    <span>الملف الشخصي</span>
-                                </Link>
-                            </DropdownMenuItem>
                              <DropdownMenuItem asChild>
                                 <Link href="/teacher/profile">
                                     <Settings className="ml-2 h-4 w-4" />
