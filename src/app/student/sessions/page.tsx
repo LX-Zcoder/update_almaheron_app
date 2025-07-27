@@ -56,7 +56,6 @@ export default function StudentSessionsPage() {
                         <TabsList className="grid w-full grid-cols-2">
                             <TabsTrigger value="active">
                                 النشطة حاليًا
-                                <Badge className="mr-2 h-5">{activeSessions.length}</Badge>
                             </TabsTrigger>
                             <TabsTrigger value="ended">المنتهية</TabsTrigger>
                         </TabsList>
