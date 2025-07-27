@@ -283,7 +283,12 @@ export const db = {
         const user = users.find(u => (u.email === emailOrPhone || u.phone === emailOrPhone) && u.password === password_param);
         return user;
     },
-    registerUser: (userData: Omit<User, 'id' | 'status' | 'createdAt' | 'avatar'>) => {
+    registerUser: (userData: Omit<User, 'id' | 'status' | 'createdAt' | 'avatar'>): User | undefined => {
+        const existingUser = users.find(u => u.email === userData.email || u.phone === userData.phone);
+        if (existingUser) {
+            return undefined; // User already exists
+        }
+
         const newUser: User = {
             id: users.length + 1,
             ...userData,

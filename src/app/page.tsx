@@ -181,31 +181,27 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
             title: "تم إنشاء الحساب بنجاح!",
             description: "جاري تسجيل دخولك وتوجيهك...",
         });
-
-        const loggedInUser = db.login(newUser.email, newUser.password!);
         
-        if (loggedInUser) {
-             switch (loggedInUser.type) {
-                case 'admin':
-                    router.push('/admin/dashboard');
-                    break;
-                case 'teacher':
-                    router.push('/teacher/dashboard');
-                    break;
-                case 'student':
-                    router.push('/student/dashboard');
-                    break;
-                default:
-                    router.push('/');
-            }
-        } else {
-             toast({
-                title: "حدث خطأ ما",
-                description: "لم نتمكن من تسجيل دخولك تلقائياً. يرجى محاولة تسجيل الدخول يدويًا.",
-                variant: "destructive",
-            });
-            setIsLogin(true);
+        // Directly use the returned newUser object for routing
+        switch (newUser.type) {
+            case 'admin':
+                router.push('/admin/dashboard');
+                break;
+            case 'teacher':
+                router.push('/teacher/dashboard');
+                break;
+            case 'student':
+                router.push('/student/dashboard');
+                break;
+            default:
+                router.push('/');
         }
+    } else {
+        toast({
+            title: "حدث خطأ ما",
+            description: "لم نتمكن من إنشاء حسابك. قد يكون البريد الإلكتروني أو رقم الهاتف مستخدماً بالفعل.",
+            variant: "destructive",
+        });
     }
   }
 
@@ -406,5 +402,3 @@ function PasswordField({ name, label, placeholder } : {name: "password", label: 
     />
   );
 }
-
-    
