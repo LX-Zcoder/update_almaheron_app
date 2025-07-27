@@ -53,13 +53,13 @@ export default function CodesPage() {
                         <CardDescription>إدارة أكواد الدعوة للمستخدمين الجدد.</CardDescription>
                     </div>
                     <div className="flex items-center gap-2 w-full sm:w-auto">
-                         <Button variant="outline" size="sm" className="h-9 gap-1 w-1/2 sm:w-auto">
+                         <Button variant="outline" size="sm" className="h-9 gap-1 flex-1">
                             <FileDown className="h-3.5 w-3.5" />
                             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                             تصدير
                             </span>
                         </Button>
-                        <Button size="sm" className="h-9 gap-1 w-1/2 sm:w-auto">
+                        <Button size="sm" className="h-9 gap-1 flex-1">
                             <PlusCircle className="h-3.5 w-3.5" />
                             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                                 إضافة كود

@@ -19,13 +19,13 @@ export default function NotificationsPage() {
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="all">
-                    <div className="flex justify-between items-center mb-4">
-                        <TabsList>
-                            <TabsTrigger value="all">الكل</TabsTrigger>
-                            <TabsTrigger value="unread">غير المقروءة</TabsTrigger>
-                            <TabsTrigger value="requests">طلبات الموافقة</TabsTrigger>
+                    <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                        <TabsList className="w-full sm:w-auto">
+                            <TabsTrigger value="all" className="flex-1">الكل</TabsTrigger>
+                            <TabsTrigger value="unread" className="flex-1">غير المقروءة</TabsTrigger>
+                            <TabsTrigger value="requests" className="flex-1">طلبات الموافقة</TabsTrigger>
                         </TabsList>
-                         <Button variant="outline" size="sm">تحديد الكل كمقروء</Button>
+                         <Button variant="outline" size="sm" className="w-full sm:w-auto">تحديد الكل كمقروء</Button>
                     </div>
 
                     <TabsContent value="all">
@@ -62,30 +62,30 @@ function NotificationCard({ notification }: { notification: Notification}) {
                 <AvatarFallback>{notification.sender.name.charAt(0)}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-start">
                     <p className="font-semibold">{notification.sender.name}</p>
-                    <p className="text-xs text-muted-foreground">{notification.time}</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{notification.time}</p>
                 </div>
-                <p className="text-sm font-medium text-primary">{notification.title}</p>
+                <p className="text-sm font-medium text-primary mt-1">{notification.title}</p>
                 <p className="text-sm text-muted-foreground mt-1">{notification.details}</p>
                 {notification.type === 'approval_request' && (
-                     <div className="flex gap-2 mt-3">
-                        <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 text-white">
+                     <div className="flex flex-col sm:flex-row gap-2 mt-3">
+                        <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
                             <Check className="ml-1 h-4 w-4" />
                             موافقة
                         </Button>
-                         <Button size="sm" variant="destructive">
+                         <Button size="sm" variant="destructive" className="w-full sm:w-auto">
                             <X className="ml-1 h-4 w-4" />
                             رفض
                         </Button>
-                         <Button size="sm" variant="outline">
+                         <Button size="sm" variant="outline" className="w-full sm:w-auto">
                             <Eye className="ml-1 h-4 w-4" />
                             عرض التفاصيل
                         </Button>
                     </div>
                 )}
             </div>
-             {!notification.isRead && <div className="w-2.5 h-2.5 rounded-full bg-primary mt-2"></div>}
+             {!notification.isRead && <div className="w-2.5 h-2.5 rounded-full bg-primary mt-2 flex-shrink-0"></div>}
         </div>
     )
 }

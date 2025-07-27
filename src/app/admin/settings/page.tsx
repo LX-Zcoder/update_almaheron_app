@@ -160,7 +160,7 @@ export default function AdminSettingsPage() {
                     <CardDescription>تحديث بيانات حساب المدير.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-right">
                          <div className="relative">
                             <Avatar className="h-20 w-20">
                                 <AvatarImage src="https://placehold.co/100x100.png" data-ai-hint="admin avatar" />
@@ -199,7 +199,7 @@ export default function AdminSettingsPage() {
                      <CardDescription>إدارة الإعدادات التي تؤثر على جميع المستخدمين.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
                         <div className="flex items-center gap-3">
                             <Palette className="h-6 w-6 text-primary" />
                             <div>
@@ -209,9 +209,9 @@ export default function AdminSettingsPage() {
                                 </p>
                             </div>
                         </div>
-                        <Button variant="outline" onClick={() => setCustomizerOpen(true)}>تخصيص</Button>
+                        <Button variant="outline" onClick={() => setCustomizerOpen(true)} className="w-full sm:w-auto flex-shrink-0">تخصيص</Button>
                     </div>
-                     <div className="flex items-center justify-between rounded-lg border p-4">
+                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
                         <div className="flex items-center gap-3">
                             <Bell className="h-6 w-6 text-primary" />
                             <div>
@@ -221,7 +221,7 @@ export default function AdminSettingsPage() {
                                 </p>
                             </div>
                         </div>
-                        <Button variant="outline">إرسال إشعار</Button>
+                        <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">إرسال إشعار</Button>
                     </div>
                 </CardContent>
             </Card>
@@ -232,7 +232,7 @@ export default function AdminSettingsPage() {
                     <CardDescription>إدارة أمان حسابك.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
-                    <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
                         <div className="flex items-center gap-3">
                             <Lock className="h-6 w-6 text-primary" />
                             <div>
@@ -242,7 +242,7 @@ export default function AdminSettingsPage() {
                                 </p>
                             </div>
                         </div>
-                        <Button variant="outline">تغيير</Button>
+                        <Button variant="outline" className="w-full sm:w-auto flex-shrink-0">تغيير</Button>
                     </div>
                 </CardContent>
             </Card>
