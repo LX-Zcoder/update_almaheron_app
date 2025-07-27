@@ -49,6 +49,8 @@ export type Teacher = {
     followers: number;
     sessions: number;
     isFollowing: boolean;
+    description: string;
+    achievements: string[];
 };
 
 const users: User[] = [
@@ -196,10 +198,10 @@ const sessions: Session[] = [
 ];
 
 const teachers: Teacher[] = [
-  { id: 1, name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', followers: 120, sessions: 45, isFollowing: true },
-  { id: 2, name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', followers: 85, sessions: 30, isFollowing: false },
-  { id: 3, name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتسميع', followers: 250, sessions: 112, isFollowing: true },
-  { id: 4, name: 'المعلم يوسف', avatar: 'https://placehold.co/100x100.png', specialty: 'قاعدة نورانية', followers: 40, sessions: 25, isFollowing: false },
+  { id: 1, name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', followers: 120, sessions: 45, isFollowing: true, description: 'خبيرة في تعليم القرآن الكريم وتجويده للأطفال والكبار، مع خبرة تمتد لأكثر من 10 سنوات في هذا المجال. أستخدم أساليب تعليمية مبتكرة ومبسطة تناسب جميع المستويات.', achievements: ['إجازة في القراءات العشر', 'شهادة في علوم القرآن من جامعة الأزهر', 'تدريب أكثر من 500 طالب'] },
+  { id: 2, name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', followers: 85, sessions: 30, isFollowing: false, description: 'باحث ومختص في تفسير القرآن وعلومه. أقدم شروحات معمقة وميسرة لأسرار البيان القرآني، مع التركيز على الجانب العملي والتطبيقي في حياة المسلم.', achievements: ['ماجستير في التفسير وعلوم القرآن', 'مؤلف كتاب "نفحات من البيان القرآني"', 'مشاركة في العديد من المؤتمرات الدولية'] },
+  { id: 3, name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتسميع', followers: 250, sessions: 112, isFollowing: true, description: 'متخصصة في تحفيظ القرآن الكريم مع متابعة دقيقة ومستمرة. أعتمد على برامج تحفيظ فردية وجماعية تتناسب مع قدرات كل طالب، مع التركيز على التثبيت والمراجعة.', achievements: ['إجازة في رواية حفص عن عاصم', 'خبرة 8 سنوات في دور التحفيظ', 'إتمام العديد من الطلاب لحفظ القرآن كاملاً'] },
+  { id: 4, name: 'المعلم يوسف', avatar: 'https://placehold.co/100x100.png', specialty: 'قاعدة نورانية', followers: 40, sessions: 25, isFollowing: false, description: 'معلم متخصص في تأسيس الأطفال والمبتدئين على القراءة الصحيحة للحروف والكلمات القرآنية باستخدام القاعدة النورانية، بأسلوب ممتع وشيق.', achievements: ['شهادة معتمدة في تدريس القاعدة النورانية', 'خبرة في تعليم الصغار', 'مبتكر وسائل تعليمية مساعدة'] },
 ];
 
 const teacherRecentSessions: Session[] = [
@@ -219,6 +221,7 @@ export const db = {
     getStudent: (id: number) => users.find(u => u.type === 'student' && u.id === id),
     getRecentSessions: () => sessions,
     getTeachers: () => teachers,
+    getTeacherById: (id: number) => teachers.find(t => t.id === id),
     getTeacher: (id: number) => users.find(u => u.type === 'teacher' && u.id === id),
     getTeacherRecentSessions: () => teacherRecentSessions,
     login: (emailOrPhone: string, password_param: string) => {
