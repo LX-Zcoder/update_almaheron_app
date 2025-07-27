@@ -154,6 +154,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
+  const router = useRouter();
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -167,22 +168,45 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   const [preview, setPreview] = useState<string | null>(null);
 
   function onSubmit(values: z.infer<typeof registerSchema>) {
-    // In a real app, you would send this to the backend.
-    // Here we'll just add it to our mock DB.
-    db.registerUser({
+    const newUser = db.registerUser({
       name: values.fullName,
       email: values.email,
       phone: values.phoneNumber,
       type: values.userType,
       password: values.password,
-      // The rest of the user properties will be set by default in `registerUser`
     });
 
-    toast({
-      title: "تم إنشاء الحساب بنجاح!",
-      description: "لقد حصلت على يوم مجاني. يرجى تسجيل الدخول للمتابعة.",
-    });
-    setIsLogin(true);
+    if (newUser) {
+        toast({
+            title: "تم إنشاء الحساب بنجاح!",
+            description: "جاري تسجيل دخولك وتوجيهك...",
+        });
+
+        const loggedInUser = db.login(newUser.email, newUser.password!);
+        
+        if (loggedInUser) {
+             switch (loggedInUser.type) {
+                case 'admin':
+                    router.push('/admin/dashboard');
+                    break;
+                case 'teacher':
+                    router.push('/teacher/dashboard');
+                    break;
+                case 'student':
+                    router.push('/student/dashboard');
+                    break;
+                default:
+                    router.push('/');
+            }
+        } else {
+             toast({
+                title: "حدث خطأ ما",
+                description: "لم نتمكن من تسجيل دخولك تلقائياً. يرجى محاولة تسجيل الدخول يدويًا.",
+                variant: "destructive",
+            });
+            setIsLogin(true);
+        }
+    }
   }
 
   return (
@@ -382,3 +406,5 @@ function PasswordField({ name, label, placeholder } : {name: "password", label: 
     />
   );
 }
+
+    
