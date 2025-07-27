@@ -27,6 +27,7 @@ import {
   SidebarMenuButton,
   SidebarInset,
   SidebarTrigger,
+  useSidebar
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,6 +46,7 @@ const menuItems = [
     { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/admin/users', label: 'المستخدمين', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
+    { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -81,6 +83,8 @@ function AdminLayoutContent({
 }) {
   const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
+  const { isMobile, setOpenMobile } = useSidebar();
+
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
@@ -95,7 +99,6 @@ function AdminLayoutContent({
   
   const allMenuItems = [
     ...menuItems,
-    { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
   ]
 
   const getPageTitle = () => {
@@ -103,8 +106,14 @@ function AdminLayoutContent({
       return currentItem ? currentItem.label : 'لوحة تحكم الأدمن';
   }
 
+  const handleLinkClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
+
   return (
-    <SidebarProvider>
+    <>
         <Sidebar side="right" collapsible="icon">
             <SidebarHeader className="p-2 justify-center">
                  <div className="flex items-center gap-2">
@@ -126,7 +135,7 @@ function AdminLayoutContent({
                                     side: "left"
                                 }}
                             >
-                                <Link href={item.href}>
+                                <Link href={item.href} onClick={handleLinkClick}>
                                     <item.icon />
                                     <span>{item.label}</span>
                                 </Link>
@@ -193,7 +202,7 @@ function AdminLayoutContent({
             <main className="flex-1 overflow-auto bg-muted/40 p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
             <BottomNavBar items={menuItems} />
         </SidebarInset>
-    </SidebarProvider>
+    </>
   );
 }
 
@@ -203,5 +212,5 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AdminLayoutContent>{children}</AdminLayoutContent>;
+  return <SidebarProvider><AdminLayoutContent>{children}</AdminLayoutContent></SidebarProvider>;
 }

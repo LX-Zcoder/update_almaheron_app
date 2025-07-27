@@ -27,6 +27,7 @@ import {
   SidebarMenuButton,
   SidebarInset,
   SidebarTrigger,
+  useSidebar
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import {
@@ -87,6 +88,8 @@ function TeacherLayoutContent({
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
   const [teacher, setTeacher] = React.useState(db.getTeacherById(2)); // mock: assuming teacher with id 2 is logged in
+  const { isMobile, setOpenMobile } = useSidebar();
+
 
   React.useEffect(() => {
     if (teacher && teacher.subscriptionEndDate && new Date(teacher.subscriptionEndDate) < new Date()) {
@@ -114,13 +117,19 @@ function TeacherLayoutContent({
       return currentItem ? currentItem.label : 'لوحة تحكم المعلم';
   }
 
+  const handleLinkClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  }
+
    if (!teacher) {
     // Or a loading spinner
     return null;
   }
 
   return (
-    <SidebarProvider>
+    <>
         <Sidebar side="right" collapsible="icon">
             <SidebarHeader className="p-2 justify-center">
                  <div className="flex items-center gap-2">
@@ -135,7 +144,7 @@ function TeacherLayoutContent({
                     {sidebarMenuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{ children: item.label, side: "left"}}>
-                                <Link href={item.href}>
+                                <Link href={item.href} onClick={handleLinkClick}>
                                     <item.icon />
                                     <span>{item.label}</span>
                                 </Link>
@@ -213,7 +222,7 @@ function TeacherLayoutContent({
               </SheetContent>
             </Sheet>
         </SidebarInset>
-    </SidebarProvider>
+    </>
   );
 }
 
@@ -223,5 +232,5 @@ export default function TeacherLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <TeacherLayoutContent>{children}</TeacherLayoutContent>;
+  return <SidebarProvider><TeacherLayoutContent>{children}</TeacherLayoutContent></SidebarProvider>;
 }
