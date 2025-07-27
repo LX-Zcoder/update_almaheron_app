@@ -42,7 +42,6 @@ import { Badge } from '@/components/ui/badge';
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/student/teachers', label: 'المعلمون', icon: Users },
-    { href: '/student/settings', label: 'الإعدادات', icon: Settings },
 ];
 
 
@@ -173,18 +172,24 @@ function StudentLayoutContent({
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>{student.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                                <UserIcon className="ml-2 h-4 w-4" />
-                                <span>الملف الشخصي</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/student/settings">
+                                    <UserIcon className="ml-2 h-4 w-4" />
+                                    <span>الملف الشخصي</span>
+                                </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
-                                <Settings className="ml-2 h-4 w-4" />
-                                <span>الإعدادات</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/student/settings">
+                                    <Settings className="ml-2 h-4 w-4" />
+                                    <span>الإعدادات</span>
+                                </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                                <LogOut className="ml-2 h-4 w-4" />
-                                <span>تسجيل الخروج</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/">
+                                    <LogOut className="ml-2 h-4 w-4" />
+                                    <span>تسجيل الخروج</span>
+                                </Link>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

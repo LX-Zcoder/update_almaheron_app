@@ -42,7 +42,6 @@ import { Badge } from '@/components/ui/badge';
 const menuItems = [
     { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/teacher/sessions', label: 'رفع حلقة', icon: PlusCircle },
-    { href: '/teacher/profile', label: 'الملف الشخصي', icon: UserIcon },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -172,18 +171,24 @@ function TeacherLayoutContent({
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>{teacher.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                                <UserIcon className="ml-2 h-4 w-4" />
-                                <span>الملف الشخصي</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/teacher/profile">
+                                    <UserIcon className="ml-2 h-4 w-4" />
+                                    <span>الملف الشخصي</span>
+                                </Link>
                             </DropdownMenuItem>
-                             <DropdownMenuItem>
-                                <Settings className="ml-2 h-4 w-4" />
-                                <span>الإعدادات</span>
+                             <DropdownMenuItem asChild>
+                                <Link href="/teacher/profile">
+                                    <Settings className="ml-2 h-4 w-4" />
+                                    <span>الإعدادات</span>
+                                </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                                <LogOut className="ml-2 h-4 w-4" />
-                                <span>تسجيل الخروج</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/">
+                                    <LogOut className="ml-2 h-4 w-4" />
+                                    <span>تسجيل الخروج</span>
+                                </Link>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

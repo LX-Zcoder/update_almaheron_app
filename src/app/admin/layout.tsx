@@ -46,7 +46,6 @@ const menuItems = [
     { href: '/admin/users', label: 'المستخدمين', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
     { href: '/admin/notifications', label: 'الإشعارات', icon: Bell },
-    { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -56,12 +55,13 @@ const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; la
     </Link>
 );
 
-const BottomNavBar = ({ items }: { items: typeof menuItems }) => {
+const BottomNavBar = ({ items }: { items: { href: string; label: string; icon: React.ElementType; }[] }) => {
     const pathname = usePathname();
+    const navItems = items.filter(item => item.href !== '/admin/settings');
     return (
         <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background border-t z-50">
             <div className="flex justify-around items-center h-16">
-                {items.map(item => (
+                {navItems.map(item => (
                     <BottomNavItem 
                         key={item.href}
                         href={item.href}
@@ -93,9 +93,14 @@ function AdminLayoutContent({
     name: 'الأدمن الرئيسي',
     avatarUrl: 'https://placehold.co/100x100.png',
   };
+  
+  const allMenuItems = [
+    ...menuItems,
+    { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
+  ]
 
   const getPageTitle = () => {
-      const currentItem = menuItems.find(item => item.href === pathname);
+      const currentItem = allMenuItems.find(item => item.href === pathname);
       return currentItem ? currentItem.label : 'لوحة تحكم الأدمن';
   }
 
@@ -115,7 +120,7 @@ function AdminLayoutContent({
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
-                    {menuItems.map(item => (
+                    {allMenuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton 
                                 asChild 
@@ -176,18 +181,24 @@ function AdminLayoutContent({
                         <DropdownMenuContent align="end">
                             <DropdownMenuLabel>{admin.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
-                                <UserIcon className="ml-2 h-4 w-4" />
-                                <span>الملف الشخصي</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/admin/settings">
+                                    <UserIcon className="ml-2 h-4 w-4" />
+                                    <span>الملف الشخصي</span>
+                                </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
-                                <Settings className="ml-2 h-4 w-4" />
-                                <span>الإعدادات</span>
+                            <DropdownMenuItem asChild>
+                                <Link href="/admin/settings">
+                                    <Settings className="ml-2 h-4 w-4" />
+                                    <span>الإعدادات</span>
+                                </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                               <Link href="/">
                                 <LogOut className="ml-2 h-4 w-4" />
                                 <span>تسجيل الخروج</span>
+                               </Link>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
