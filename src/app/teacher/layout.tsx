@@ -3,6 +3,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   Home,
@@ -110,7 +111,7 @@ function TeacherLayoutContent({
             <SidebarHeader className="p-2 justify-center">
                  <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" className="group-data-[collapsible=icon]:hidden h-9 w-9">
-                        <BookOpen className="h-6 w-6 text-primary" />
+                        <Image src="/logo.svg" alt="Academy logo" width={24} height={24} className="text-primary" />
                     </Button>
                     <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">أكاديمية</h1>
                 </div>

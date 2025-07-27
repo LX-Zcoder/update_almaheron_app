@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -64,7 +65,7 @@ export default function InviteCodePage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
        <div className="text-center mb-8">
-        <BookOpen className="mx-auto h-12 w-12 text-primary" />
+        <Image src="/logo.svg" alt="Academy logo" width={48} height={48} className="mx-auto" />
         <h1 className="text-3xl font-bold mt-2">أكاديمية الماهرون</h1>
       </div>
       <Card className="w-full max-w-lg text-center">

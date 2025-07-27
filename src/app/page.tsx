@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFormContext, FormProvider } from "react-hook-form";
 import * as z from "zod";
@@ -56,7 +57,7 @@ export default function AuthPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
       <div className="text-center mb-8">
-        <BookOpen className="mx-auto h-12 w-12 text-primary" />
+        <Image src="/logo.svg" alt="Academy logo" width={48} height={48} className="mx-auto" />
         <h1 className="text-3xl font-bold mt-2">أكاديمية الماهرون</h1>
       </div>
       

@@ -1,0 +1,7 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="512" height="512" rx="128" fill="hsl(var(--primary))"/>
+<path d="M320 128H192C174.327 128 160 142.327 160 160V352C160 369.673 174.327 384 192 384H320C337.673 384 352 369.673 352 352V160C352 142.327 337.673 128 320 128Z" fill="white"/>
+<path d="M256 160V352" stroke="hsl(var(--primary))" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M224 160H192" stroke="hsl(var(--primary))" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M224 352H192" stroke="hsl(var(--primary))" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
