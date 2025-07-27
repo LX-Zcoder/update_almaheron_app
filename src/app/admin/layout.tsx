@@ -45,7 +45,8 @@ const menuItems = [
     { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/admin/users', label: 'المستخدمين', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
-    { href: '/admin/notifications', label: 'الإشعارات', icon: Bell, badge: '5' },
+    { href: '/admin/notifications', label: 'الإشعارات', icon: Bell },
+    { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
 ];
 
 const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
@@ -128,7 +129,6 @@ export default function AdminLayout({
                                 <Link href={item.href}>
                                     <item.icon />
                                     <span>{item.label}</span>
-                                    {item.badge && <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -136,12 +136,12 @@ export default function AdminLayout({
                 </SidebarMenu>
             </SidebarContent>
             <SidebarFooter>
-                <SidebarMenu>
+                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild tooltip={{children: "الإعدادات", side: "left"}}>
-                            <Link href="/settings">
-                                <Settings />
-                                <span className="group-data-[collapsible=icon]:hidden">الإعدادات</span>
+                        <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
+                            <Link href="/">
+                                <LogOut />
+                                <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
