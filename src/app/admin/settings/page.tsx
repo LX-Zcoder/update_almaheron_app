@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Camera, Palette, Bell, Lock, Paintbrush } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -22,26 +21,10 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
 const themes = [
-  {
-    name: 'افتراضي',
-    light: { primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
-    dark: { primary: '#7DD3FC', accent: '#34D399', background: '#020617' }
-  },
-  {
-    name: 'محيط',
-    light: { primary: '#3B82F6', accent: '#06B6D4', background: '#EFF6FF' },
-    dark: { primary: '#60A5FA', accent: '#22D3EE', background: '#1E293B' }
-  },
-  {
-    name: 'صحراء',
-    light: { primary: '#D97706', accent: '#F59E0B', background: '#FFFBEB' },
-    dark: { primary: '#FBBF24', accent: '#FB923C', background: '#422006' }
-  },
-  {
-    name: 'غابة',
-    light: { primary: '#16A34A', accent: '#4ADE80', background: '#F0FDF4' },
-    dark: { primary: '#4ADE80', accent: '#86EFAC', background: '#14532D' }
-  },
+  { name: 'افتراضي', primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
+  { name: 'محيط', primary: '#3B82F6', accent: '#06B6D4', background: '#EFF6FF' },
+  { name: 'صحراء', primary: '#D97706', accent: '#F59E0B', background: '#FFFBEB' },
+  { name: 'غابة', primary: '#16A34A', accent: '#4ADE80', background: '#F0FDF4' },
 ];
 
 function hexToHsl(hex: string) {
@@ -69,47 +52,34 @@ function hexToHsl(hex: string) {
 function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
   const { toast } = useToast();
   const [currentThemeName, setCurrentThemeName] = useState(themes[0].name);
-
-  const [lightColors, setLightColors] = useState(themes[0].light);
-  const [darkColors, setDarkColors] = useState(themes[0].dark);
-
+  const [colors, setColors] = useState({
+      primary: themes[0].primary,
+      accent: themes[0].accent,
+      background: themes[0].background,
+  });
 
   const selectTheme = (theme: typeof themes[0]) => {
     setCurrentThemeName(theme.name);
-    setLightColors(theme.light);
-    setDarkColors(theme.dark);
+    setColors({
+        primary: theme.primary,
+        accent: theme.accent,
+        background: theme.background,
+    });
   }
 
   const applyCustomColors = () => {
     const root = document.documentElement;
-    
-    // Apply light theme colors
-    root.style.setProperty('--primary', hexToHsl(lightColors.primary));
-    root.style.setProperty('--accent', hexToHsl(lightColors.accent));
-    root.style.setProperty('--background', hexToHsl(lightColors.background));
-
-    // Apply dark theme colors
-    // We create a temporary style element to inject the dark theme variables
-    const style = document.createElement('style');
-    style.innerHTML = `
-      .dark {
-        --primary: ${hexToHsl(darkColors.primary)};
-        --accent: ${hexToHsl(darkColors.accent)};
-        --background: ${hexToHsl(darkColors.background)};
-      }
-    `;
-    document.head.appendChild(style);
+    root.style.setProperty('--primary', hexToHsl(colors.primary));
+    root.style.setProperty('--accent', hexToHsl(colors.accent));
+    root.style.setProperty('--background', hexToHsl(colors.background));
 
     toast({
         title: "تم تطبيق المظهر بنجاح!",
-        description: "تم تحديث ألوان التطبيق للوضعين الفاتح والداكن.",
+        description: "تم تحديث ألوان التطبيق.",
         className: "bg-green-600 border-green-600 text-white",
     });
 
     onOpenChange(false);
-
-    // Optional: remove the style element after a short delay
-    setTimeout(() => document.head.removeChild(style), 100);
   };
 
   return (
@@ -118,7 +88,7 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
         <DialogHeader>
           <DialogTitle>تخصيص مظهر التطبيق</DialogTitle>
           <DialogDescription>
-            اختر أحد الثيمات الجاهزة أو قم بتعيين الألوان بنفسك لكلا الوضعين الفاتح والداكن.
+            اختر أحد الثيمات الجاهزة أو قم بتعيين الألوان بنفسك.
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 py-4">
@@ -127,11 +97,11 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
                 <div className="flex flex-row md:flex-col gap-2">
                     {themes.map(theme => (
                         <div key={theme.name} className="cursor-pointer flex-1" onClick={() => selectTheme(theme)}>
-                            <div className="p-1 border-2 rounded-lg" style={{ borderColor: currentThemeName === theme.name ? lightColors.primary : 'transparent' }}>
-                                <div className="flex items-center justify-center h-12 rounded-md" style={{ backgroundColor: theme.light.background }}>
+                            <div className="p-1 border-2 rounded-lg" style={{ borderColor: currentThemeName === theme.name ? colors.primary : 'transparent' }}>
+                                <div className="flex items-center justify-center h-12 rounded-md" style={{ backgroundColor: theme.background }}>
                                     <div className="flex gap-2">
-                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.light.primary }}></div>
-                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.light.accent }}></div>
+                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.primary }}></div>
+                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.accent }}></div>
                                     </div>
                                 </div>
                             </div>
@@ -141,62 +111,29 @@ function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenCh
                 </div>
             </div>
              <div className="md:col-span-3">
-                <Tabs defaultValue="light">
-                    <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="light">الوضع الفاتح (Light)</TabsTrigger>
-                        <TabsTrigger value="dark">الوضع الداكن (Dark)</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="light" className="pt-4">
-                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="lightPrimary">اللون الرئيسي</Label>
-                                <div className="flex items-center gap-2">
-                                <Input type="color" id="lightPrimary" value={lightColors.primary} onChange={(e) => setLightColors({...lightColors, primary: e.target.value})} className="p-1 h-10 w-14" />
-                                <Input value={lightColors.primary.toUpperCase()} onChange={(e) => setLightColors({...lightColors, primary: e.target.value})} />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="lightAccent">اللون الثانوي (Accent)</Label>
-                                <div className="flex items-center gap-2">
-                                    <Input type="color" id="lightAccent" value={lightColors.accent} onChange={(e) => setLightColors({...lightColors, accent: e.target.value})} className="p-1 h-10 w-14" />
-                                    <Input value={lightColors.accent.toUpperCase()} onChange={(e) => setLightColors({...lightColors, accent: e.target.value})} />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="lightBackground">الخلفية</Label>
-                                <div className="flex items-center gap-2">
-                                    <Input type="color" id="lightBackground" value={lightColors.background} onChange={(e) => setLightColors({...lightColors, background: e.target.value})} className="p-1 h-10 w-14" />
-                                    <Input value={lightColors.background.toUpperCase()} onChange={(e) => setLightColors({...lightColors, background: e.target.value})} />
-                                </div>
-                            </div>
+                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="primaryColor">اللون الرئيسي</Label>
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="primaryColor" value={colors.primary} onChange={(e) => setColors({...colors, primary: e.target.value})} className="p-1 h-10 w-14" />
+                            <Input value={colors.primary.toUpperCase()} onChange={(e) => setColors({...colors, primary: e.target.value})} />
                         </div>
-                    </TabsContent>
-                    <TabsContent value="dark" className="pt-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                             <div className="space-y-2">
-                                <Label htmlFor="darkPrimary">اللون الرئيسي</Label>
-                                <div className="flex items-center gap-2">
-                                <Input type="color" id="darkPrimary" value={darkColors.primary} onChange={(e) => setDarkColors({...darkColors, primary: e.target.value})} className="p-1 h-10 w-14" />
-                                <Input value={darkColors.primary.toUpperCase()} onChange={(e) => setDarkColors({...darkColors, primary: e.target.value})} />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="darkAccent">اللون الثانوي (Accent)</Label>
-                                <div className="flex items-center gap-2">
-                                    <Input type="color" id="darkAccent" value={darkColors.accent} onChange={(e) => setDarkColors({...darkColors, accent: e.target.value})} className="p-1 h-10 w-14" />
-                                    <Input value={darkColors.accent.toUpperCase()} onChange={(e) => setDarkColors({...darkColors, accent: e.target.value})} />
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="darkBackground">الخلفية</Label>
-                                <div className="flex items-center gap-2">
-                                    <Input type="color" id="darkBackground" value={darkColors.background} onChange={(e) => setDarkColors({...darkColors, background: e.target.value})} className="p-1 h-10 w-14" />
-                                    <Input value={darkColors.background.toUpperCase()} onChange={(e) => setDarkColors({...darkColors, background: e.target.value})} />
-                                </div>
-                            </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="accentColor">اللون الثانوي (Accent)</Label>
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="accentColor" value={colors.accent} onChange={(e) => setColors({...colors, accent: e.target.value})} className="p-1 h-10 w-14" />
+                            <Input value={colors.accent.toUpperCase()} onChange={(e) => setColors({...colors, accent: e.target.value})} />
                         </div>
-                    </TabsContent>
-                </Tabs>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="backgroundColor">الخلفية</Label>
+                        <div className="flex items-center gap-2">
+                            <Input type="color" id="backgroundColor" value={colors.background} onChange={(e) => setColors({...colors, background: e.target.value})} className="p-1 h-10 w-14" />
+                            <Input value={colors.background.toUpperCase()} onChange={(e) => setColors({...colors, background: e.target.value})} />
+                        </div>
+                    </div>
+                </div>
              </div>
         </div>
         <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2 pt-4">
