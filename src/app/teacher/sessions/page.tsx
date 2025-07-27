@@ -33,7 +33,7 @@ function CreateSessionForm({ onSessionStart }: { onSessionStart: () => void }) {
     return (
         <DialogContent className="sm:max-w-[525px]">
             <DialogHeader>
-                <DialogTitle>إنشاء حلقة جديدة</DialogTitle>
+                <DialogTitle>بدء حلقة جديدة</DialogTitle>
                 <DialogDescription>
                     املأ التفاصيل أدناه لبدء حلقة جديدة مع طلابك.
                 </DialogDescription>
@@ -46,6 +46,10 @@ function CreateSessionForm({ onSessionStart }: { onSessionStart: () => void }) {
                 <div className="space-y-2">
                     <Label htmlFor="description">وصف الحلقة</Label>
                     <Textarea id="description" placeholder="وصف مختصر للحلقة وما تحتويه" />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="sessionLink">رابط الجلسة (اختياري)</Label>
+                    <Input id="sessionLink" placeholder="https://meet.google.com/..." />
                 </div>
                 <div className="space-y-3">
                     <Label>نوع الحلقة</Label>
@@ -146,7 +150,7 @@ export default function TeacherSessionsPage() {
                         <DialogTrigger asChild>
                             <Button size="lg">
                                 <PlusCircle className="ml-2 h-4 w-4" />
-                                إنشاء حلقة
+                                بدء حلقة جديدة
                             </Button>
                         </DialogTrigger>
                     </CardContent>
