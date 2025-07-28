@@ -185,7 +185,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
     setIsSubmitting(true);
     try {
-        const newUser = await db.registerUser({
+        const result = await db.registerUser({
           name: values.fullName,
           email: values.email,
           phone: values.phoneNumber,
@@ -194,12 +194,12 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
           avatar: preview || 'https://placehold.co/100x100.png',
         });
 
-        if (newUser) {
+        if ('id' in result) {
             setIsSubmitted(true);
         } else {
             toast({
                 title: "حدث خطأ ما",
-                description: "لم نتمكن من إنشاء حسابك. قد يكون البريد الإلكتروني أو رقم الهاتف مستخدماً بالفعل.",
+                description: result.error,
                 variant: "destructive",
             });
         }

@@ -192,7 +192,7 @@ export const db = {
        return currentUser;
     },
 
-    registerUser: async (userData: Omit<User, 'id' | 'status' | 'created_at' | 'subscription_end_date' | 'avatar_url'> & {password: string, avatar: string}): Promise<User | undefined> => {
+    registerUser: async (userData: Omit<User, 'id' | 'status' | 'created_at' | 'subscription_end_date' | 'avatar_url'> & {password: string, avatar: string}): Promise<User | { error: string }> => {
         const { data: authData, error: authError } = await supabase.auth.signUp({
             email: userData.email,
             password: userData.password,
@@ -206,9 +206,17 @@ export const db = {
             }
         });
         
-        if (authError || !authData.user) {
-            console.error("Error registering user:", authError?.message);
-            return undefined;
+        if (authError) {
+            console.error("Supabase SignUp Error:", authError.message, "Code:", authError.code);
+            // Check for specific error code for user already registered
+            if (authError.code === 'user_already_exists') {
+                 return { error: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل." };
+            }
+            return { error: `حدث خطأ أثناء التسجيل: ${authError.message}` };
+        }
+
+        if (!authData.user) {
+             return { error: "لم يتم إرجاع مستخدم بعد التسجيل، يرجى المحاولة مرة أخرى." };
         }
 
         // The public.users table should be populated by a trigger on auth.users table.
@@ -220,13 +228,14 @@ export const db = {
             .single();
 
         if (profileError || !profileData) {
-            console.error("Could not fetch profile for new user:", profileError?.message);
-            // We can't return a user object if the profile doesn't exist.
-            return undefined;
+            console.error("Could not fetch profile for new user after signup:", profileError?.message);
+             // At this point, the user exists in auth.users but not public.users. This is a critical state.
+            return { error: "فشل إنشاء ملفك الشخصي. يرجى التواصل مع الدعم." };
         }
-
-        currentUser = profileData as User;
-        return currentUser;
+        
+        // This flow is for email confirmation. The user is not "current" until they confirm.
+        // currentUser = profileData as User;
+        return profileData as User;
     },
 
     logout: async () => {
