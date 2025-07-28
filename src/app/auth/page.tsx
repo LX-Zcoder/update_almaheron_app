@@ -78,8 +78,8 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
     },
   });
 
-  function onSubmit(values: z.infer<typeof loginSchema>) {
-    const user = db.login(values.emailOrPhone, values.password);
+  async function onSubmit(values: z.infer<typeof loginSchema>) {
+    const user = await db.login(values.emailOrPhone, values.password);
 
     if (user) {
       switch (user.type) {
@@ -117,7 +117,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
               name="emailOrPhone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>البريد الإلكتروني أو رقم الهاتف</FormLabel>
+                  <FormLabel>البريد الإلكتروني</FormLabel>
                   <FormControl>
                     <Input placeholder="example@email.com" {...field} />
                   </FormControl>
@@ -163,8 +163,8 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
 
   const [preview, setPreview] = useState<string | null>(null);
 
-  function onSubmit(values: z.infer<typeof registerSchema>) {
-    const newUser = db.registerUser({
+  async function onSubmit(values: z.infer<typeof registerSchema>) {
+    const newUser = await db.registerUser({
       name: values.fullName,
       email: values.email,
       phone: values.phoneNumber,

@@ -1,50 +1,33 @@
 
-import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "firebase/auth";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, query, where } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { createClient } from '@supabase/supabase-js';
 
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
-};
-
-// Initialize Firebase
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-const auth = getAuth(app);
-const firestore = getFirestore(app);
-const storage = getStorage(app);
-
+// Initialize Supabase client
+const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
 // Data types from the old structure
 export type User = {
-    id: string; // Firestore uses string IDs
+    id: string;
     name: string;
     email: string;
     phone: string;
     type: 'student' | 'teacher' | 'admin';
     status: 'active' | 'pending' | 'inactive';
-    createdAt: string;
-    avatar: string;
+    created_at: string;
+    avatar_url: string;
     isFollower?: boolean;
-    subscriptionEndDate?: string;
+    subscription_end_date?: string;
 };
 
 export type Code = {
     code: string;
     type: 'student' | 'teacher' | 'admin';
     validity: number;
-    usedBy: string | null;
+    used_by: string | null;
     status: 'used' | 'active' | 'expired' | 'banned';
-    createdAt: string;
+    created_at: string;
 };
 
 export type Notification = {
@@ -65,169 +48,221 @@ export type Session = {
     listeners?: number;
     date?: string;
     status: 'active' | 'ended';
-    sessionLink?: string;
+    session_link?: string;
 };
 
 export type Teacher = {
-    id: string;
+    id: string; // This will be the user's UUID from auth.users
     name: string;
-    avatar: string;
+    avatar_url: string;
     specialty: string;
-    followers: number;
-    sessions: number;
-    isFollowing: boolean;
+    // followers and sessions can be calculated or stored in a separate table
+    isFollowing: boolean; // This will need to be determined based on the current user
     description: string;
     achievements: string[];
-    subscriptionEndDate?: string;
+    subscription_end_date?: string;
 };
 
 let currentUser: User | null = null;
 
 
-// Data access functions - now async to work with Firestore
+// Data access functions - now async to work with Supabase
 export const db = {
     getUsers: async (): Promise<User[]> => {
-        const usersCol = collection(firestore, 'users');
-        const userSnapshot = await getDocs(usersCol);
-        const userList = userSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-        return userList;
+        const { data, error } = await supabase.from('users').select('*');
+        if (error) {
+            console.error('Error fetching users:', error);
+            return [];
+        }
+        return data as User[];
     },
 
     getCodes: async (): Promise<Code[]> => {
-        const codesCol = collection(firestore, 'codes');
-        const codeSnapshot = await getDocs(codesCol);
-        return codeSnapshot.docs.map(doc => doc.data() as Code);
+       const { data, error } = await supabase.from('codes').select('*');
+        if (error) {
+            console.error('Error fetching codes:', error);
+            return [];
+        }
+        return data as Code[];
     },
     
     getNotifications: async (): Promise<Notification[]> => {
-        const notificationsCol = collection(firestore, 'notifications');
-        const notificationSnapshot = await getDocs(notificationsCol);
-        return notificationSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Notification));
+        // This is a placeholder as the structure in Supabase might be different
+        // For now, returning an empty array.
+        console.warn("getNotifications is not implemented for Supabase yet.");
+        return [];
     },
 
     getStudents: async (): Promise<User[]> => {
-        const usersRef = collection(firestore, "users");
-        const q = query(usersRef, where("type", "==", "student"));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+        const { data, error } = await supabase.from('users').select('*').eq('type', 'student');
+        if (error) {
+            console.error('Error fetching students:', error);
+            return [];
+        }
+        return data as User[];
     },
 
     getRecentSessions: async (): Promise<Session[]> => {
-        const sessionsCol = collection(firestore, 'sessions');
-        const sessionSnapshot = await getDocs(sessionsCol);
-        return sessionSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Session));
+        // This is a placeholder.
+        console.warn("getRecentSessions is not implemented for Supabase yet.");
+        return [];
     },
     
     getTeachers: async (): Promise<Teacher[]> => {
-        const teachersCol = collection(firestore, 'teachers');
-        const teacherSnapshot = await getDocs(teachersCol);
-        return teacherSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Teacher));
+         const { data, error } = await supabase.from('users').select('*').eq('type', 'teacher');
+        if (error) {
+            console.error('Error fetching teachers:', error);
+            return [];
+        }
+        // This is a simplified mapping. In a real app, you'd join with a profiles or teachers table.
+        const teachers = data.map(user => ({
+            id: user.id,
+            name: user.name,
+            avatar_url: user.avatar_url,
+            specialty: 'تخصص غير محدد', // Placeholder
+            isFollowing: false, // Placeholder
+            description: 'وصف غير متوفر', // Placeholder
+            achievements: [], // Placeholder
+        })) as unknown as Teacher[];
+
+        return teachers;
     },
 
     getTeacherById: async (id: string): Promise<Teacher | undefined> => {
-        const docRef = doc(firestore, "teachers", id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            return { id: docSnap.id, ...docSnap.data() } as Teacher;
-        }
-        return undefined;
+       const { data, error } = await supabase.from('users').select('*').eq('id', id).single();
+       if (error || !data) {
+           console.error('Error fetching teacher by ID:', error);
+           return undefined;
+       }
+        // This is a simplified mapping.
+        const teacher = {
+            id: data.id,
+            name: data.name,
+            avatar_url: data.avatar_url,
+            specialty: 'تخصص غير محدد',
+            isFollowing: false,
+            description: 'وصف غير متوفر',
+            achievements: [],
+        } as unknown as Teacher;
+
+       return teacher;
     },
 
     getTeacherRecentSessions: async (): Promise<Session[]> => {
-        // This is a placeholder. You'd likely query by teacher ID and order by date.
+        // This is a placeholder.
         return await db.getRecentSessions();
     },
 
-    login: async (emailOrPhone: string, password_param: string): Promise<User | undefined> => {
-       try {
-            const userCredential = await signInWithEmailAndPassword(auth, emailOrPhone, password_param);
-            const user = userCredential.user;
+    login: async (email: string, password_param: string): Promise<User | undefined> => {
+       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+           email: email,
+           password: password_param,
+       });
 
-            const docRef = doc(firestore, "users", user.uid);
-            const docSnap = await getDoc(docRef);
+       if (authError || !authData.user) {
+           console.error("Error signing in:", authError?.message);
+           return undefined;
+       }
 
-            if (docSnap.exists()) {
-                currentUser = { id: docSnap.id, ...docSnap.data() } as User;
-                return currentUser;
-            }
-            return undefined;
-        } catch (error) {
-            console.error("Error signing in: ", error);
-            return undefined;
-        }
+       const { data: userData, error: userError } = await supabase
+           .from('users')
+           .select('*')
+           .eq('id', authData.user.id)
+           .single();
+       
+       if (userError || !userData) {
+           console.error("Error fetching user profile:", userError?.message);
+           // Even if profile fetch fails, we should sign out to avoid inconsistent state
+           await supabase.auth.signOut();
+           return undefined;
+       }
+       
+       currentUser = userData as User;
+       return currentUser;
     },
 
-    registerUser: async (userData: Omit<User, 'id' | 'status' | 'createdAt' | 'subscriptionEndDate' | 'password'> & {password: string}): Promise<User | undefined> => {
-        try {
-            const userCredential = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
-            const user = userCredential.user;
-
-            const newUser: Omit<User, 'id'> = {
-                name: userData.name,
-                email: userData.email,
-                phone: userData.phone,
-                type: userData.type,
-                avatar: userData.avatar || 'https://placehold.co/100x100.png',
-                status: 'active',
-                createdAt: new Date().toISOString(),
-                subscriptionEndDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(), // 1 day free trial
-            };
-
-            await setDoc(doc(firestore, "users", user.uid), newUser);
-            
-            currentUser = { ...newUser, id: user.uid };
-            return currentUser;
-
-        } catch (error) {
-            console.error("Error registering user: ", error);
+    registerUser: async (userData: Omit<User, 'id' | 'status' | 'created_at' | 'subscription_end_date' | 'avatar_url'> & {password: string, avatar: string}): Promise<User | undefined> => {
+        const { data: authData, error: authError } = await supabase.auth.signUp({
+            email: userData.email,
+            password: userData.password,
+            options: {
+                data: {
+                    name: userData.name,
+                    phone: userData.phone,
+                    type: userData.type,
+                    avatar_url: userData.avatar,
+                }
+            }
+        });
+        
+        if (authError || !authData.user) {
+            console.error("Error registering user:", authError?.message);
             return undefined;
         }
+
+        // The public.users table should be populated by a trigger on auth.users table.
+        // We'll fetch the profile to confirm.
+        const { data: profileData, error: profileError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', authData.user.id)
+            .single();
+
+        if (profileError || !profileData) {
+            console.error("Could not fetch profile for new user:", profileError?.message);
+            // We can't return a user object if the profile doesn't exist.
+            return undefined;
+        }
+
+        currentUser = profileData as User;
+        return currentUser;
     },
 
     logout: async () => {
-        await signOut(auth);
+        await supabase.auth.signOut();
         currentUser = null;
     },
     
     getCurrentUser: (): User | null => {
-        // This is synchronous and might not be up-to-date.
-        // For real-time auth state, onAuthStateChanged should be used in the UI layer.
         return currentUser;
     },
 
     updateUser: async (updatedUser: User) => {
-        const userRef = doc(firestore, "users", updatedUser.id);
-        try {
-            await updateDoc(userRef, { ...updatedUser });
-            if (currentUser && currentUser.id === updatedUser.id) {
-                currentUser = updatedUser;
-            }
-            return true;
-        } catch (error) {
-            console.error("Error updating user: ", error);
+        const { data, error } = await supabase
+            .from('users')
+            .update({ ...updatedUser })
+            .eq('id', updatedUser.id)
+            .select()
+            .single();
+        
+        if (error) {
+            console.error("Error updating user:", error);
             return false;
         }
+        
+        if (currentUser && currentUser.id === updatedUser.id) {
+            currentUser = data as User;
+        }
+        return true;
     },
 
-    // A placeholder to get a single student - you'd likely use getCurrentUser
     getStudentById: async (id: string): Promise<User | undefined> => {
-        const docRef = doc(firestore, "users", id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().type === 'student') {
-            return { id: docSnap.id, ...docSnap.data() } as User;
+        const { data, error } = await supabase.from('users').select('*').eq('id', id).eq('type', 'student').single();
+        if (error) {
+            console.error('Error fetching student by ID:', error);
+            return undefined;
         }
-        return undefined;
+        return data as User;
     },
 
-    // A placeholder to get a single teacher - you'd likely use getCurrentUser
     getTeacher: async (id: string): Promise<User | undefined> => {
-         const docRef = doc(firestore, "users", id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists() && docSnap.data().type === 'teacher') {
-            return { id: docSnap.id, ...docSnap.data() } as User;
+         const { data, error } = await supabase.from('users').select('*').eq('id', id).eq('type', 'teacher').single();
+        if (error) {
+            console.error('Error fetching teacher by ID:', error);
+            return undefined;
         }
-        return undefined;
+        return data as User;
     }
 };
 
-export { auth, firestore, storage };
+export { supabase };
