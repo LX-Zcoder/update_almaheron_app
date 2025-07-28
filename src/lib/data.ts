@@ -202,7 +202,9 @@ export const db = {
                     phone: userData.phone,
                     type: userData.type,
                     avatar_url: userData.avatar,
-                }
+                },
+                // Temporarily disable email confirmation for development
+                emailRedirectTo: undefined,
             }
         });
         
@@ -235,9 +237,8 @@ export const db = {
             return { error: "فشل إنشاء ملفك الشخصي. يرجى التواصل مع الدعم." };
         }
         
-        // This flow is for email confirmation. The user is not "current" until they confirm.
-        // currentUser = profileData as User;
-        return profileData as User;
+        currentUser = profileData as User;
+        return currentUser;
     },
 
     logout: async () => {

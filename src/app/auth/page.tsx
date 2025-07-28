@@ -168,6 +168,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const router = useRouter();
 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -195,7 +196,14 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         });
 
         if ('id' in result) {
-            setIsSubmitted(true);
+            toast({
+                title: "تم إنشاء الحساب بنجاح!",
+                description: "جاري توجيهك لتسجيل الدخول.",
+                className: "bg-green-600 border-green-600 text-white",
+            });
+            setTimeout(() => {
+                setIsLogin(true);
+            }, 1500)
         } else {
             toast({
                 title: "حدث خطأ ما",
@@ -212,30 +220,6 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
     } finally {
         setIsSubmitting(false);
     }
-  }
-
-  if (isSubmitted) {
-    return (
-        <Card className="w-full max-w-md text-center">
-            <CardHeader>
-                <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full w-fit mb-4">
-                    <MailCheck className="w-10 h-10" />
-                </div>
-                <CardTitle>تحقق من بريدك الإلكتروني</CardTitle>
-                <CardDescription>
-                    لقد أرسلنا رابطًا لتأكيد حسابك إلى بريدك الإلكتروني. يرجى الضغط على الرابط لإكمال عملية التسجيل.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Button asChild className="w-full" onClick={() => setIsLogin(true)}>
-                    <span>
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                        العودة لتسجيل الدخول
-                    </span>
-                </Button>
-            </CardContent>
-        </Card>
-    )
   }
 
   return (
