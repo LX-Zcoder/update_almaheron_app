@@ -8,12 +8,11 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // This is to allow the Next.js dev server to accept requests from the
+  // Firebase Studio environment.
+  allowedDevOrigins: ['https://*.cloudworkstations.dev'],
   experimental: {
-    // This is to allow the Next.js dev server to accept requests from the
-    // Firebase Studio environment.
-    allowedDevOrigins: [
-      'https://*.cloudworkstations.dev',
-    ],
+    // Legacy experimental options can be kept here if needed
   },
   images: {
     remotePatterns: [
@@ -23,6 +22,10 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'placehold.co',
+      }
     ],
   },
 };
