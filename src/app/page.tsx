@@ -125,8 +125,8 @@ const HeroSection = () => (
         <Image
             src="https://placehold.co/1600x900.png"
             alt="Quran book"
-            layout="fill"
-            objectFit="cover"
+            fill
+            style={{ objectFit: 'cover' }}
             className="z-0"
             data-ai-hint="quran book"
         />
