@@ -1,3 +1,4 @@
+
 import { createClient } from './supabase/client';
 
 // Initialize Supabase client
@@ -38,7 +39,7 @@ export type Notification = {
 
 export type Session = {
     id: string;
-    teacher: { name: string; avatar: string };
+    teacher: User;
     title: string;
     time: string;
     listeners?: number;
@@ -147,6 +148,20 @@ export const db = {
     getTeacherRecentSessions: async (): Promise<Session[]> => {
         // This is a placeholder.
         return await db.getRecentSessions();
+    },
+
+    getStudentStats: async (): Promise<{ followedTeachers: number; sessionsThisWeek: number; dailyAverage: string; }> => {
+        // This is a placeholder for now. In a real implementation, you would make Supabase calls.
+        console.warn("getStudentStats is using mock data.");
+        
+        // Mock API call delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        return {
+            followedTeachers: 0,
+            sessionsThisWeek: 0,
+            dailyAverage: '0.0'
+        };
     },
 
     login: async (email: string, password_param: string): Promise<User | undefined> => {

@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Users, BookCopy, BarChart3 } from 'lucide-react';
@@ -12,11 +12,11 @@ import Link from 'next/link';
 import Loading from '@/app/loading';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const stats = [
-    { title: 'المعلمون المتابعون', value: '12', icon: Users, href: '/student/teachers' },
-    { title: 'الحلقات هذا الأسبوع', value: '5', icon: BookCopy, href: '/student/sessions' },
-    { title: 'المعدل اليومي', value: '1.2 حلقة', icon: BarChart3, href: '/student/sessions' },
-];
+type Stats = {
+    followedTeachers: number;
+    sessionsThisWeek: number;
+    dailyAverage: string;
+}
 
 function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string }) {
     if (!subscriptionEndDate) {
@@ -75,10 +75,32 @@ function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string 
     );
 }
 
+const StatCard = ({ title, value, icon: Icon, href, isLoading }: { title: string, value: string | number, icon: React.ElementType, href: string, isLoading: boolean }) => {
+    return (
+        <Link href={href}>
+            <Card className="hover:bg-muted/50 transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">{title}</CardTitle>
+                    <Icon className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? (
+                        <Skeleton className="h-8 w-1/2" />
+                    ) : (
+                        <div className="text-2xl font-bold">{value}</div>
+                    )}
+                </CardContent>
+            </Card>
+        </Link>
+    );
+};
+
+
 export default function StudentDashboardPage() {
     const [student, setStudent] = useState<User | null>(null);
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
-    const [isLoadingSessions, setIsLoadingSessions] = useState(true);
+    const [stats, setStats] = useState<Stats | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const currentUser = db.getCurrentUser();
@@ -86,21 +108,36 @@ export default function StudentDashboardPage() {
             setStudent(currentUser);
         }
 
-        const fetchSessions = async () => {
-            setIsLoadingSessions(true);
-            const sessions = await db.getRecentSessions();
+        const fetchDashboardData = async () => {
+            setIsLoading(true);
+            const sessionsPromise = db.getRecentSessions();
+            const statsPromise = db.getStudentStats();
+            
+            const [sessions, fetchedStats] = await Promise.all([sessionsPromise, statsPromise]);
+            
             setRecentSessions(sessions.filter(s => s.status === 'active'));
-            setIsLoadingSessions(false);
+            setStats(fetchedStats);
+            setIsLoading(false);
         };
 
-        fetchSessions();
+        fetchDashboardData();
     }, []);
 
 
-    if (!student) {
+    if (!student && isLoading) {
         return <Loading />;
     }
     
+    if (!student) {
+        return <div className="text-center p-8">لم يتم العثور على بيانات الطالب.</div>
+    }
+    
+    const statCards = [
+        { title: 'المعلمون المتابعون', value: stats?.followedTeachers ?? 0, icon: Users, href: '/student/teachers' },
+        { title: 'الحلقات هذا الأسبوع', value: stats?.sessionsThisWeek ?? 0, icon: BookCopy, href: '/student/sessions' },
+        { title: 'المعدل اليومي', value: stats?.dailyAverage ?? '0', icon: BarChart3, href: '/student/sessions' },
+    ];
+
     return (
         <div className="space-y-4 md:space-y-6">
             <Card>
@@ -115,18 +152,15 @@ export default function StudentDashboardPage() {
             </Card>
 
             <div className="grid gap-4 sm:grid-cols-3">
-                {stats.map(stat => (
-                     <Link href={stat.href} key={stat.title}>
-                        <Card className="hover:bg-muted/50 transition-colors">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                                <stat.icon className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{stat.value}</div>
-                            </CardContent>
-                        </Card>
-                    </Link>
+                {statCards.map(stat => (
+                    <StatCard 
+                        key={stat.title}
+                        title={stat.title}
+                        value={stat.value}
+                        icon={stat.icon}
+                        href={stat.href}
+                        isLoading={isLoading}
+                    />
                 ))}
             </div>
 
@@ -135,7 +169,7 @@ export default function StudentDashboardPage() {
                     <CardTitle>حلقات نشطة الآن</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {isLoadingSessions ? (
+                    {isLoading ? (
                         <div className="space-y-4">
                            <Skeleton className="h-16 w-full" />
                            <Skeleton className="h-16 w-full" />
@@ -146,7 +180,7 @@ export default function StudentDashboardPage() {
                                 <div key={session.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50">
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10 border">
-                                            <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar" />
+                                            <AvatarImage src={session.teacher.avatar_url} alt={session.teacher.name} data-ai-hint="teacher avatar" />
                                             <AvatarFallback>{session.teacher.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div>
