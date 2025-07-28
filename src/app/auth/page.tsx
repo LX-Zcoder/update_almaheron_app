@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFormContext, FormProvider } from "react-hook-form";
 import * as z from "zod";
@@ -148,9 +149,9 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
           </form>
         </FormProvider>
         <div className="mt-4 text-center">
-          <a href="#" className="text-sm text-primary hover:underline">
+          <Link href="/auth/forgot-password" className="text-sm text-primary hover:underline">
             نسيت كلمة المرور؟
-          </a>
+          </Link>
           <p className="mt-2 text-sm">
             ليس لديك حساب؟{' '}
             <button onClick={() => setIsLogin(false)} className="text-primary hover:underline font-semibold">
@@ -176,7 +177,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         email: "",
         password: "",
     },
-    mode: 'onBlur', // Enable validation on blur
+    mode: 'onBlur',
   });
 
   const [preview, setPreview] = useState<string | null>(null);
@@ -389,7 +390,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   );
 }
 
-function PasswordField({ name, label, placeholder } : {name: "password", label: string, placeholder: string}) {
+function PasswordField({ name, label, placeholder } : {name: "password" | "newPassword" | "confirmPassword", label: string, placeholder: string}) {
   const { control } = useFormContext();
   const [showPassword, setShowPassword] = useState(false);
 
