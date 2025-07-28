@@ -44,7 +44,7 @@ const registerSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني غير صحيح" }),
   password: z.string().min(8, { message: "يجب أن تكون كلمة المرور 8 أحرف على الأقل" }).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, { message: "يجب أن تحتوي كلمة المرور على حرف كبير وصغير ورقم" }),
   gender: z.enum(["male", "female"], { required_error: "الجنس مطلوب" }),
-  userType: z.enum(["student", "teacher", "admin"], { required_error: "نوع المستخدم مطلوب" }),
+  userType: z.enum(["student", "teacher"], { required_error: "نوع المستخدم مطلوب" }),
 }).refine(data => data.profileImage, {
     message: "صورة البروفايل مطلوبة.",
     path: ["profileImage"],
@@ -363,7 +363,6 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                     <SelectContent>
                       <SelectItem value="student">طالب</SelectItem>
                       <SelectItem value="teacher">معلم</SelectItem>
-                      <SelectItem value="admin">أدمن</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
