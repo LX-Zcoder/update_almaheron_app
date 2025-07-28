@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Camera, Eye, EyeOff, Loader2, MailCheck, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/data';
@@ -104,7 +104,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
         } else {
           toast({
             title: "خطأ في تسجيل الدخول",
-            description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+            description: "البريد الإلكتروني أو كلمة المرور غير صحيحة, أو لم يتم تأكيد الحساب بعد.",
             variant: "destructive",
           });
         }
@@ -166,8 +166,8 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
-  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -195,16 +195,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         });
 
         if (newUser) {
-            switch (newUser.type) {
-                case 'teacher':
-                    router.push('/teacher/dashboard');
-                    break;
-                case 'student':
-                    router.push('/student/dashboard');
-                    break;
-                default:
-                    router.push('/');
-            }
+            setIsSubmitted(true);
         } else {
             toast({
                 title: "حدث خطأ ما",
@@ -221,6 +212,30 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
     } finally {
         setIsSubmitting(false);
     }
+  }
+
+  if (isSubmitted) {
+    return (
+        <Card className="w-full max-w-md text-center">
+            <CardHeader>
+                <div className="mx-auto bg-primary/10 text-primary p-4 rounded-full w-fit mb-4">
+                    <MailCheck className="w-10 h-10" />
+                </div>
+                <CardTitle>تحقق من بريدك الإلكتروني</CardTitle>
+                <CardDescription>
+                    لقد أرسلنا رابطًا لتأكيد حسابك إلى بريدك الإلكتروني. يرجى الضغط على الرابط لإكمال عملية التسجيل.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Button asChild className="w-full" onClick={() => setIsLogin(true)}>
+                    <span>
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                        العودة لتسجيل الدخول
+                    </span>
+                </Button>
+            </CardContent>
+        </Card>
+    )
   }
 
   return (
@@ -351,7 +366,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
               name="userType"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>نوع المستخدم</FormLabel>
+                  <FormLabel>أنا أسجل كـ</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
