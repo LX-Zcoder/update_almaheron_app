@@ -1,8 +1,32 @@
 
+import { initializeApp, getApps, getApp } from "firebase/app";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "firebase/auth";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, query, where } from "firebase/firestore";
+import { getStorage } from "firebase/storage";
 
-// In-memory database
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+};
+
+// Initialize Firebase
+const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+const auth = getAuth(app);
+const firestore = getFirestore(app);
+const storage = getStorage(app);
+
+
+// Data types from the old structure
 export type User = {
-    id: number;
+    id: string; // Firestore uses string IDs
     name: string;
     email: string;
     phone: string;
@@ -10,7 +34,6 @@ export type User = {
     status: 'active' | 'pending' | 'inactive';
     createdAt: string;
     avatar: string;
-    password?: string;
     isFollower?: boolean;
     subscriptionEndDate?: string;
 };
@@ -25,7 +48,7 @@ export type Code = {
 };
 
 export type Notification = {
-    id: number;
+    id: string;
     sender: { name: string; avatar: string };
     time: string;
     type: 'approval_request' | 'new_registration' | 'general';
@@ -35,7 +58,7 @@ export type Notification = {
 };
 
 export type Session = {
-    id: number;
+    id: string;
     teacher: { name: string; avatar: string };
     title: string;
     time: string;
@@ -46,7 +69,7 @@ export type Session = {
 };
 
 export type Teacher = {
-    id: number;
+    id: string;
     name: string;
     avatar: string;
     specialty: string;
@@ -58,281 +81,153 @@ export type Teacher = {
     subscriptionEndDate?: string;
 };
 
-let users: User[] = [
-    {
-        id: 1,
-        name: 'أحمد محمود',
-        email: 'student@example.com',
-        phone: '01012345678',
-        type: 'student',
-        status: 'active',
-        createdAt: '2023-10-25',
-        avatar: 'https://placehold.co/100x100.png',
-        password: 'password123',
-        isFollower: true,
-        subscriptionEndDate: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-        id: 2,
-        name: 'فاطمة الزهراء',
-        email: 'teacher@example.com',
-        phone: '01123456789',
-        type: 'teacher',
-        status: 'active',
-        createdAt: '2023-10-24',
-        avatar: 'https://placehold.co/100x100.png',
-        password: 'password123',
-        subscriptionEndDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-        id: 3,
-        name: 'علي حسن',
-        email: 'ali.hassan@example.com',
-        phone: '01234567890',
-        type: 'student',
-        status: 'pending',
-        createdAt: '2023-10-23',
-        avatar: 'https://placehold.co/100x100.png',
-        isFollower: false,
-        subscriptionEndDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // Expired
-    },
-    {
-        id: 4,
-        name: 'سارة إبراهيم',
-        email: 'sara.ibrahim@example.com',
-        phone: '01543210987',
-        type: 'teacher',
-        status: 'inactive',
-        createdAt: '2023-10-22',
-        avatar: 'https://placehold.co/100x100.png',
-        subscriptionEndDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-        id: 5,
-        name: 'الأدمن الرئيسي',
-        email: 'admin@example.com',
-        phone: '01098765432',
-        type: 'admin',
-        status: 'active',
-        createdAt: '2023-10-21',
-        avatar: 'https://placehold.co/100x100.png',
-        password: 'password123',
-    },
-     {
-        id: 6,
-        name: 'مريم عمر',
-        email: 'maryam.omar@example.com',
-        phone: '01011122233',
-        type: 'student',
-        status: 'active',
-        createdAt: '2023-11-05',
-        avatar: 'https://placehold.co/100x100.png',
-        isFollower: true,
-        subscriptionEndDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-        id: 7,
-        name: 'يوسف خالد',
-        email: 'youssef.khaled@example.com',
-        phone: '01244455566',
-        type: 'student',
-        status: 'active',
-        createdAt: '2023-11-10',
-        avatar: 'https://placehold.co/100x100.png',
-        isFollower: false,
-        subscriptionEndDate: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-];
-
-const codes: Code[] = [
-  {
-    code: 'XF3E89K1',
-    type: 'student',
-    validity: 30,
-    usedBy: 'أحمد محمود',
-    status: 'used',
-    createdAt: '2023-10-20',
-  },
-  {
-    code: 'PLM567N2',
-    type: 'teacher',
-    validity: 15,
-    usedBy: null,
-    status: 'active',
-    createdAt: '2023-10-22',
-  },
-  {
-    code: 'QWERTYUI',
-    type: 'student',
-    validity: 7,
-    usedBy: null,
-    status: 'expired',
-    createdAt: '2023-09-15',
-  },
-  {
-    code: 'ASDFGHJK',
-    type: 'admin',
-    validity: 999,
-    usedBy: 'علي حسن',
-    status: 'used',
-    createdAt: '2023-01-01',
-  },
-  {
-    code: 'ZXCVBNM0',
-    type: 'student',
-    validity: 30,
-    usedBy: null,
-    status: 'banned',
-    createdAt: '2023-10-18',
-  },
-];
-
-const notifications: Notification[] = [
-    {
-        id: 1,
-        sender: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ 5 دقائق',
-        type: 'approval_request',
-        title: 'طلب موافقة على تحديث الوصف',
-        details: 'الرجاء مراجعة الوصف المهني الجديد والموافقة عليه.',
-        isRead: false
-    },
-    {
-        id: 2,
-        sender: { name: 'الطالب علي حسن', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ ساعة',
-        type: 'new_registration',
-        title: 'تسجيل مستخدم جديد',
-        details: 'انضم الطالب علي حسن إلى الأكاديمية.',
-        isRead: false
-    },
-    {
-        id: 3,
-        sender: { name: 'الإدارة', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ يومين',
-        type: 'general',
-        title: 'تحديث جديد في التطبيق',
-        details: 'تم إضافة ميزات جديدة لتحسين تجربة المستخدم.',
-        isRead: true
-    },
-    {
-        id: 4,
-        sender: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' },
-        time: 'منذ 3 أيام',
-        type: 'approval_request',
-        title: 'طلب موافقة على تحديث الوصف',
-        details: 'قمت بتحديث خبراتي الرجاء المراجعة.',
-        isRead: true
-    },
-    {
-        id: 5,
-        sender: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' },
-        time: 'الآن',
-        type: 'approval_request',
-        title: 'طلب تغيير الصورة الشخصية',
-        details: 'الرجاء مراجعة الصورة الشخصية الجديدة والموافقة عليها.',
-        isRead: false,
-    },
-];
-
-const sessions: Session[] = [
-    { id: 1, teacher: { name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png' }, title: 'تسميع سورة الكهف', time: 'الآن', status: 'active', sessionLink: 'https://meet.google.com' },
-    { id: 2, teacher: { name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png' }, title: 'مراجعة أحكام التجويد', time: 'منذ يوم', status: 'ended' },
-    { id: 3, teacher: { name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png' }, title: 'شرح الآيات 1-20 من سورة الرحمن', time: 'منذ 3 أيام', status: 'ended' },
-];
-
-let teachers: Teacher[] = [
-  { id: 1, name: 'المعلمة فاطمة', avatar: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', followers: 120, sessions: 45, isFollowing: true, description: 'خبيرة في تعليم القرآن الكريم وتجويده للأطفال والكبار، مع خبرة تمتد لأكثر من 10 سنوات في هذا المجال. أستخدم أساليب تعليمية مبتكرة ومبسطة تناسب جميع المستويات.', achievements: ['إجازة في القراءات العشر', 'شهادة في علوم القرآن من جامعة الأزهر', 'تدريب أكثر من 500 طالب'] },
-  { id: 2, name: 'المعلم خالد', avatar: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', followers: 85, sessions: 30, isFollowing: false, description: 'باحث ومختص في تفسير القرآن وعلومه. أقدم شروحات معمقة وميسرة لأسرار البيان القرآني، مع التركيز على الجانب العملي والتطبيقي في حياة المسلم.', achievements: ['ماجستير في التفسير وعلوم القرآن', 'مؤلف كتاب "نفحات من البيان القرآني"', 'مشاركة في العديد من المؤتمرات الدولية'], subscriptionEndDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), },
-  { id: 3, name: 'المعلمة عائشة', avatar: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتسميع', followers: 250, sessions: 112, isFollowing: true, description: 'متخصصة في تحفيظ القرآن الكريم مع متابعة دقيقة ومستمرة. أعتمد على برامج تحفيظ فردية وجماعية تتناسب مع قدرات كل طالب، مع التركيز على التثبيت والمراجعة.', achievements: ['إجازة في رواية حفص عن عاصم', 'خبرة 8 سنوات في دور التحفيظ', 'إتمام العديد من الطلاب لحفظ القرآن كاملاً'] },
-  { id: 4, name: 'المعلم يوسف', avatar: 'https://placehold.co/100x100.png', specialty: 'قاعدة نورانية', followers: 40, sessions: 25, isFollowing: false, description: 'معلم متخصص في تأسيس الأطفال والمبتدئين على القراءة الصحيحة للحروف والكلمات القرآنية باستخدام القاعدة النورانية، بأسلوب ممتع وشيق.', achievements: ['شهادة معتمدة في تدريس القاعدة النورانية', 'خبرة في تعليم الصغار', 'مبتكر وسائل تعليمية مساعدة'] },
-];
-
-const teacherRecentSessions: Session[] = [
-    { id: 1, title: 'تسميع سورة الكهف', date: '2024-05-20', listeners: 35, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
-    { id: 2, title: 'مراجعة أحكام التجويد', date: '2024-05-19', listeners: 28, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
-    { id: 3, title: 'شرح الآيات 1-20 من سورة الرحمن', date: '2024-05-18', listeners: 42, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
-    { id: 4, title: 'حلقة مفتوحة للأسئلة', date: '2024-05-17', listeners: 15, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
-    { id: 5, title: 'تسميع الجزء الثلاثون', date: '2024-05-16', listeners: 55, status: 'ended', teacher: { name: 'المعلمة فاطمة', avatar: '' } },
-];
-
 let currentUser: User | null = null;
 
 
-// Data access functions
+// Data access functions - now async to work with Firestore
 export const db = {
-    getUsers: () => users,
-    getCodes: () => codes,
-    getNotifications: () => notifications,
-    getStudentById: (id: number): User | undefined => {
-        return users.find(u => u.type === 'student' && u.id === id)
+    getUsers: async (): Promise<User[]> => {
+        const usersCol = collection(firestore, 'users');
+        const userSnapshot = await getDocs(usersCol);
+        const userList = userSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+        return userList;
     },
-    getStudents: () => users.filter(u => u.type === 'student'),
-    getRecentSessions: () => sessions,
-    getTeachers: () => teachers,
-    getTeacherById: (id: number): Teacher | undefined => {
-        const teacherUser = users.find(u => u.type === 'teacher' && u.id === id);
-        const teacherProfile = teachers.find(t => t.id === id); // assuming ids match
-        if (teacherUser && teacherProfile) {
-            return {
-                ...teacherProfile,
-                subscriptionEndDate: teacherUser.subscriptionEndDate,
-            };
+
+    getCodes: async (): Promise<Code[]> => {
+        const codesCol = collection(firestore, 'codes');
+        const codeSnapshot = await getDocs(codesCol);
+        return codeSnapshot.docs.map(doc => doc.data() as Code);
+    },
+    
+    getNotifications: async (): Promise<Notification[]> => {
+        const notificationsCol = collection(firestore, 'notifications');
+        const notificationSnapshot = await getDocs(notificationsCol);
+        return notificationSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Notification));
+    },
+
+    getStudents: async (): Promise<User[]> => {
+        const usersRef = collection(firestore, "users");
+        const q = query(usersRef, where("type", "==", "student"));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+    },
+
+    getRecentSessions: async (): Promise<Session[]> => {
+        const sessionsCol = collection(firestore, 'sessions');
+        const sessionSnapshot = await getDocs(sessionsCol);
+        return sessionSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Session));
+    },
+    
+    getTeachers: async (): Promise<Teacher[]> => {
+        const teachersCol = collection(firestore, 'teachers');
+        const teacherSnapshot = await getDocs(teachersCol);
+        return teacherSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Teacher));
+    },
+
+    getTeacherById: async (id: string): Promise<Teacher | undefined> => {
+        const docRef = doc(firestore, "teachers", id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            return { id: docSnap.id, ...docSnap.data() } as Teacher;
         }
         return undefined;
     },
-    getTeacher: (id: number) => {
-        return users.find(u => u.type === 'teacher' && u.id === id)
-    },
-    getTeacherRecentSessions: () => teacherRecentSessions,
-    login: (emailOrPhone: string, password_param: string): User | undefined => {
-        const user = users.find(u => (u.email === emailOrPhone || u.phone === emailOrPhone) && u.password === password_param);
-        if (user) {
-            currentUser = user;
-        }
-        return user;
-    },
-    registerUser: (userData: Omit<User, 'id' | 'status' | 'createdAt' | 'avatar'>): User | undefined => {
-        const existingUser = users.find(u => u.email === userData.email || u.phone === userData.phone);
-        if (existingUser) {
-            return undefined; // User already exists
-        }
 
-        const newUser: User = {
-            id: users.length + 1,
-            ...userData,
-            status: 'active',
-            createdAt: new Date().toISOString().split('T')[0],
-            avatar: 'https://placehold.co/100x100.png',
-            subscriptionEndDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(), // 1 day free trial
-        };
-        users.push(newUser);
-        currentUser = newUser;
-        return newUser;
+    getTeacherRecentSessions: async (): Promise<Session[]> => {
+        // This is a placeholder. You'd likely query by teacher ID and order by date.
+        return await db.getRecentSessions();
     },
-    logout: () => {
+
+    login: async (emailOrPhone: string, password_param: string): Promise<User | undefined> => {
+       try {
+            const userCredential = await signInWithEmailAndPassword(auth, emailOrPhone, password_param);
+            const user = userCredential.user;
+
+            const docRef = doc(firestore, "users", user.uid);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+                currentUser = { id: docSnap.id, ...docSnap.data() } as User;
+                return currentUser;
+            }
+            return undefined;
+        } catch (error) {
+            console.error("Error signing in: ", error);
+            return undefined;
+        }
+    },
+
+    registerUser: async (userData: Omit<User, 'id' | 'status' | 'createdAt' | 'subscriptionEndDate' | 'password'> & {password: string}): Promise<User | undefined> => {
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, userData.email, userData.password);
+            const user = userCredential.user;
+
+            const newUser: Omit<User, 'id'> = {
+                name: userData.name,
+                email: userData.email,
+                phone: userData.phone,
+                type: userData.type,
+                avatar: userData.avatar || 'https://placehold.co/100x100.png',
+                status: 'active',
+                createdAt: new Date().toISOString(),
+                subscriptionEndDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(), // 1 day free trial
+            };
+
+            await setDoc(doc(firestore, "users", user.uid), newUser);
+            
+            currentUser = { ...newUser, id: user.uid };
+            return currentUser;
+
+        } catch (error) {
+            console.error("Error registering user: ", error);
+            return undefined;
+        }
+    },
+
+    logout: async () => {
+        await signOut(auth);
         currentUser = null;
     },
+    
     getCurrentUser: (): User | null => {
-        if (!currentUser) {
-            // This is a fallback for development to ensure a user is always logged in.
-            // In a real app, you might redirect to login.
-            // Let's try to find the user from the last registration if possible.
-             if (users.length > 0) {
-               // currentUser = users[users.length - 1]; // This can be risky
-             }
-        }
+        // This is synchronous and might not be up-to-date.
+        // For real-time auth state, onAuthStateChanged should be used in the UI layer.
         return currentUser;
     },
-    updateUser: (updatedUser: User) => {
-        const userIndex = users.findIndex(u => u.id === updatedUser.id);
-        if (userIndex !== -1) {
-            users[userIndex] = updatedUser;
+
+    updateUser: async (updatedUser: User) => {
+        const userRef = doc(firestore, "users", updatedUser.id);
+        try {
+            await updateDoc(userRef, { ...updatedUser });
             if (currentUser && currentUser.id === updatedUser.id) {
                 currentUser = updatedUser;
             }
             return true;
+        } catch (error) {
+            console.error("Error updating user: ", error);
+            return false;
         }
-        return false;
+    },
+
+    // A placeholder to get a single student - you'd likely use getCurrentUser
+    getStudentById: async (id: string): Promise<User | undefined> => {
+        const docRef = doc(firestore, "users", id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists() && docSnap.data().type === 'student') {
+            return { id: docSnap.id, ...docSnap.data() } as User;
+        }
+        return undefined;
+    },
+
+    // A placeholder to get a single teacher - you'd likely use getCurrentUser
+    getTeacher: async (id: string): Promise<User | undefined> => {
+         const docRef = doc(firestore, "users", id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists() && docSnap.data().type === 'teacher') {
+            return { id: docSnap.id, ...docSnap.data() } as User;
+        }
+        return undefined;
     }
 };
+
+export { auth, firestore, storage };
