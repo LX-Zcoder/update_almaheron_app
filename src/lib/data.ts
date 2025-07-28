@@ -207,10 +207,12 @@ export const db = {
         });
         
         if (authError) {
-            console.error("Supabase SignUp Error:", authError.message, "Code:", authError.code);
-            // Check for specific error code for user already registered
-            if (authError.code === 'user_already_exists') {
+            console.error("Supabase SignUp Error:", authError);
+            if (authError.message.includes('User already registered')) {
                  return { error: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل." };
+            }
+             if (authError.message.includes('Error sending confirmation email')) {
+                 return { error: "تم إنشاء الحساب، ولكن تعذر إرسال بريد التحقق. قد تكون هناك مشكلة في خدمة البريد. يرجى التواصل مع الدعم." };
             }
             return { error: `حدث خطأ أثناء التسجيل: ${authError.message}` };
         }
