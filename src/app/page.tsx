@@ -95,8 +95,8 @@ const Header = () => (
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[300px] sm:w-[400px]">
-                    <SheetHeader className="sr-only">
-                      <SheetTitle>القائمة الرئيسية</SheetTitle>
+                    <SheetHeader>
+                      <SheetTitle className="sr-only">القائمة الرئيسية</SheetTitle>
                     </SheetHeader>
                     <nav className="flex flex-col gap-4 mt-8">
                         {navLinks.map((link) => (
