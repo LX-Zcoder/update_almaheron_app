@@ -30,7 +30,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Eye, EyeOff, Loader2, MailCheck, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
-import { db } from '@/lib/data';
+import { db, supabase } from '@/lib/data';
 
 
 const loginSchema = z.object({
@@ -186,31 +186,44 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
     setIsSubmitting(true);
     try {
-        const result = await db.registerUser({
-          name: values.fullName,
+        const { error } = await supabase.auth.signUp({
           email: values.email,
-          phone: values.phoneNumber,
-          type: values.userType,
           password: values.password,
-          avatar: preview || 'https://placehold.co/100x100.png',
-        });
+          options: {
+              data: {
+                  name: values.fullName,
+                  phone: values.phoneNumber,
+                  type: values.userType,
+                  avatar_url: preview || 'https://placehold.co/100x100.png',
+              },
+              emailRedirectTo: undefined, // This disables email confirmation
+          }
+      });
 
-        if ('id' in result) {
+      if (error) {
+        if (error.message.includes('User already registered')) {
             toast({
-                title: "تم إنشاء الحساب بنجاح!",
-                description: "جاري توجيهك لتسجيل الدخول.",
-                className: "bg-green-600 border-green-600 text-white",
+                title: "خطأ في التسجيل",
+                description: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل.",
+                variant: "destructive",
             });
-            setTimeout(() => {
-                setIsLogin(true);
-            }, 1500)
         } else {
             toast({
                 title: "حدث خطأ ما",
-                description: result.error,
+                description: "يرجى المحاولة مرة أخرى.",
                 variant: "destructive",
             });
         }
+      } else {
+          toast({
+              title: "تم إنشاء الحساب بنجاح!",
+              description: "جاري توجيهك لتسجيل الدخول.",
+              className: "bg-green-600 border-green-600 text-white",
+          });
+          setTimeout(() => {
+              setIsLogin(true);
+          }, 1500)
+      }
     } catch (error) {
         toast({
             title: "حدث خطأ غير متوقع",
