@@ -1,11 +1,7 @@
-
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from './supabase/client';
 
 // Initialize Supabase client
-const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+const supabase = createClient();
 
 // Data types from the old structure
 export type User = {
