@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -25,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Eye, EyeOff } from "lucide-react";
+import { Camera, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/data';
@@ -69,37 +70,51 @@ export default function AuthPage() {
 function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
   const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       emailOrPhone: "",
       password: "",
     },
+    mode: 'onBlur',
   });
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {
-    const user = await db.login(values.emailOrPhone, values.password);
+    setIsSubmitting(true);
+    try {
+        const user = await db.login(values.emailOrPhone, values.password);
 
-    if (user) {
-      switch (user.type) {
-        case 'admin':
-          router.push('/admin/dashboard');
-          break;
-        case 'teacher':
-          router.push('/teacher/dashboard');
-          break;
-        case 'student':
-          router.push('/student/dashboard');
-          break;
-        default:
-          router.push('/');
-      }
-    } else {
-      toast({
-        title: "خطأ في تسجيل الدخول",
-        description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-        variant: "destructive",
-      });
+        if (user) {
+          switch (user.type) {
+            case 'admin':
+              router.push('/admin/dashboard');
+              break;
+            case 'teacher':
+              router.push('/teacher/dashboard');
+              break;
+            case 'student':
+              router.push('/student/dashboard');
+              break;
+            default:
+              router.push('/');
+          }
+        } else {
+          toast({
+            title: "خطأ في تسجيل الدخول",
+            description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+            variant: "destructive",
+          });
+        }
+    } catch (error) {
+         toast({
+            title: "حدث خطأ ما",
+            description: "يرجى المحاولة مرة أخرى.",
+            variant: "destructive",
+          });
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
@@ -126,8 +141,9 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
             />
             <PasswordField name="password" label="كلمة المرور" placeholder="••••••••" />
             
-            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}}>
-              تسجيل الدخول
+            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
+              {isSubmitting ? 'جاري التحقق...' : 'تسجيل الدخول'}
             </Button>
           </form>
         </FormProvider>
@@ -150,6 +166,8 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
   const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -158,41 +176,52 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         email: "",
         password: "",
     },
+    mode: 'onBlur', // Enable validation on blur
   });
 
   const [preview, setPreview] = useState<string | null>(null);
 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
-    const newUser = await db.registerUser({
-      name: values.fullName,
-      email: values.email,
-      phone: values.phoneNumber,
-      type: values.userType,
-      password: values.password,
-      avatar: preview || 'https://placehold.co/100x100.png',
-    });
+    setIsSubmitting(true);
+    try {
+        const newUser = await db.registerUser({
+          name: values.fullName,
+          email: values.email,
+          phone: values.phoneNumber,
+          type: values.userType,
+          password: values.password,
+          avatar: preview || 'https://placehold.co/100x100.png',
+        });
 
-    if (newUser) {
-        // Directly use the returned newUser object for routing
-        switch (newUser.type) {
-            case 'admin':
-                router.push('/admin/dashboard');
-                break;
-            case 'teacher':
-                router.push('/teacher/dashboard');
-                break;
-            case 'student':
-                router.push('/student/dashboard');
-                break;
-            default:
-                router.push('/');
+        if (newUser) {
+            switch (newUser.type) {
+                case 'admin':
+                    router.push('/admin/dashboard');
+                    break;
+                case 'teacher':
+                    router.push('/teacher/dashboard');
+                    break;
+                case 'student':
+                    router.push('/student/dashboard');
+                    break;
+                default:
+                    router.push('/');
+            }
+        } else {
+            toast({
+                title: "حدث خطأ ما",
+                description: "لم نتمكن من إنشاء حسابك. قد يكون البريد الإلكتروني أو رقم الهاتف مستخدماً بالفعل.",
+                variant: "destructive",
+            });
         }
-    } else {
+    } catch (error) {
         toast({
-            title: "حدث خطأ ما",
-            description: "لم نتمكن من إنشاء حسابك. قد يكون البريد الإلكتروني أو رقم الهاتف مستخدماً بالفعل.",
+            title: "حدث خطأ غير متوقع",
+            description: "يرجى المحاولة مرة أخرى.",
             variant: "destructive",
         });
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
@@ -342,8 +371,9 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
               )}
             />
             
-            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}}>
-              إنشاء حساب
+            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
+                {isSubmitting ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
             </Button>
           </form>
         </FormProvider>
