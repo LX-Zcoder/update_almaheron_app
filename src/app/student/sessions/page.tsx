@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db, Session } from '@/lib/data';
 import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const SessionCard = ({ session }: { session: Session }) => {
     const isActive = session.status === 'active';
@@ -16,7 +17,7 @@ const SessionCard = ({ session }: { session: Session }) => {
         <div className="flex items-center gap-4 p-4">
              <Button asChild variant={isActive ? "default" : "outline"} disabled={!isActive} className="w-28">
                 {isActive ? (
-                    <a href={session.sessionLink} target="_blank" rel="noopener noreferrer" className={!session.sessionLink ? 'pointer-events-none' : ''}>
+                    <a href={session.session_link} target="_blank" rel="noopener noreferrer" className={!session.session_link ? 'pointer-events-none' : ''}>
                        انضم الآن
                     </a>
                 ) : (
@@ -37,8 +38,45 @@ const SessionCard = ({ session }: { session: Session }) => {
     );
 };
 
+const SessionList = ({ sessions, isLoading, noSessionsText }: { sessions: Session[], isLoading: boolean, noSessionsText: string }) => {
+    if (isLoading) {
+        return (
+            <div className="space-y-4 p-4">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+            </div>
+        );
+    }
+    
+    if (sessions.length === 0) {
+        return <p className="text-center text-muted-foreground py-8">{noSessionsText}</p>;
+    }
+    
+    return (
+        <div className="divide-y divide-border rounded-md border">
+            {sessions.map((session, index) => (
+                <div key={session.id}>
+                    <SessionCard session={session} />
+                    {index < sessions.length - 1 && <Separator />}
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export default function StudentSessionsPage() {
-    const [allSessions] = useState(db.getRecentSessions());
+    const [allSessions, setAllSessions] = useState<Session[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchSessions = async () => {
+            setIsLoading(true);
+            const sessions = await db.getRecentSessions();
+            setAllSessions(sessions);
+            setIsLoading(false);
+        }
+        fetchSessions();
+    }, []);
 
     const activeSessions = allSessions.filter(s => s.status === 'active');
     const endedSessions = allSessions.filter(s => s.status === 'ended');
@@ -58,32 +96,18 @@ export default function StudentSessionsPage() {
                             <TabsTrigger value="ended">المنتهية</TabsTrigger>
                         </TabsList>
                         <TabsContent value="active" className="mt-4">
-                             <div className="divide-y divide-border rounded-md border">
-                                {activeSessions.length > 0 ? (
-                                    activeSessions.map((session, index) => (
-                                       <div key={session.id}>
-                                            <SessionCard session={session} />
-                                            {index < activeSessions.length - 1 && <Separator />}
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p className="text-center text-muted-foreground py-8">لا توجد حلقات نشطة حاليًا.</p>
-                                )}
-                            </div>
+                             <SessionList 
+                                sessions={activeSessions} 
+                                isLoading={isLoading} 
+                                noSessionsText="لا توجد حلقات نشطة حاليًا." 
+                            />
                         </TabsContent>
                         <TabsContent value="ended" className="mt-4">
-                            <div className="divide-y divide-border rounded-md border">
-                                {endedSessions.length > 0 ? (
-                                    endedSessions.map((session, index) => (
-                                        <div key={session.id}>
-                                            <SessionCard session={session} />
-                                            {index < endedSessions.length - 1 && <Separator />}
-                                        </div>
-                                    ))
-                                ) : (
-                                    <p className="text-center text-muted-foreground py-8">لا توجد حلقات منتهية بعد.</p>
-                                )}
-                            </div>
+                            <SessionList 
+                                sessions={endedSessions} 
+                                isLoading={isLoading} 
+                                noSessionsText="لا توجد حلقات منتهية بعد." 
+                            />
                         </TabsContent>
                     </Tabs>
                 </CardContent>

@@ -11,21 +11,20 @@ import { Camera } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { db, User } from '@/lib/data';
+import Loading from '@/app/loading';
 
-export default function StudentProfilePage({ student }: { student?: User }) {
+export default function StudentProfilePage() {
     const { toast } = useToast();
-    const [studentData, setStudentData] = useState<User | null>(student || null);
-    const [avatarPreview, setAvatarPreview] = useState(student?.avatar || "https://placehold.co/100x100.png");
+    const [studentData, setStudentData] = useState<User | null>(null);
+    const [avatarPreview, setAvatarPreview] = useState("https://placehold.co/100x100.png");
 
     useEffect(() => {
-        if (!student) {
-            const currentUser = db.getCurrentUser();
-            if (currentUser && currentUser.type === 'student') {
-                setStudentData(currentUser);
-                setAvatarPreview(currentUser.avatar);
-            }
+        const currentUser = db.getCurrentUser();
+        if (currentUser && currentUser.type === 'student') {
+            setStudentData(currentUser);
+            setAvatarPreview(currentUser.avatar_url);
         }
-    }, [student]);
+    }, []);
 
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,7 +41,7 @@ export default function StudentProfilePage({ student }: { student?: User }) {
             reader.onloadend = () => {
                 const newAvatarUrl = reader.result as string;
                 setAvatarPreview(newAvatarUrl);
-                setStudentData(prev => prev ? { ...prev, avatar: newAvatarUrl } : null);
+                setStudentData(prev => prev ? { ...prev, avatar_url: newAvatarUrl } : null);
             };
             reader.readAsDataURL(file);
         }
@@ -59,7 +58,7 @@ export default function StudentProfilePage({ student }: { student?: User }) {
     };
 
     if (!studentData) {
-        return <div>Loading...</div>; // or a skeleton loader
+        return <Loading />;
     }
 
 

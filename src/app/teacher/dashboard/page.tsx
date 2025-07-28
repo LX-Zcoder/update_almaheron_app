@@ -1,7 +1,7 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,9 @@ import {
     TableBody,
     TableCell,
 } from '@/components/ui/table';
-import { db, User } from '@/lib/data';
+import { db, Session, User } from '@/lib/data';
+import Loading from '@/app/loading';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const teacherData = {
     descriptionStatus: 'approved' as 'approved' | 'pending' | 'rejected',
@@ -26,8 +28,6 @@ const stats = [
     { title: 'إجمالي الحلقات', value: '112', icon: BarChart3, change: '' },
 ];
 
-const recentSessions = db.getTeacherRecentSessions();
-
 const statusMap = {
     approved: { text: 'معتمد', icon: CheckCircle, className: 'text-green-600' },
     pending: { text: 'في انتظار الموافقة', icon: Clock, className: 'text-yellow-600' },
@@ -35,9 +35,21 @@ const statusMap = {
 }
 
 export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
-    
+    const [recentSessions, setRecentSessions] = useState<Session[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchSessions = async () => {
+            setIsLoading(true);
+            const sessions = await db.getTeacherRecentSessions();
+            setRecentSessions(sessions);
+            setIsLoading(false);
+        };
+        fetchSessions();
+    }, []);
+
     if (!teacher) {
-        return <div>Loading...</div>
+        return <Loading />
     }
 
     const statusInfo = statusMap[teacherData.descriptionStatus];
@@ -79,28 +91,36 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
                 </CardHeader>
                 <CardContent>
                    <div className="overflow-x-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>عنوان الحلقة</TableHead>
-                                    <TableHead className="hidden sm:table-cell">تاريخ الرفع</TableHead>
-                                    <TableHead>المستمعون</TableHead>
-                                    <TableHead>الحالة</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {recentSessions.map((session) => (
-                                    <TableRow key={session.id}>
-                                        <TableCell className="font-medium">{session.title}</TableCell>
-                                        <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
-                                        <TableCell>{session.listeners}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="secondary">منتهية</Badge>
-                                        </TableCell>
+                       {isLoading ? (
+                           <div className="space-y-2">
+                               <Skeleton className="h-12 w-full" />
+                               <Skeleton className="h-12 w-full" />
+                               <Skeleton className="h-12 w-full" />
+                           </div>
+                       ) : (
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>عنوان الحلقة</TableHead>
+                                        <TableHead className="hidden sm:table-cell">تاريخ الرفع</TableHead>
+                                        <TableHead>المستمعون</TableHead>
+                                        <TableHead>الحالة</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {recentSessions.map((session) => (
+                                        <TableRow key={session.id}>
+                                            <TableCell className="font-medium">{session.title}</TableCell>
+                                            <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
+                                            <TableCell>{session.listeners}</TableCell>
+                                            <TableCell>
+                                                <Badge variant="secondary">منتهية</Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                       )}
                    </div>
                 </CardContent>
             </Card>

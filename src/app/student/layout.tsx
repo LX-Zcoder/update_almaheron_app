@@ -96,7 +96,7 @@ function StudentLayoutContent({
     const currentUser = db.getCurrentUser();
     if (currentUser && currentUser.type === 'student') {
         setStudent(currentUser);
-        if (currentUser.subscriptionEndDate && new Date(currentUser.subscriptionEndDate) < new Date()) {
+        if (currentUser.subscription_end_date && new Date(currentUser.subscription_end_date) < new Date()) {
           router.push('/subscription/expired');
         }
     } else {
@@ -134,7 +134,7 @@ function StudentLayoutContent({
             <SidebarHeader className="p-2 justify-center">
                  <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" className="group-data-[collapsible=icon]:hidden h-9 w-9">
-                        <Image src="/image/logo.png" alt="Academy logo" width={24} height={24} className="text-primary dark:invert" />
+                        <Image src="/image/logo.png" alt="Academy logo" width={24} height={24} className="dark:invert" />
                     </Button>
                     <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">أكاديمية</h1>
                 </div>
@@ -186,7 +186,7 @@ function StudentLayoutContent({
                         <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                             <Avatar className="h-9 w-9">
-                            <AvatarImage src={student.avatar} alt={student.name} data-ai-hint="student avatar" />
+                            <AvatarImage src={student.avatar_url} alt={student.name} data-ai-hint="student avatar" />
                             <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Button>

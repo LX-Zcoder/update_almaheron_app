@@ -10,14 +10,13 @@ import { db, Session, User } from '@/lib/data';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
 import Loading from '@/app/loading';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const stats = [
     { title: 'المعلمون المتابعون', value: '12', icon: Users, href: '/student/teachers' },
     { title: 'الحلقات هذا الأسبوع', value: '5', icon: BookCopy, href: '/student/sessions' },
     { title: 'المعدل اليومي', value: '1.2 حلقة', icon: BarChart3, href: '/student/sessions' },
 ];
-
-const recentSessions = db.getRecentSessions().filter(s => s.status === 'active');
 
 function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string }) {
     if (!subscriptionEndDate) {
@@ -78,12 +77,23 @@ function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string 
 
 export default function StudentDashboardPage() {
     const [student, setStudent] = useState<User | null>(null);
+    const [recentSessions, setRecentSessions] = useState<Session[]>([]);
+    const [isLoadingSessions, setIsLoadingSessions] = useState(true);
 
     useEffect(() => {
         const currentUser = db.getCurrentUser();
         if (currentUser && currentUser.type === 'student') {
             setStudent(currentUser);
         }
+
+        const fetchSessions = async () => {
+            setIsLoadingSessions(true);
+            const sessions = await db.getRecentSessions();
+            setRecentSessions(sessions.filter(s => s.status === 'active'));
+            setIsLoadingSessions(false);
+        };
+
+        fetchSessions();
     }, []);
 
 
@@ -99,7 +109,7 @@ export default function StudentDashboardPage() {
                         <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
                     </div>
                      <div className="flex-shrink-0">
-                        <ValidityCircle subscriptionEndDate={student.subscriptionEndDate} />
+                        <ValidityCircle subscriptionEndDate={student.subscription_end_date} />
                     </div>
                 </CardContent>
             </Card>
@@ -125,7 +135,12 @@ export default function StudentDashboardPage() {
                     <CardTitle>حلقات نشطة الآن</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {recentSessions.length > 0 ? (
+                    {isLoadingSessions ? (
+                        <div className="space-y-4">
+                           <Skeleton className="h-16 w-full" />
+                           <Skeleton className="h-16 w-full" />
+                        </div>
+                    ) : recentSessions.length > 0 ? (
                         <div className="space-y-2">
                             {recentSessions.map(session => (
                                 <div key={session.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50">
@@ -139,8 +154,8 @@ export default function StudentDashboardPage() {
                                             <p className="text-xs text-muted-foreground">بواسطة {session.teacher.name} &bull; {session.time}</p>
                                         </div>
                                     </div>
-                                    <Button asChild variant="default" size="sm" disabled={!session.sessionLink}>
-                                        <a href={session.sessionLink} target="_blank" rel="noopener noreferrer">
+                                    <Button asChild variant="default" size="sm" disabled={!session.session_link}>
+                                        <a href={session.session_link} target="_blank" rel="noopener noreferrer">
                                             انضم الآن
                                         </a>
                                     </Button>
