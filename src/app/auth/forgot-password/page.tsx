@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
     return (
         <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
              <div className="text-center mb-8">
-                <Image src="/image/logo.png" alt="Academy logo" width={48} height={48} className="mx-auto" />
+                <Image src="https://i.ibb.co/1Hvm9Kj/logo-removebg-preview.png" alt="Academy logo" width={48} height={48} className="mx-auto" />
                 <h1 className="text-3xl font-bold mt-2">أكاديمية الماهرون</h1>
             </div>
             <Card className="w-full max-w-md text-center">
@@ -86,7 +86,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4" style={{fontFamily: 'Cairo, sans-serif'}}>
       <div className="text-center mb-8">
-        <Image src="/image/logo.png" alt="Academy logo" width={48} height={48} className="mx-auto" />
+        <Image src="https://i.ibb.co/1Hvm9Kj/logo-removebg-preview.png" alt="Academy logo" width={48} height={48} className="mx-auto" />
         <h1 className="text-3xl font-bold mt-2">أكاديمية الماهرون</h1>
       </div>
 
