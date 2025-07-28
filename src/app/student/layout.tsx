@@ -134,7 +134,7 @@ function StudentLayoutContent({
             <SidebarHeader className="p-2 justify-center">
                  <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon" className="group-data-[collapsible=icon]:hidden h-9 w-9">
-                        <Image src="/image/logo.png" alt="Academy logo" width={24} height={24} className="text-primary" />
+                        <Image src="/image/logo.png" alt="Academy logo" width={24} height={24} className="text-primary dark:invert" />
                     </Button>
                     <h1 className="text-xl font-bold group-data-[collapsible=icon]:hidden">أكاديمية</h1>
                 </div>
