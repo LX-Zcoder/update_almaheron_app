@@ -192,80 +192,53 @@ export const db = {
        return currentUser;
     },
 
-    registerUser: async (userData: Omit<User, 'id' | 'status' | 'created_at' | 'subscription_end_date' | 'avatar_url'> & {password: string, avatar: string}): Promise<User | { error: string }> => {
-        const { data: authData, error: authError } = await supabase.auth.signUp({
-            email: userData.email,
-            password: userData.password,
-            options: {
-                data: {
-                    name: userData.name,
-                    phone: userData.phone,
-                    type: userData.type,
-                    avatar_url: userData.avatar,
-                },
-                // Temporarily disable email confirmation for development
-                emailRedirectTo: undefined,
-            }
-        });
-        
-        if (authError) {
-            console.error("Supabase SignUp Error:", authError);
-            if (authError.message.includes('User already registered')) {
-                 return { error: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل." };
-            }
-             if (authError.message.includes('Error sending confirmation email')) {
-                 return { error: "تم إنشاء الحساب، ولكن تعذر إرسال بريد التحقق. قد تكون هناك مشكلة في خدمة البريد. يرجى التواصل مع الدعم." };
-            }
-            return { error: `حدث خطأ أثناء التسجيل: ${authError.message}` };
-        }
-
-        if (!authData.user) {
-             return { error: "لم يتم إرجاع مستخدم بعد التسجيل، يرجى المحاولة مرة أخرى." };
-        }
-
-        // The public.users table should be populated by a trigger on auth.users table.
-        // We'll fetch the profile to confirm.
-        const { data: profileData, error: profileError } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', authData.user.id)
-            .single();
-
-        if (profileError || !profileData) {
-            console.error("Could not fetch profile for new user after signup:", profileError?.message);
-             // At this point, the user exists in auth.users but not public.users. This is a critical state.
-            return { error: "فشل إنشاء ملفك الشخصي. يرجى التواصل مع الدعم." };
-        }
-        
-        currentUser = profileData as User;
-        return currentUser;
-    },
-
     logout: async () => {
         await supabase.auth.signOut();
         currentUser = null;
     },
     
     getCurrentUser: async (): Promise<User | null> => {
-        if (currentUser) return currentUser;
-
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) {
-            return null;
-        }
-
-        const { data: userData, error } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
+        // First, check if there's an active session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
-        if (error || !userData) {
-            console.error('Error fetching current user from Supabase:', error?.message);
+        if (sessionError || !session) {
+            currentUser = null;
             return null;
         }
 
-        currentUser = userData as User;
+        // If we have a session, but no local currentUser, fetch it
+        if (session && !currentUser) {
+            const { data: userData, error: userError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+
+            if (userError || !userData) {
+                console.error('Error fetching current user from Supabase:', userError?.message);
+                 await supabase.auth.signOut();
+                currentUser = null;
+                return null;
+            }
+            currentUser = userData as User;
+        }
+
+        // If the session user ID doesn't match the cached user, fetch again
+        if (currentUser && session.user.id !== currentUser.id) {
+             const { data: userData, error: userError } = await supabase
+                .from('users')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+             if (userError || !userData) {
+                 console.error('Error refetching user on session mismatch:', userError?.message);
+                 await supabase.auth.signOut();
+                 currentUser = null;
+                 return null;
+             }
+             currentUser = userData as User;
+        }
+        
         return currentUser;
     },
 

@@ -167,7 +167,6 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof registerSchema>>({
@@ -195,8 +194,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                   phone: values.phoneNumber,
                   type: values.userType,
                   avatar_url: preview || 'https://placehold.co/100x100.png',
-              },
-              emailRedirectTo: undefined, // This disables email confirmation
+              }
           }
       });
 
@@ -210,7 +208,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         } else {
             toast({
                 title: "حدث خطأ ما",
-                description: "يرجى المحاولة مرة أخرى.",
+                description: error.message,
                 variant: "destructive",
             });
         }
