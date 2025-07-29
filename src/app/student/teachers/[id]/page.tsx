@@ -7,8 +7,9 @@ import { db, Teacher } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Check, Star, Plus } from 'lucide-react';
+import { ArrowRight, Check, Star, Plus, Loader2 } from 'lucide-react';
 import Loading from '@/app/loading';
+import { useToast } from '@/hooks/use-toast';
 
 export default function TeacherProfilePage() {
     const router = useRouter();
@@ -16,19 +17,33 @@ export default function TeacherProfilePage() {
     const teacherId = params.id as string;
     
     const [teacher, setTeacher] = useState<Teacher | undefined | null>(null);
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [isFollowLoading, setIsFollowLoading] = useState(false);
+    const { toast } = useToast();
 
     useEffect(() => {
         if (!teacherId) return;
         const fetchTeacher = async () => {
             const fetchedTeacher = await db.getTeacherById(teacherId);
             setTeacher(fetchedTeacher);
+            if (fetchedTeacher) {
+                setIsFollowing(fetchedTeacher.isFollowing);
+            }
         }
         fetchTeacher();
     }, [teacherId]);
 
 
-    const handleFollowToggle = () => {
-        setTeacher(prev => prev ? { ...prev, isFollowing: !prev.isFollowing } : undefined);
+    const handleFollowToggle = async () => {
+        setIsFollowLoading(true);
+        // In a real app, this would be an API call to follow/unfollow
+        await new Promise(res => setTimeout(res, 500));
+        setIsFollowing(!isFollowing);
+        toast({
+            title: isFollowing ? 'تم إلغاء المتابعة' : 'تمت المتابعة بنجاح!',
+            className: isFollowing ? '' : 'bg-green-600 text-white',
+        });
+        setIsFollowLoading(false);
     };
 
     if (teacher === null) {
@@ -58,18 +73,19 @@ export default function TeacherProfilePage() {
                     <p className="text-lg text-muted-foreground">{teacher.specialty}</p>
                 </div>
                  
-                 {teacher.isFollowing ? (
+                 {isFollowing ? (
                      <Button 
                         variant="secondary" 
                         className="w-40"
                         onClick={handleFollowToggle}
+                        disabled={isFollowLoading}
                     >
-                        <Check className="ml-2 h-4 w-4" />
+                        {isFollowLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="ml-2 h-4 w-4" />}
                         تتابعه
                     </Button>
                  ) : (
-                    <Button variant="default" className="w-40" onClick={handleFollowToggle}>
-                        <Plus className="ml-2 h-4 w-4" />
+                    <Button variant="default" className="w-40" onClick={handleFollowToggle} disabled={isFollowLoading}>
+                        {isFollowLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="ml-2 h-4 w-4" />}
                         متابعة
                     </Button>
                  )}

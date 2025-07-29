@@ -1,7 +1,8 @@
 
 'use client'
 
-import { PlusCircle, FileDown, MoreHorizontal } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { PlusCircle, FileDown, MoreHorizontal, Copy, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -25,10 +26,21 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { db } from '@/lib/data';
-
-const codes = db.getCodes();
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { db, Code } from '@/lib/data';
 
 const statusMap = {
     used: { text: 'مستخدم', className: 'bg-gray-100 text-gray-800' },
@@ -43,7 +55,145 @@ const userTypeMap = {
     admin: 'أدمن',
 };
 
+function generateCode() {
+    return Math.random().toString(36).substring(2, 10).toUpperCase();
+}
+
+function AddCodeDialog({ onCodeAdded }: { onCodeAdded: () => void }) {
+    const [open, setOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [newCode, setNewCode] = useState<Partial<Code>>({
+        code: generateCode(),
+        type: 'student',
+        validity: 30,
+    });
+    const { toast } = useToast();
+
+    const handleAddCode = async () => {
+        setIsLoading(true);
+        const result = await db.addCode(newCode as any);
+        if (result.error) {
+            toast({ title: 'خطأ', description: 'لم يتم إضافة الكود.', variant: 'destructive' });
+        } else {
+            toast({ title: 'نجاح', description: 'تم إضافة الكود بنجاح.', className: 'bg-green-600 text-white' });
+            onCodeAdded();
+            setOpen(false);
+        }
+        setIsLoading(false);
+    };
+    
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button size="sm" className="h-9 gap-1 flex-1">
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        إضافة كود
+                    </span>
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>إضافة كود دعوة جديد</DialogTitle>
+                    <DialogDescription>
+                        سيتم إنشاء كود جديد يمكن للمستخدمين استخدامه للانضمام.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="code">الكود</Label>
+                        <Input id="code" value={newCode.code} readOnly />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="type">نوع المستخدم</Label>
+                        <Select
+                            value={newCode.type}
+                            onValueChange={(value) => setNewCode({ ...newCode, type: value as Code['type'] })}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="اختر النوع" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="student">طالب</SelectItem>
+                                <SelectItem value="teacher">معلم</SelectItem>
+                                <SelectItem value="admin">أدمن</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="validity">الصلاحية (بالأيام)</Label>
+                        <Input
+                            id="validity"
+                            type="number"
+                            value={newCode.validity}
+                            onChange={(e) => setNewCode({ ...newCode, validity: parseInt(e.target.value, 10) })}
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
+                    <Button onClick={handleAddCode} disabled={isLoading}>
+                        {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                        إضافة
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function CodesPage() {
+    const [codes, setCodes] = useState<Code[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const { toast } = useToast();
+
+    const fetchCodes = async () => {
+        setIsLoading(true);
+        const data = await db.getCodes();
+        setCodes(data);
+        setIsLoading(false);
+    };
+
+    useEffect(() => {
+        fetchCodes();
+    }, []);
+    
+    const handleCopy = (code: string) => {
+        navigator.clipboard.writeText(code);
+        toast({ title: 'تم النسخ!', description: `تم نسخ الكود ${code} إلى الحافظة.` });
+    };
+
+    const handleDelete = async (code: string) => {
+        if (confirm(`هل أنت متأكد من حذف الكود ${code}؟`)) {
+            await db.deleteCode(code);
+            toast({ title: 'تم الحذف', description: `تم حذف الكود ${code} بنجاح.`, className: "bg-green-600 text-white" });
+            fetchCodes();
+        }
+    }
+    
+    const exportToCsv = () => {
+        const headers = ['الكود', 'النوع', 'الصلاحية', 'الحالة', 'تاريخ الإنشاء'];
+        const rows = codes.map(code => [
+            code.code,
+            userTypeMap[code.type as keyof typeof userTypeMap],
+            code.validity,
+            statusMap[code.status as keyof typeof statusMap].text,
+            new Date(code.created_at).toLocaleDateString('ar-EG')
+        ]);
+
+        let csvContent = "data:text/csv;charset=utf-8," 
+            + headers.join(",") + "\n" 
+            + rows.map(e => e.join(",")).join("\n");
+        
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "codes.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
     return (
         <Card>
             <CardHeader>
@@ -53,18 +203,13 @@ export default function CodesPage() {
                         <CardDescription>إدارة أكواد الدعوة للمستخدمين الجدد.</CardDescription>
                     </div>
                     <div className="flex items-center gap-2 w-full sm:w-auto">
-                         <Button variant="outline" size="sm" className="h-9 gap-1 flex-1">
+                         <Button variant="outline" size="sm" className="h-9 gap-1 flex-1" onClick={exportToCsv}>
                             <FileDown className="h-3.5 w-3.5" />
                             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
                             تصدير
                             </span>
                         </Button>
-                        <Button size="sm" className="h-9 gap-1 flex-1">
-                            <PlusCircle className="h-3.5 w-3.5" />
-                            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                                إضافة كود
-                            </span>
-                        </Button>
+                        <AddCodeDialog onCodeAdded={fetchCodes} />
                     </div>
                 </div>
             </CardHeader>
@@ -82,7 +227,13 @@ export default function CodesPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {codes.map((item) => (
+                            {isLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={6} className="text-center">
+                                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+                                    </TableCell>
+                                </TableRow>
+                            ) : codes.map((item) => (
                                 <TableRow key={item.code}>
                                     <TableCell className="font-mono">{item.code}</TableCell>
                                     <TableCell>{userTypeMap[item.type as keyof typeof userTypeMap]}</TableCell>
@@ -92,7 +243,7 @@ export default function CodesPage() {
                                             {statusMap[item.status as keyof typeof statusMap].text}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="hidden md:table-cell">{item.createdAt}</TableCell>
+                                    <TableCell className="hidden md:table-cell">{new Date(item.created_at).toLocaleDateString('ar-EG')}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
@@ -103,10 +254,14 @@ export default function CodesPage() {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
-                                                <DropdownMenuItem>نسخ الكود</DropdownMenuItem>
-                                                <DropdownMenuItem>تعديل</DropdownMenuItem>
-                                                <DropdownMenuItem>حظر</DropdownMenuItem>
-                                                <DropdownMenuItem className="text-red-600">حذف</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => handleCopy(item.code)}>
+                                                    <Copy className="ml-2 h-4 w-4" />
+                                                    نسخ الكود
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(item.code)}>
+                                                    <Trash2 className="ml-2 h-4 w-4" />
+                                                    حذف
+                                                </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>

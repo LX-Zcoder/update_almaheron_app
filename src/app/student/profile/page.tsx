@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Camera } from 'lucide-react';
+import { Camera, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { db, User } from '@/lib/data';
@@ -16,7 +16,8 @@ import Loading from '@/app/loading';
 export default function StudentProfilePage() {
     const { toast } = useToast();
     const [studentData, setStudentData] = useState<User | null>(null);
-    const [avatarPreview, setAvatarPreview] = useState("https://placehold.co/100x100.png");
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -28,7 +29,6 @@ export default function StudentProfilePage() {
         };
         fetchUser();
     }, []);
-
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!studentData) return;
@@ -44,6 +44,7 @@ export default function StudentProfilePage() {
             reader.onloadend = () => {
                 const newAvatarUrl = reader.result as string;
                 setAvatarPreview(newAvatarUrl);
+                // Note: a real app would upload this file to storage and get a URL
                 setStudentData(prev => prev ? { ...prev, avatar_url: newAvatarUrl } : null);
             };
             reader.readAsDataURL(file);
@@ -52,18 +53,28 @@ export default function StudentProfilePage() {
     
     const handleSaveChanges = async () => {
         if (studentData) {
-            await db.updateUser(studentData);
+            setIsLoading(true);
+            await db.updateUser({
+                id: studentData.id,
+                name: studentData.name,
+                phone: studentData.phone,
+                avatar_url: avatarPreview || studentData.avatar_url,
+            });
+            // Update email separately as it's a sensitive action
+            if (studentData.email !== (await db.getCurrentUser())?.email) {
+                 await db.updateAuthUser({ email: studentData.email });
+            }
             toast({
                 title: "تم حفظ التغييرات بنجاح!",
                 className: "bg-green-600 border-green-600 text-white",
             });
+            setIsLoading(false);
         }
     };
 
     if (!studentData) {
         return <Loading />;
     }
-
 
     return (
         <div className="space-y-6">
@@ -76,7 +87,7 @@ export default function StudentProfilePage() {
                     <div className="flex items-center gap-4">
                          <div className="relative">
                             <Avatar className="h-20 w-20">
-                                <AvatarImage src={avatarPreview} data-ai-hint="student avatar" />
+                                <AvatarImage src={avatarPreview || ''} data-ai-hint="student avatar" />
                                 <AvatarFallback>{studentData.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                              <Button asChild size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full cursor-pointer">
@@ -109,7 +120,10 @@ export default function StudentProfilePage() {
                     </div>
                 </CardContent>
                 <CardFooter className="border-t px-6 py-4">
-                    <Button onClick={handleSaveChanges}>حفظ التغييرات</Button>
+                    <Button onClick={handleSaveChanges} disabled={isLoading}>
+                         {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                        حفظ التغييرات
+                    </Button>
                 </CardFooter>
             </Card>
         </div>

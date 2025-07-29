@@ -1,6 +1,7 @@
 
 
 import { createClient } from './supabase/client';
+import { User as AuthUser } from '@supabase/supabase-js';
 
 // Initialize Supabase client
 const supabase = createClient();
@@ -40,7 +41,8 @@ export type Notification = {
 
 export type Session = {
     id: string;
-    teacher: User;
+    teacher_id: string;
+    teacher?: User; // Optional, can be populated with a join
     title: string;
     time: string;
     listeners?: number;
@@ -72,6 +74,16 @@ export const db = {
         }
         return data as User[];
     },
+    
+    deleteUser: async (userId: string): Promise<{error?: any}> => {
+        const { error } = await supabase.from('users').delete().eq('id', userId);
+        if (error) {
+            console.error('Error deleting user:', error);
+        }
+        // You might want to delete the user from auth.users as well, which requires admin privileges
+        // const { error: authError } = await supabase.auth.admin.deleteUser(userId);
+        return { error };
+    },
 
     getCodes: async (): Promise<Code[]> => {
        const { data, error } = await supabase.from('codes').select('*');
@@ -82,8 +94,33 @@ export const db = {
         return data as Code[];
     },
     
+     addCode: async (code: Omit<Code, 'created_at' | 'used_by' | 'status'>): Promise<{data?: Code, error?: any}> => {
+        const { data, error } = await supabase.from('codes').insert([{
+            ...code,
+            status: 'active',
+            used_by: null,
+        }]).select().single();
+        
+        if (error) {
+            console.error("Error adding code:", error);
+        }
+        return { data, error };
+    },
+
+    deleteCode: async (code: string): Promise<{error?: any}> => {
+        const { error } = await supabase.from('codes').delete().eq('code', code);
+        if (error) {
+            console.error("Error deleting code:", error);
+        }
+        return { error };
+    },
+    
     getNotifications: (): Notification[] => {
-       return [];
+       // This is mock data, replace with Supabase call when ready
+       return [
+            { id: '1', sender: { name: 'أحمد علي', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ 5 دقائق', type: 'approval_request', title: 'طلب موافقة على الوصف', details: 'طلب المعلم أحمد علي الموافقة على تحديث وصفه الشخصي.', isRead: false },
+            { id: '2', sender: { name: 'فاطمة الزهراء', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ ساعتين', type: 'new_registration', title: 'تسجيل طالب جديد', details: 'قام الطالب الجديد "خالد" بالتسجيل في المنصة.', isRead: true },
+       ];
     },
 
     getStudents: async (): Promise<User[]> => {
@@ -95,10 +132,22 @@ export const db = {
         return data.map(u => ({...u, isFollower: Math.random() > 0.5 })) as User[]; // Add mock follower status
     },
 
-    getRecentSessions: async (): Promise<Session[]> => {
-        // This is a placeholder.
-        console.warn("getRecentSessions is not implemented for Supabase yet.");
-        return [];
+    getRecentSessions: async (teacherId?: string): Promise<Session[]> => {
+       let query = supabase.from('sessions').select(`
+            *,
+            teacher:users(*)
+        `).order('created_at', { ascending: false }).limit(5);
+
+        if (teacherId) {
+            query = query.eq('teacher_id', teacherId);
+        }
+
+       const { data, error } = await query;
+        if (error) {
+            console.error('Error fetching recent sessions:', error);
+            return [];
+        }
+        return data as Session[];
     },
     
     getTeachers: async (): Promise<Teacher[]> => {
@@ -135,28 +184,30 @@ export const db = {
         } as Teacher;
     },
 
-    getTeacherRecentSessions: async (): Promise<Session[]> => {
-        // This is a placeholder.
-        return await db.getRecentSessions();
+    createSession: async (session: Omit<Session, 'id' | 'teacher' | 'date' | 'listeners' | 'time'> & { teacher_id: string }): Promise<{data?: Session, error?: any}> => {
+        const { data, error } = await supabase.from('sessions').insert([
+            { ...session, status: 'active' }
+        ]).select().single();
+        
+        if (error) {
+            console.error('Error creating session:', error);
+        }
+        return { data, error };
     },
 
     getStudentStats: async (): Promise<{ followedTeachers: number; sessionsThisWeek: number; dailyAverage: string; }> => {
-        // This is a placeholder for now. In a real implementation, you would make Supabase calls.
-        console.warn("getStudentStats is using mock data.");
-        
-        // Mock API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
+        await new Promise(resolve => setTimeout(resolve, 500)); // Mock delay
         return {
-            followedTeachers: 0,
-            sessionsThisWeek: 0,
-            dailyAverage: '0.0'
+            followedTeachers: 5,
+            sessionsThisWeek: 3,
+            dailyAverage: '25 د'
         };
     },
     
-    getCurrentUser: async (): Promise<User | null> => {
+    getCurrentUser: async (): Promise<(User & { auth: AuthUser }) | null> => {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         if (sessionError || !session?.user) {
+            console.error("No active session", sessionError);
             return null;
         }
 
@@ -167,23 +218,32 @@ export const db = {
             .single();
 
         if (userError || !userData) {
+            console.error("User not found in db", userError);
             return null;
         }
         
-        return userData as User;
+        return { ...userData, auth: session.user } as (User & { auth: AuthUser });
     },
 
-    updateUser: async (updatedUser: User) => {
-        const { error } = await supabase.from('users').update({
-            name: updatedUser.name,
-            email: updatedUser.email,
-            phone: updatedUser.phone,
-            avatar_url: updatedUser.avatar_url,
-        }).eq('id', updatedUser.id);
-        
+    updateUser: async (user: Partial<User> & { id: string }) => {
+        const { id, ...updateData } = user;
+        const { error } = await supabase.from('users').update(updateData).eq('id', id);
         if (error) {
             console.error("Error updating user:", error);
         }
+        return { error };
+    },
+
+    updateAuthUser: async (updates: {email?: string, password?: string}) => {
+        const { data, error } = await supabase.auth.updateUser(updates);
+        if (error) {
+            console.error("Error updating auth user:", error);
+        }
+        return { data, error };
+    },
+    
+    logout: async () => {
+        await supabase.auth.signOut();
     },
 };
 

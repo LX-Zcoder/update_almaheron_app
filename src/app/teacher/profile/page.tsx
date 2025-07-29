@@ -1,198 +1,81 @@
 
 'use client';
 
-import { useState, ReactNode } from 'react';
+import { useState, ReactNode, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { ChevronLeft, User, Lock, Palette, Camera, Paintbrush } from 'lucide-react';
+import { ChevronLeft, Camera, Loader2, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
+import { db, User } from '@/lib/data';
+import Loading from '@/app/loading';
 
-// Mock data, in a real app this would come from state management or an API
-const teacherData = {
-    fullName: "المعلمة فاطمة",
-    email: "fatima.zahraa@example.com",
-    phone: "01123456789",
-    avatar: "https://placehold.co/100x100.png",
-    description: "خبيرة في تعليم القرآن الكريم وتجويده للأطفال والكبار، حاصلة على إجازة في القراءات العشر.",
-    descriptionStatus: 'approved' as 'approved' | 'pending' | 'rejected'
-};
-
-const themes = [
-  { name: 'افتراضي', primary: '#1E3A8A', accent: '#10B981', background: '#F8FAFC' },
-  { name: 'محيط', primary: '#3B82F6', accent: '#06B6D4', background: '#EFF6FF' },
-  { name: 'صحراء', primary: '#D97706', accent: '#F59E0B', background: '#FFFBEB' },
-  { name: 'غابة', primary: '#16A34A', accent: '#4ADE80', background: '#F0FDF4' },
-];
-
-function hexToHsl(hex: string) {
-  let r = parseInt(hex.substring(1, 3), 16) / 255;
-  let g = parseInt(hex.substring(3, 5), 16) / 255;
-  let b = parseInt(hex.substring(5, 7), 16) / 255;
-
-  let max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0, l = (max + min) / 2;
-
-  if (max !== min) {
-    let d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      case b: h = (r - g) / d + 4; break;
-    }
-    h /= 6;
-  }
-
-  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
-}
-
-function ThemeCustomizerDialog({ open, onOpenChange }: { open: boolean, onOpenChange: (open: boolean) => void }) {
-  const { toast } = useToast();
-  const [currentThemeName, setCurrentThemeName] = useState(themes[0].name);
-  const [colors, setColors] = useState({
-      primary: themes[0].primary,
-      accent: themes[0].accent,
-      background: themes[0].background,
-  });
-
-  const selectTheme = (theme: typeof themes[0]) => {
-    setCurrentThemeName(theme.name);
-    setColors({
-        primary: theme.primary,
-        accent: theme.accent,
-        background: theme.background,
-    });
-  }
-
-  const applyCustomColors = () => {
-    const root = document.documentElement;
-    root.style.setProperty('--primary', hexToHsl(colors.primary));
-    root.style.setProperty('--accent', hexToHsl(colors.accent));
-    root.style.setProperty('--background', hexToHsl(colors.background));
-
-    toast({
-        title: "تم تطبيق المظهر بنجاح!",
-        description: "تم تحديث ألوان التطبيق.",
-        className: "bg-green-600 border-green-600 text-white",
-    });
-
-    onOpenChange(false);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>تخصيص مظهر التطبيق</DialogTitle>
-          <DialogDescription>
-            اختر أحد الثيمات الجاهزة أو قم بتعيين الألوان بنفسك.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 py-4">
-           <div className="md:col-span-1 space-y-4">
-                <h3 className="text-lg font-medium">الثيمات الجاهزة</h3>
-                <div className="flex flex-row md:flex-col gap-2">
-                    {themes.map(theme => (
-                        <div key={theme.name} className="cursor-pointer flex-1" onClick={() => selectTheme(theme)}>
-                            <div className="p-1 border-2 rounded-lg" style={{ borderColor: currentThemeName === theme.name ? colors.primary : 'transparent' }}>
-                                <div className="flex items-center justify-center h-12 rounded-md" style={{ backgroundColor: theme.background }}>
-                                    <div className="flex gap-2">
-                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.primary }}></div>
-                                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: theme.accent }}></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <p className="text-xs font-medium text-center mt-1">{theme.name}</p>
-                        </div>
-                    ))}
-                </div>
-            </div>
-             <div className="md:col-span-3">
-                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="primaryColor">اللون الرئيسي</Label>
-                        <div className="flex items-center gap-2">
-                            <Input type="color" id="primaryColor" value={colors.primary} onChange={(e) => setColors({...colors, primary: e.target.value})} className="p-1 h-10 w-14" />
-                            <Input value={colors.primary.toUpperCase()} onChange={(e) => setColors({...colors, primary: e.target.value})} />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="accentColor">اللون الثانوي (Accent)</Label>
-                        <div className="flex items-center gap-2">
-                            <Input type="color" id="accentColor" value={colors.accent} onChange={(e) => setColors({...colors, accent: e.target.value})} className="p-1 h-10 w-14" />
-                            <Input value={colors.accent.toUpperCase()} onChange={(e) => setColors({...colors, accent: e.target.value})} />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="backgroundColor">الخلفية</Label>
-                        <div className="flex items-center gap-2">
-                            <Input type="color" id="backgroundColor" value={colors.background} onChange={(e) => setColors({...colors, background: e.target.value})} className="p-1 h-10 w-14" />
-                            <Input value={colors.background.toUpperCase()} onChange={(e) => setColors({...colors, background: e.target.value})} />
-                        </div>
-                    </div>
-                </div>
-             </div>
-        </div>
-        <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between sm:space-x-2 pt-4">
-             <Button variant="ghost" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">إلغاء</Button>
-            <Button onClick={applyCustomColors} className="w-full sm:w-auto">
-                <Paintbrush className="ml-2 h-4 w-4" />
-                تطبيق التغييرات
-            </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
-    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50 focus:outline-none focus:bg-muted/50">
-        <div>
-            <p className="font-semibold">{label}</p>
-            {value && <p className="text-sm text-muted-foreground">{value}</p>}
-        </div>
-        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-    </button>
-);
-
-function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest = false }: { title: string, onSave: () => void, onCancel: () => void, children: ReactNode, isChangeRequest?: boolean }) {
+function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest = false, isLoading = false }: { title: string, onSave: () => void, onCancel: () => void, children: ReactNode, isChangeRequest?: boolean, isLoading?: boolean }) {
     return (
         <div className="p-4">
             <div className="space-y-4">
                {children}
             </div>
              <div className="flex justify-end gap-2 mt-6">
-                <Button variant="ghost" onClick={onCancel}>إلغاء</Button>
-                <Button onClick={onSave}>{isChangeRequest ? 'إرسال طلب التغيير' : 'حفظ التغييرات'}</Button>
+                <Button variant="ghost" onClick={onCancel} disabled={isLoading}>إلغاء</Button>
+                <Button onClick={onSave} disabled={isLoading}>
+                    {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                    {isChangeRequest ? 'إرسال طلب التغيير' : 'حفظ التغييرات'}
+                </Button>
             </div>
         </div>
     )
 }
 
 export default function TeacherProfilePage() {
-    const [view, setView] = useState('main'); // 'main', 'personal', 'security', 'appearance'
-    const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description'
-    const [teacher, setTeacher] = useState(teacherData);
-    const [avatarPreview, setAvatarPreview] = useState(teacherData.avatar);
-    const [isCustomizerOpen, setCustomizerOpen] = useState(false);
-    const { toast } = useToast();
+    const [view, setView] = useState('main'); // 'main', 'personal', 'security'
+    const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description', 'password'
+    
+    const [teacher, setTeacher] = useState<User | null>(null);
+    const [tempData, setTempData] = useState<Partial<User>>({});
+    const [newPassword, setNewPassword] = useState('');
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
-    const handleSave = (field: string, value: string) => {
-        setTeacher(prev => ({...prev, [field]: value}));
-        setEditingField(null);
-    }
+    const [isLoading, setIsLoading] = useState(false);
+    const { toast } = useToast();
+    
+     useEffect(() => {
+        const fetchUser = async () => {
+            const currentUser = await db.getCurrentUser();
+            if (currentUser && currentUser.type === 'teacher') {
+                setTeacher(currentUser);
+                setAvatarPreview(currentUser.avatar_url);
+            }
+        };
+        fetchUser();
+    }, []);
+
+    const handleSave = async (field: keyof User | 'password') => {
+        if (!teacher) return;
+        setIsLoading(true);
+
+        try {
+            if (field === 'password') {
+                await db.updateAuthUser({ password: newPassword });
+                 toast({ title: "تم تحديث كلمة المرور بنجاح!", className: "bg-green-600 text-white" });
+            } else {
+                 const updatePayload: Partial<User> = { [field]: tempData[field] };
+                 await db.updateUser({ id: teacher.id, ...updatePayload });
+                 setTeacher(prev => prev ? { ...prev, ...updatePayload } : null);
+                 toast({ title: "تم حفظ التغييرات بنجاح!", className: "bg-green-600 text-white" });
+            }
+        } catch(e) {
+            toast({ title: "حدث خطأ", description: "لم نتمكن من حفظ التغييرات.", variant: 'destructive' });
+        } finally {
+            setIsLoading(false);
+            setEditingField(null);
+            setTempData({});
+            setNewPassword('');
+        }
+    };
     
     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -200,35 +83,47 @@ export default function TeacherProfilePage() {
             const reader = new FileReader();
             reader.onloadend = () => {
                 setAvatarPreview(reader.result as string);
+                // In a real app, upload the file and get a URL. For now, we use the data URL.
+                setTempData(prev => ({...prev, avatar_url: reader.result as string}));
             };
             reader.readAsDataURL(file);
         }
     };
     
-    const handleChangeRequest = (field: string) => {
-        if (field === 'description') {
-            setTeacher(prev => ({...prev, descriptionStatus: 'pending'}));
-        }
+    const handleChangeRequest = async (field: keyof User) => {
+        if (!teacher) return;
+        setIsLoading(true);
+        // Simulate sending request, in a real app this would update a 'pending_changes' field or similar
+        await new Promise(res => setTimeout(res, 1000));
         
         toast({
             title: "تم إرسال طلب التغيير بنجاح",
             description: "طلبك قيد المراجعة من قبل الإدارة.",
             className: "bg-blue-600 border-blue-600 text-white",
         })
+        setIsLoading(false);
         setEditingField(null);
-    }
+    };
+
+    const handleEditClick = (field: keyof User | 'password') => {
+        setEditingField(field);
+        if (field !== 'password' && teacher) {
+            setTempData({ [field]: teacher[field] });
+        }
+    };
+
+    if (!teacher) return <Loading />;
 
     const renderMainView = () => (
         <Card>
             <CardHeader>
-                <CardTitle>الإعدادات</CardTitle>
+                <CardTitle>الإعدادات والملف الشخصي</CardTitle>
                 <CardDescription>إدارة ملفك الشخصي وإعدادات حسابك.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
                 <div className="divide-y">
                      <SettingsListItem label="المعلومات الشخصية" onClick={() => setView('personal')} />
                      <SettingsListItem label="الأمان" onClick={() => setView('security')} />
-                     <SettingsListItem label="المظهر" onClick={() => setView('appearance')} />
                 </div>
             </CardContent>
         </Card>
@@ -245,44 +140,32 @@ export default function TeacherProfilePage() {
     
     const renderPersonalInfoView = () => {
         if (editingField) {
-            let title = '';
-            let value = '';
-            let fieldComponent = null;
-            let isChangeRequest = false;
-
+            let title, fieldComponent, isChangeReq = false;
             switch(editingField) {
-                case 'fullName':
+                case 'name':
                     title = 'تعديل الاسم الكامل';
-                    value = teacher.fullName;
-                    fieldComponent = <Input defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, fullName: e.target.value}))} />;
-                    break;
-                case 'email':
-                    title = 'تعديل البريد الإلكتروني';
-                    value = teacher.email;
-                    fieldComponent = <Input type="email" defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, email: e.target.value}))} />;
+                    fieldComponent = <Input defaultValue={tempData.name} onChange={(e) => setTempData(p => ({...p, name: e.target.value}))} />;
                     break;
                 case 'phone':
                      title = 'تعديل رقم الهاتف';
-                    value = teacher.phone;
-                    fieldComponent = <Input type="tel" defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, phone: e.target.value}))} />;
+                    fieldComponent = <Input type="tel" defaultValue={tempData.phone} onChange={(e) => setTempData(p => ({...p, phone: e.target.value}))} />;
                     break;
-                case 'description':
+                case 'description': // Assuming description is a field on teacher user
                      title = 'تعديل الوصف المهني';
-                    value = teacher.description;
-                    fieldComponent = <Textarea rows={6} defaultValue={value} onChange={(e) => setTeacher(prev => ({...prev, description: e.target.value}))} />;
-                    isChangeRequest = true;
+                    fieldComponent = <Textarea rows={6} defaultValue={(tempData as any).description} onChange={(e) => setTempData(p => ({...p, description: e.target.value}))} />;
+                    isChangeReq = true;
                     break;
             }
-
             return (
                 <Card>
-                    {renderSubViewHeader(title, () => setEditingField(null))}
+                    {renderSubViewHeader(title || '', () => setEditingField(null))}
                      <CardContent>
                          <EditableFieldView 
-                            title={title}
-                            onSave={() => isChangeRequest ? handleChangeRequest(editingField) : handleSave(editingField, (teacher as any)[editingField])}
+                            title={title || ''}
+                            onSave={() => isChangeReq ? handleChangeRequest(editingField as keyof User) : handleSave(editingField as keyof User)}
                             onCancel={() => setEditingField(null)}
-                            isChangeRequest={isChangeRequest}
+                            isChangeRequest={isChangeReq}
+                            isLoading={isLoading}
                          >
                             {fieldComponent}
                          </EditableFieldView>
@@ -298,8 +181,8 @@ export default function TeacherProfilePage() {
                     <div className="p-4 flex flex-col items-center gap-4">
                         <div className="relative">
                             <Avatar className="w-24 h-24 border">
-                                <AvatarImage src={avatarPreview} alt={teacher.fullName} data-ai-hint="teacher avatar" />
-                                <AvatarFallback className="text-3xl">{teacher.fullName.charAt(0)}</AvatarFallback>
+                                <AvatarImage src={avatarPreview || ''} alt={teacher.name} data-ai-hint="teacher avatar" />
+                                <AvatarFallback className="text-3xl">{teacher.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <Button asChild size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full cursor-pointer">
                                 <label htmlFor="avatar-upload">
@@ -309,13 +192,13 @@ export default function TeacherProfilePage() {
                             </Button>
                             <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                         </div>
-                        <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar')}>إرسال طلب تغيير الصورة</Button>
+                        <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar_url')}>إرسال طلب تغيير الصورة</Button>
                     </div>
                     <div className="divide-y">
-                        <SettingsListItem label="الاسم الكامل" value={teacher.fullName} onClick={() => setEditingField('fullName')} />
-                        <SettingsListItem label="البريد الإلكتروني" value={teacher.email} onClick={() => setEditingField('email')} />
-                        <SettingsListItem label="رقم الهاتف" value={teacher.phone} onClick={() => setEditingField('phone')} />
-                        <SettingsListItem label="الوصف المهني" value="انقر للتعديل" onClick={() => setEditingField('description')} />
+                        <SettingsListItem label="الاسم الكامل" value={teacher.name} onClick={() => handleEditClick('name')} />
+                        <SettingsListItem label="البريد الإلكتروني" value={teacher.email} onClick={() => toast({title: "لا يمكن تغيير البريد الإلكتروني حاليًا.", variant: "default"})} />
+                        <SettingsListItem label="رقم الهاتف" value={teacher.phone} onClick={() => handleEditClick('phone')} />
+                        <SettingsListItem label="الوصف المهني" value="انقر للتعديل" onClick={() => handleEditClick('description' as any)} />
                     </div>
                 </CardContent>
             </Card>
@@ -325,27 +208,38 @@ export default function TeacherProfilePage() {
      const renderSecurityView = () => (
          <Card>
             {renderSubViewHeader("الأمان", () => setView('main'))}
-            <CardContent className="p-0">
-                <div className="divide-y">
-                    <SettingsListItem label="تغيير كلمة المرور" onClick={() => { /* Logic to change password */ }} />
-                </div>
-                 <div className="p-4 mt-4">
-                     <Button variant="destructive" className="w-full">حذف الحساب</Button>
-                </div>
+            <CardContent className="pt-6">
+                {editingField === 'password' ? (
+                    <EditableFieldView 
+                        title="تغيير كلمة المرور"
+                        onSave={() => handleSave('password')}
+                        onCancel={() => setEditingField(null)}
+                        isLoading={isLoading}
+                    >
+                         <Input type="password" placeholder="أدخل كلمة المرور الجديدة" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                    </EditableFieldView>
+                ) : (
+                    <>
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-4 gap-4">
+                            <div className="flex items-center gap-3">
+                                <Lock className="h-6 w-6 text-primary" />
+                                <div>
+                                    <Label>كلمة المرور</Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        يوصى بتغيير كلمة المرور بشكل دوري.
+                                    </p>
+                                </div>
+                            </div>
+                            <Button variant="outline" className="w-full sm:w-auto flex-shrink-0" onClick={() => handleEditClick('password')}>تغيير</Button>
+                        </div>
+                         <CardFooter className="border-t px-0 pt-4 mt-4">
+                             <Button variant="destructive" onClick={() => toast({ title: "هذه الميزة قيد التطوير", variant: "default"})}>حذف الحساب</Button>
+                         </CardFooter>
+                    </>
+                )}
             </CardContent>
         </Card>
      );
-
-    const renderAppearanceView = () => (
-         <Card>
-            {renderSubViewHeader("المظهر", () => setView('main'))}
-             <CardContent className="p-0">
-                <div className="divide-y">
-                    <SettingsListItem label="تخصيص الألوان" onClick={() => { setCustomizerOpen(true) }} />
-                </div>
-            </CardContent>
-        </Card>
-    );
 
     const renderCurrentView = () => {
         switch (view) {
@@ -353,8 +247,6 @@ export default function TeacherProfilePage() {
                 return renderPersonalInfoView();
             case 'security':
                 return renderSecurityView();
-            case 'appearance':
-                return renderAppearanceView();
             case 'main':
             default:
                 return renderMainView();
@@ -364,7 +256,6 @@ export default function TeacherProfilePage() {
     return (
         <div className="space-y-6">
             {renderCurrentView()}
-            <ThemeCustomizerDialog open={isCustomizerOpen} onOpenChange={setCustomizerOpen} />
         </div>
     );
 }

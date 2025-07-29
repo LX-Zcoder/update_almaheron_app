@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Users, BookCopy, BarChart3, Clock, CheckCircle, Pencil } from 'lucide-react';
+import { Users, BookCopy, BarChart3, Clock, CheckCircle, Pencil, XCircle } from 'lucide-react';
 import {
     Table,
     TableHeader,
@@ -17,6 +17,15 @@ import {
 import { db, Session, User } from '@/lib/data';
 import Loading from '@/app/loading';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 
 const teacherData = {
     descriptionStatus: 'approved' as 'approved' | 'pending' | 'rejected',
@@ -31,7 +40,7 @@ const stats = [
 const statusMap = {
     approved: { text: 'معتمد', icon: CheckCircle, className: 'text-green-600' },
     pending: { text: 'في انتظار الموافقة', icon: Clock, className: 'text-yellow-600' },
-    rejected: { text: 'مرفوض', icon: Pencil, className: 'text-red-600' },
+    rejected: { text: 'مرفوض', icon: XCircle, className: 'text-red-600' },
 }
 
 export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
@@ -39,14 +48,15 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const fetchSessions = async () => {
+        const fetchDashboardData = async () => {
+            if (!teacher) return;
             setIsLoading(true);
-            const sessions = await db.getTeacherRecentSessions();
+            const sessions = await db.getRecentSessions(teacher.id);
             setRecentSessions(sessions);
             setIsLoading(false);
         };
-        fetchSessions();
-    }, []);
+        fetchDashboardData();
+    }, [teacher]);
 
     if (!teacher) {
         return <Loading />
@@ -61,10 +71,25 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
                     <CardTitle>مرحباً {teacher.name}</CardTitle>
                     <div className="text-sm text-muted-foreground flex items-center gap-2 pt-1">
                         <span>حالة الوصف:</span>
-                        <Badge variant="outline" className={`gap-1 border-dashed ${statusInfo.className}`}>
-                           <statusInfo.icon className="h-3 w-3" />
-                           {statusInfo.text}
-                        </Badge>
+                         <Dialog>
+                            <DialogTrigger asChild>
+                                <Badge variant="outline" className={`gap-1 border-dashed cursor-pointer ${statusInfo.className}`}>
+                                <statusInfo.icon className="h-3 w-3" />
+                                {statusInfo.text}
+                                </Badge>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>حالة وصف الملف الشخصي</DialogTitle>
+                                    <DialogDescription>
+                                        {statusInfo.text}. {teacherData.descriptionStatus === 'rejected' && 'يرجى مراجعة الوصف وتعديله ثم إرساله مرة أخرى للموافقة.'}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter>
+                                    <Button onClick={() => {}}>حسناً</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                     </div>
                 </CardHeader>
             </Card>
@@ -97,7 +122,7 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
                                <Skeleton className="h-12 w-full" />
                                <Skeleton className="h-12 w-full" />
                            </div>
-                       ) : (
+                       ) : recentSessions.length > 0 ? (
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -111,15 +136,17 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
                                     {recentSessions.map((session) => (
                                         <TableRow key={session.id}>
                                             <TableCell className="font-medium">{session.title}</TableCell>
-                                            <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
-                                            <TableCell>{session.listeners}</TableCell>
+                                            <TableCell className="hidden sm:table-cell">{new Date(session.date || '').toLocaleDateString('ar-EG')}</TableCell>
+                                            <TableCell>{session.listeners || 0}</TableCell>
                                             <TableCell>
-                                                <Badge variant="secondary">منتهية</Badge>
+                                                <Badge variant={session.status === 'active' ? 'default' : 'secondary'}>{session.status === 'active' ? 'نشطة' : 'منتهية'}</Badge>
                                             </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
                             </Table>
+                       ) : (
+                        <p className="text-center text-muted-foreground py-4">لم تقم بإنشاء أي حلقات بعد.</p>
                        )}
                    </div>
                 </CardContent>

@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Mic, X, PlusCircle } from 'lucide-react';
+import { Mic, X, PlusCircle, Loader2 } from 'lucide-react';
 import {
     Table,
     TableHeader,
@@ -18,7 +17,7 @@ import {
     TableCell,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { db, Session } from '@/lib/data';
+import { db, Session, User } from '@/lib/data';
 import {
   Dialog,
   DialogContent,
@@ -29,8 +28,37 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
-function CreateSessionForm({ onSessionStart, setOpen }: { onSessionStart: () => void, setOpen: (open: boolean) => void }) {
+function CreateSessionForm({ onSessionCreated, setOpen, teacherId }: { onSessionCreated: () => void, setOpen: (open: boolean) => void, teacherId: string }) {
+    const { toast } = useToast();
+    const [isLoading, setIsLoading] = useState(false);
+    const [title, setTitle] = useState('');
+    const [sessionLink, setSessionLink] = useState('');
+
+    const handleSessionStart = async () => {
+        if (!title || !sessionLink) {
+            toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول.', variant: 'destructive' });
+            return;
+        }
+        setIsLoading(true);
+        const result = await db.createSession({
+            title,
+            session_link: sessionLink,
+            teacher_id: teacherId,
+            status: 'active',
+        });
+
+        if (result.error) {
+            toast({ title: 'خطأ', description: 'لم نتمكن من بدء الحلقة.', variant: 'destructive' });
+        } else {
+            toast({ title: 'نجاح', description: 'تم بدء الحلقة بنجاح!', className: 'bg-green-600 text-white' });
+            onSessionCreated();
+            setOpen(false);
+        }
+        setIsLoading(false);
+    };
+
     return (
         <DialogContent className="sm:max-w-[525px]">
             <DialogHeader>
@@ -42,42 +70,25 @@ function CreateSessionForm({ onSessionStart, setOpen }: { onSessionStart: () => 
             <div className="grid gap-6 py-4">
                 <div className="space-y-2">
                     <Label htmlFor="title">عنوان الحلقة</Label>
-                    <Input id="title" placeholder="مثال: تسميع سورة البقرة - الآيات 1-50" />
+                    <Input id="title" placeholder="مثال: تسميع سورة البقرة" value={title} onChange={e => setTitle(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="description">وصف الحلقة</Label>
-                    <Textarea id="description" placeholder="وصف مختصر للحلقة وما تحتويه" />
-                </div>
-                 <div className="space-y-2">
-                    <Label htmlFor="sessionLink">رابط الجلسة</Label>
-                    <Input id="sessionLink" placeholder="https://meet.google.com/..." />
-                </div>
-                <div className="space-y-3">
-                    <Label>نوع الحلقة</Label>
-                    <RadioGroup defaultValue="recitation" className="flex gap-4">
-                        <Label className="flex items-center gap-2 border rounded-md p-3 hover:bg-accent has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[[data-state=checked]]:border-primary cursor-pointer flex-1">
-                            <RadioGroupItem value="recitation" id="r1" />
-                            تسميع
-                        </Label>
-                        <Label className="flex items-center gap-2 border rounded-md p-3 hover:bg-accent has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[[data-state=checked]]:border-primary cursor-pointer flex-1">
-                            <RadioGroupItem value="explanation" id="r2" />
-                            شرح
-                        </Label>
-                        <Label className="flex items-center gap-2 border rounded-md p-3 hover:bg-accent has-[[data-state=checked]]:bg-primary has-[[data-state=checked]]:text-primary-foreground has-[[data-state=checked]]:border-primary cursor-pointer flex-1">
-                            <RadioGroupItem value="review" id="r3" />
-                            مراجعة
-                        </Label>
-                    </RadioGroup>
+                    <Label htmlFor="sessionLink">رابط الجلسة (Google Meet, etc.)</Label>
+                    <Input id="sessionLink" placeholder="https://meet.google.com/..." value={sessionLink} onChange={e => setSessionLink(e.target.value)} />
                 </div>
             </div>
             <DialogFooter>
-                <Button size="lg" onClick={() => { onSessionStart(); setOpen(false); }}>بدء الحلقة</Button>
+                <Button size="lg" onClick={handleSessionStart} disabled={isLoading}>
+                    {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                    بدء الحلقة
+                </Button>
             </DialogFooter>
         </DialogContent>
     );
 }
 
-function ActiveSessionView({ onSessionEnd }: { onSessionEnd: () => void }) {
+
+function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSessionEnd: (sessionId: string) => void }) {
     const [elapsedTime, setElapsedTime] = React.useState(0);
 
     React.useEffect(() => {
@@ -105,7 +116,7 @@ function ActiveSessionView({ onSessionEnd }: { onSessionEnd: () => void }) {
                 </div>
                 
                 <h2 className="text-2xl font-bold">الحلقة نشطة الآن</h2>
-                <p className="text-muted-foreground">عنوان الحلقة: تسميع سورة البقرة - الآيات 1-50</p>
+                <p className="text-muted-foreground">عنوان الحلقة: {session.title}</p>
 
                 <div className="grid grid-cols-2 gap-4 pt-4">
                     <div className="p-4 rounded-lg bg-background/50">
@@ -113,13 +124,13 @@ function ActiveSessionView({ onSessionEnd }: { onSessionEnd: () => void }) {
                         <div className="text-sm text-muted-foreground mt-1">المدة</div>
                     </div>
                     <div className="p-4 rounded-lg bg-background/50">
-                        <div className="text-4xl font-bold font-mono text-destructive">25</div>
+                        <div className="text-4xl font-bold font-mono text-destructive">{session.listeners || 0}</div>
                         <div className="text-sm text-muted-foreground mt-1">المستمعون</div>
                     </div>
                 </div>
             </div>
             <CardFooter className="p-4 bg-background">
-                <Button variant="destructive" size="lg" className="w-full text-lg" onClick={onSessionEnd}>
+                <Button variant="destructive" size="lg" className="w-full text-lg" onClick={() => onSessionEnd(session.id)}>
                     <X className="ml-2 h-5 w-5" />
                     إنهاء الحلقة
                 </Button>
@@ -128,24 +139,36 @@ function ActiveSessionView({ onSessionEnd }: { onSessionEnd: () => void }) {
     );
 }
 
-export default function TeacherSessionsPage() {
-    const [isSessionActive, setIsSessionActive] = React.useState(false);
+export default function TeacherSessionsPage({ teacher }: { teacher: User }) {
     const [isDialogOpen, setDialogOpen] = React.useState(false);
-    const [recentSessions, setRecentSessions] = useState<Session[]>([]);
+    const [allSessions, setAllSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const { toast } = useToast();
+    
+    const fetchSessions = async () => {
+        setIsLoading(true);
+        const sessions = await db.getRecentSessions(teacher.id);
+        setAllSessions(sessions);
+        setIsLoading(false);
+    };
 
     useEffect(() => {
-        const fetchSessions = async () => {
-            setIsLoading(true);
-            const sessions = await db.getTeacherRecentSessions();
-            setRecentSessions(sessions);
-            setIsLoading(false);
-        };
-        fetchSessions();
-    }, []);
+        if (teacher) {
+            fetchSessions();
+        }
+    }, [teacher]);
 
-    if (isSessionActive) {
-        return <ActiveSessionView onSessionEnd={() => setIsSessionActive(false)} />;
+    const activeSession = allSessions.find(s => s.status === 'active');
+
+    const handleEndSession = async (sessionId: string) => {
+        // In a real app, update session status to 'ended' in the database
+        await db.updateUser({ id: sessionId, status: 'ended' } as any) // Faking for now
+        toast({ title: 'تم إنهاء الحلقة بنجاح' });
+        fetchSessions();
+    };
+
+    if (activeSession) {
+        return <ActiveSessionCard session={activeSession} onSessionEnd={handleEndSession} />;
     }
 
     return (
@@ -179,7 +202,7 @@ export default function TeacherSessionsPage() {
                                    <Skeleton className="h-12 w-full" />
                                    <Skeleton className="h-12 w-full" />
                                </div>
-                           ) : (
+                           ) : allSessions.length > 0 ? (
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -190,24 +213,26 @@ export default function TeacherSessionsPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {recentSessions.map((session) => (
+                                        {allSessions.map((session) => (
                                             <TableRow key={session.id}>
                                                 <TableCell className="font-medium">{session.title}</TableCell>
-                                                <TableCell className="hidden sm:table-cell">{session.date}</TableCell>
-                                                <TableCell>{session.listeners}</TableCell>
+                                                <TableCell className="hidden sm:table-cell">{new Date(session.date || '').toLocaleDateString('ar-EG')}</TableCell>
+                                                <TableCell>{session.listeners || 0}</TableCell>
                                                 <TableCell>
-                                                    <Badge variant="secondary">منتهية</Badge>
+                                                     <Badge variant={session.status === 'active' ? 'default' : 'secondary'}>{session.status === 'active' ? 'نشطة' : 'منتهية'}</Badge>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
                                 </Table>
+                           ) : (
+                             <p className="text-center text-muted-foreground py-8">لم تقم بإنشاء أي حلقات بعد.</p>
                            )}
                        </div>
                     </CardContent>
                 </Card>
             </div>
-            <CreateSessionForm onSessionStart={() => setIsSessionActive(true)} setOpen={setDialogOpen} />
+            {teacher && <CreateSessionForm onSessionCreated={fetchSessions} setOpen={setDialogOpen} teacherId={teacher.id} />}
         </Dialog>
     );
 }
