@@ -31,6 +31,7 @@ import { Camera, Eye, EyeOff, Loader2, MailCheck, ArrowRight } from "lucide-reac
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/data';
+import Loading from '@/app/loading';
 
 
 const loginSchema = z.object({
@@ -187,6 +188,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof registerSchema>>({
@@ -236,16 +238,15 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         return;
       }
       
-      // If signUp was successful and we have a user, Supabase has created a session.
-      // We can now redirect the user.
       if (signUpData.user) {
         toast({
             title: "تم إنشاء الحساب بنجاح!",
             description: "جاري توجيهك إلى لوحة التحكم...",
             className: "bg-green-600 border-green-600 text-white",
         });
+        
+        setIsRedirecting(true); // Start loading screen
 
-        // Redirect based on the user type they selected
         switch (values.userType) {
             case 'teacher':
                 router.push('/teacher/dashboard');
@@ -254,11 +255,9 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 router.push('/student/dashboard');
                 break;
             default:
-                // Fallback to a generic page if something goes wrong
                 router.push('/');
         }
       } else {
-        // This case should ideally not happen if signUpError is null, but it's good practice to handle it.
          toast({
             title: "خطأ غير متوقع",
             description: "لم نتمكن من إنشاء الحساب. يرجى المحاولة مرة أخرى.",
@@ -275,6 +274,10 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
     } finally {
         setIsSubmitting(false);
     }
+  }
+  
+  if (isRedirecting) {
+    return <Loading />;
   }
 
   return (
