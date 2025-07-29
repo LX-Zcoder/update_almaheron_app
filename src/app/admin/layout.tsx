@@ -15,7 +15,8 @@ import {
   LogOut,
   User as UserIcon,
   BookOpen,
-  PanelLeft
+  PanelLeft,
+  Download
 } from 'lucide-react';
 import {
   Sidebar,
@@ -43,6 +44,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { db } from '@/lib/data';
+import { useToast } from "@/hooks/use-toast";
+import html2canvas from 'html2canvas';
+
 
 const menuItems = [
     { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
@@ -86,7 +90,40 @@ function AdminLayoutContent({
   const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
+  const { toast } = useToast();
 
+  const handleDownloadClick = () => {
+    const element = document.documentElement; // Capture the whole page including layout
+    toast({
+        title: "جاري إنشاء الصورة...",
+        description: "قد تستغرق هذه العملية بضع لحظات.",
+    });
+    html2canvas(element, {
+        useCORS: true,
+        allowTaint: true,
+        scrollY: -window.scrollY,
+        windowWidth: document.documentElement.offsetWidth,
+        windowHeight: document.documentElement.offsetHeight,
+    }).then(canvas => {
+        const link = document.createElement('a');
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        link.download = `admin-design-${timestamp}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+         toast({
+            title: "تم التحميل بنجاح!",
+            description: "تم حفظ صورة التصميم في مجلد التنزيلات.",
+            className: "bg-green-600 border-green-600 text-white",
+        });
+    }).catch(err => {
+        console.error('oops, something went wrong!', err);
+        toast({
+            title: "حدث خطأ",
+            description: "لم نتمكن من إنشاء الصورة. يرجى المحاولة مرة أخرى.",
+            variant: "destructive",
+        });
+    });
+  };
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
@@ -171,6 +208,9 @@ function AdminLayoutContent({
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                    <Button variant="ghost" size="icon" onClick={handleDownloadClick} aria-label="تحميل التصميم">
+                        <Download className="h-5 w-5" />
+                    </Button>
                     <Button variant="ghost" size="icon" onClick={toggleTheme}>
                         {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                         <span className="sr-only">Toggle theme</span>

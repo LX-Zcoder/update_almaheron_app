@@ -69,7 +69,7 @@ const Header = () => {
     const { toast } = useToast();
 
     const handleDownloadClick = () => {
-        const element = document.body;
+        const element = document.documentElement;
         toast({
             title: "جاري إنشاء الصورة...",
             description: "قد تستغرق هذه العملية بضع لحظات.",
@@ -77,10 +77,12 @@ const Header = () => {
         html2canvas(element, {
             useCORS: true, // Important for external images
             allowTaint: true,
-            scrollY: -window.scrollY // Capture the whole page
+            scrollY: -window.scrollY, // Capture the whole page
+            windowWidth: document.documentElement.offsetWidth,
+            windowHeight: document.documentElement.offsetHeight
         }).then(canvas => {
             const link = document.createElement('a');
-            link.download = 'almaherun-design.png';
+            link.download = 'almaherun-landing-page.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
              toast({
