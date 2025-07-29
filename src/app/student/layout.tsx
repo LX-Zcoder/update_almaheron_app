@@ -16,7 +16,6 @@ import {
   BookOpen,
   Radio,
   PanelLeft,
-  Download,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -45,8 +44,6 @@ import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
-import { useToast } from "@/hooks/use-toast";
-import html2canvas from 'html2canvas';
 
 const menuItems = [
     { href: '/student/dashboard', label: 'الرئيسية', icon: Home },
@@ -93,40 +90,6 @@ function StudentLayoutContent({
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
   const [student, setStudent] = React.useState<User | null>(null);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
-  const { toast } = useToast();
-
-  const handleDownloadClick = () => {
-    const element = document.documentElement;
-    toast({
-        title: "جاري إنشاء الصورة...",
-        description: "قد تستغرق هذه العملية بضع لحظات.",
-    });
-    html2canvas(element, {
-        useCORS: true,
-        allowTaint: true,
-        scrollY: -window.scrollY,
-        windowWidth: document.documentElement.offsetWidth,
-        windowHeight: document.documentElement.offsetHeight,
-    }).then(canvas => {
-        const link = document.createElement('a');
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        link.download = `student-design-${timestamp}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-         toast({
-            title: "تم التحميل بنجاح!",
-            description: "تم حفظ صورة التصميم في مجلد التنزيلات.",
-            className: "bg-green-600 border-green-600 text-white",
-        });
-    }).catch(err => {
-        console.error('oops, something went wrong!', err);
-        toast({
-            title: "حدث خطأ",
-            description: "لم نتمكن من إنشاء الصورة. يرجى المحاولة مرة أخرى.",
-            variant: "destructive",
-        });
-    });
-  };
 
   React.useEffect(() => {
     const currentUser = db.getCurrentUser();
@@ -214,9 +177,6 @@ function StudentLayoutContent({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                    <Button variant="ghost" size="icon" onClick={handleDownloadClick} aria-label="تحميل التصميم">
-                        <Download className="h-5 w-5" />
-                    </Button>
                     <Button variant="ghost" size="icon" onClick={toggleTheme}>
                         {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
                         <span className="sr-only">Toggle theme</span>

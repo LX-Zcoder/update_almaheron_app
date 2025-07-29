@@ -21,10 +21,7 @@ import {
   Phone,
   Mail,
   MapPin,
-  Download,
 } from 'lucide-react';
-import { useToast } from "@/hooks/use-toast";
-import html2canvas from 'html2canvas';
 
 const navLinks = [
   { href: '#features', label: 'المميزات' },
@@ -66,40 +63,6 @@ const features = [
 ];
 
 const Header = () => {
-    const { toast } = useToast();
-
-    const handleDownloadClick = () => {
-        const element = document.documentElement;
-        toast({
-            title: "جاري إنشاء الصورة...",
-            description: "قد تستغرق هذه العملية بضع لحظات.",
-        });
-        html2canvas(element, {
-            useCORS: true, // Important for external images
-            allowTaint: true,
-            scrollY: -window.scrollY, // Capture the whole page
-            windowWidth: document.documentElement.offsetWidth,
-            windowHeight: document.documentElement.offsetHeight
-        }).then(canvas => {
-            const link = document.createElement('a');
-            link.download = 'almaherun-landing-page.png';
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-             toast({
-                title: "تم التحميل بنجاح!",
-                description: "تم حفظ صورة التصميم في مجلد التنزيلات.",
-                className: "bg-green-600 border-green-600 text-white",
-            });
-        }).catch(err => {
-            console.error('oops, something went wrong!', err);
-            toast({
-                title: "حدث خطأ",
-                description: "لم نتمكن من إنشاء الصورة. يرجى المحاولة مرة أخرى.",
-                variant: "destructive",
-            });
-        });
-    };
-
     return (
     <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <div className="container mx-auto flex items-center justify-between p-4">
@@ -117,10 +80,6 @@ const Header = () => {
             </nav>
 
             <div className="hidden md:flex items-center gap-2">
-                <Button onClick={handleDownloadClick} variant="outline">
-                    <Download className="ml-2 h-4 w-4" />
-                    تحميل التصميم
-                </Button>
                 <Button asChild variant="ghost">
                     <Link href="/auth">تسجيل الدخول</Link>
                 </Button>
@@ -146,10 +105,6 @@ const Header = () => {
                                 {link.label}
                             </Link>
                         ))}
-                         <Button onClick={handleDownloadClick} variant="outline" className="mt-4">
-                            <Download className="ml-2 h-4 w-4" />
-                            تحميل التصميم
-                        </Button>
                     </nav>
                      <div className="absolute bottom-8 right-6 left-6 flex flex-col gap-2">
                          <Button asChild variant="outline">
