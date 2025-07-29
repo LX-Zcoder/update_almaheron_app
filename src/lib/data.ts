@@ -1,4 +1,5 @@
 
+
 import { createClient } from './supabase/client';
 
 // Initialize Supabase client
@@ -51,7 +52,7 @@ export type Session = {
 export type Teacher = {
     id: string; // This will be the user's UUID from auth.users
     name: string;
-    avatar_url: string;
+    avatar: string;
     specialty: string;
     // followers and sessions can be calculated or stored in a separate table
     isFollowing: boolean; // This will need to be determined based on the current user
@@ -83,20 +84,12 @@ export const db = {
         return data as Code[];
     },
     
-    getNotifications: async (): Promise<Notification[]> => {
-        // This is a placeholder as the structure in Supabase might be different
-        // For now, returning an empty array.
-        console.warn("getNotifications is not implemented for Supabase yet.");
-        return [];
+    getNotifications: (): Notification[] => {
+       return [];
     },
 
-    getStudents: async (): Promise<User[]> => {
-        const { data, error } = await supabase.from('users').select('*').eq('type', 'student');
-        if (error) {
-            console.error('Error fetching students:', error);
-            return [];
-        }
-        return data as User[];
+    getStudents: (): User[] => {
+       return [];
     },
 
     getRecentSessions: async (): Promise<Session[]> => {
@@ -105,44 +98,12 @@ export const db = {
         return [];
     },
     
-    getTeachers: async (): Promise<Teacher[]> => {
-         const { data, error } = await supabase.from('users').select('*').eq('type', 'teacher');
-        if (error) {
-            console.error('Error fetching teachers:', error);
-            return [];
-        }
-        // This is a simplified mapping. In a real app, you'd join with a profiles or teachers table.
-        const teachers = data.map(user => ({
-            id: user.id,
-            name: user.name,
-            avatar_url: user.avatar_url,
-            specialty: 'تخصص غير محدد', // Placeholder
-            isFollowing: false, // Placeholder
-            description: 'وصف غير متوفر', // Placeholder
-            achievements: [], // Placeholder
-        })) as unknown as Teacher[];
-
-        return teachers;
+    getTeachers: (): Teacher[] => {
+       return [];
     },
 
-    getTeacherById: async (id: string): Promise<Teacher | undefined> => {
-       const { data, error } = await supabase.from('users').select('*').eq('id', id).single();
-       if (error || !data) {
-           console.error('Error fetching teacher by ID:', error);
-           return undefined;
-       }
-        // This is a simplified mapping.
-        const teacher = {
-            id: data.id,
-            name: data.name,
-            avatar_url: data.avatar_url,
-            specialty: 'تخصص غير محدد',
-            isFollowing: false,
-            description: 'وصف غير متوفر',
-            achievements: [],
-        } as unknown as Teacher;
-
-       return teacher;
+    getTeacherById: (id: number): Teacher | undefined => {
+       return undefined;
     },
 
     getTeacherRecentSessions: async (): Promise<Session[]> => {
@@ -197,71 +158,20 @@ export const db = {
         currentUser = null;
     },
     
-    getCurrentUser: async (): Promise<User | null> => {
-        // First, check if there's an active session
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError || !session) {
-            currentUser = null;
-            return null;
-        }
-
-        // If we have a session, fetch the user data
-        const { data: userData, error: userError } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-
-        if (userError || !userData) {
-            console.error('Error fetching current user from Supabase:', userError?.message);
-            // It might be better not to sign out here automatically, 
-            // maybe the user table is just temporarily unavailable.
-            // But for now, we'll keep the old logic of clearing state.
-            currentUser = null;
-            return null;
-        }
-        
-        currentUser = userData as User;
-        return currentUser;
+    getCurrentUser: (): User | null => {
+        return null;
     },
 
-    updateUser: async (updatedUser: User) => {
-        const { id, ...updateData } = updatedUser;
-        const { data, error } = await supabase
-            .from('users')
-            .update(updateData)
-            .eq('id', id)
-            .select()
-            .single();
-        
-        if (error) {
-            console.error("Error updating user:", error);
-            return false;
-        }
-        
-        if (currentUser && currentUser.id === id) {
-            currentUser = data as User;
-        }
-        return true;
+    updateUser: (updatedUser: User) => {
+
     },
 
-    getStudentById: async (id: string): Promise<User | undefined> => {
-        const { data, error } = await supabase.from('users').select('*').eq('id', id).eq('type', 'student').single();
-        if (error) {
-            console.error('Error fetching student by ID:', error);
-            return undefined;
-        }
-        return data as User;
+    getStudentById: (id: number): User | undefined => {
+        return undefined;
     },
 
-    getTeacher: async (id: string): Promise<User | undefined> => {
-         const { data, error } = await supabase.from('users').select('*').eq('id', id).eq('type', 'teacher').single();
-        if (error) {
-            console.error('Error fetching teacher by ID:', error);
-            return undefined;
-        }
-        return data as User;
+    getTeacher: (id: number): User | undefined => {
+        return undefined;
     }
 };
 
