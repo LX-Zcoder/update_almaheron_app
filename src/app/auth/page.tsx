@@ -30,7 +30,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Eye, EyeOff, Loader2, MailCheck, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
-import { db, supabase } from '@/lib/data';
+import { supabase } from '@/lib/data';
 
 
 const loginSchema = z.object({
@@ -85,28 +85,48 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     setIsSubmitting(true);
     try {
-        const user = await db.login(values.emailOrPhone, values.password);
+        const { data: { user: authUser }, error: loginError } = await supabase.auth.signInWithPassword({
+            email: values.emailOrPhone,
+            password: values.password,
+        });
 
-        if (user) {
-          switch (user.type) {
-            case 'admin':
-              router.push('/admin/dashboard');
-              break;
-            case 'teacher':
-              router.push('/teacher/dashboard');
-              break;
-            case 'student':
-              router.push('/student/dashboard');
-              break;
-            default:
-              router.push('/');
-          }
+        if (loginError || !authUser) {
+            toast({
+                title: "خطأ في تسجيل الدخول",
+                description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+                variant: "destructive",
+            });
+            setIsSubmitting(false);
+            return;
+        }
+
+        const { data: userProfile, error: profileError } = await supabase
+            .from('users')
+            .select('type')
+            .eq('id', authUser.id)
+            .single();
+
+        if (profileError || !userProfile) {
+             toast({
+                title: "خطأ في تسجيل الدخول",
+                description: "لم نتمكن من العثور على ملفك الشخصي.",
+                variant: "destructive",
+            });
+            await supabase.auth.signOut(); // Sign out to prevent inconsistent state
         } else {
-          toast({
-            title: "خطأ في تسجيل الدخول",
-            description: "البريد الإلكتروني أو كلمة المرور غير صحيحة, أو لم يتم تأكيد الحساب بعد.",
-            variant: "destructive",
-          });
+            switch (userProfile.type) {
+                case 'admin':
+                    router.push('/admin/dashboard');
+                    break;
+                case 'teacher':
+                    router.push('/teacher/dashboard');
+                    break;
+                case 'student':
+                    router.push('/student/dashboard');
+                    break;
+                default:
+                    router.push('/');
+            }
         }
     } catch (error) {
          toast({
@@ -194,7 +214,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                   phone: values.phoneNumber,
                   type: values.userType,
                   avatar_url: preview || 'https://placehold.co/100x100.png',
-                  // We no longer need to pass gender here unless it's in the users table
+                  gender: values.gender
               }
           }
       });
@@ -216,12 +236,10 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
       } else {
            toast({
               title: "تم إنشاء الحساب بنجاح!",
-              description: "يرجى التحقق من بريدك الإلكتروني لتفعيل الحساب.",
+              description: "يمكنك الآن تسجيل الدخول.",
               className: "bg-green-600 border-green-600 text-white",
           });
-          setTimeout(() => {
-              setIsLogin(true);
-          }, 3000)
+          setIsLogin(true);
       }
     } catch (error) {
         toast({
