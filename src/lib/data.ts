@@ -246,7 +246,26 @@ export const db = {
         currentUser = null;
     },
     
-    getCurrentUser: (): User | null => {
+    getCurrentUser: async (): Promise<User | null> => {
+        if (currentUser) return currentUser;
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+            return null;
+        }
+
+        const { data: userData, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+        
+        if (error || !userData) {
+            console.error('Error fetching current user from Supabase:', error?.message);
+            return null;
+        }
+
+        currentUser = userData as User;
         return currentUser;
     },
 
