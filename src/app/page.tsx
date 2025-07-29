@@ -21,7 +21,9 @@ import {
   Phone,
   Mail,
   MapPin,
+  Download,
 } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast"
 
 const navLinks = [
   { href: '#features', label: 'المميزات' },
@@ -62,7 +64,17 @@ const features = [
   },
 ];
 
-const Header = () => (
+const Header = () => {
+    const { toast } = useToast()
+
+    const handleDownloadClick = () => {
+        toast({
+            title: "قيد التطوير",
+            description: "هذه الميزة ستكون متاحة قريباً!",
+        })
+    }
+
+    return (
     <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <div className="container mx-auto flex items-center justify-between p-4">
             <Link href="/" className="flex items-center gap-2">
@@ -79,6 +91,10 @@ const Header = () => (
             </nav>
 
             <div className="hidden md:flex items-center gap-2">
+                <Button variant="outline" onClick={handleDownloadClick}>
+                    <Download className="ml-2 h-4 w-4" />
+                    تحميل التصاميم
+                </Button>
                 <Button asChild variant="ghost">
                     <Link href="/auth">تسجيل الدخول</Link>
                 </Button>
@@ -117,7 +133,8 @@ const Header = () => (
             </Sheet>
         </div>
     </header>
-);
+    )
+};
 
 const HeroSection = () => (
     <section id="hero" className="relative h-[60vh] min-h-[500px] flex items-center justify-center text-white">
