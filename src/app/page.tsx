@@ -65,14 +65,27 @@ const features = [
 ];
 
 const Header = () => {
-    const { toast } = useToast()
-
     const handleDownloadClick = () => {
-        toast({
-            title: "قيد التطوير",
-            description: "هذه الميزة ستكون متاحة قريباً!",
-        })
-    }
+        // Content for the placeholder file
+        const fileContent = "This is a placeholder for the design files.\n\nPlease replace this with a link to your actual design files (e.g., Figma, Sketch, or a ZIP archive).";
+        
+        // Create a blob from the content
+        const blob = new Blob([fileContent], { type: 'text/plain' });
+        
+        // Create a URL for the blob
+        const url = URL.createObjectURL(blob);
+        
+        // Create a temporary anchor element and trigger the download
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'designs-placeholder.txt';
+        document.body.appendChild(a);
+        a.click();
+        
+        // Clean up by removing the element and revoking the URL
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
 
     return (
     <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
