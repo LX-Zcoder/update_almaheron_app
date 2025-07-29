@@ -65,28 +65,6 @@ const features = [
 ];
 
 const Header = () => {
-    const handleDownloadClick = () => {
-        // Content for the placeholder file
-        const fileContent = "This is a placeholder for the design files.\n\nPlease replace this with a link to your actual design files (e.g., Figma, Sketch, or a ZIP archive).";
-        
-        // Create a blob from the content
-        const blob = new Blob([fileContent], { type: 'text/plain' });
-        
-        // Create a URL for the blob
-        const url = URL.createObjectURL(blob);
-        
-        // Create a temporary anchor element and trigger the download
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'designs-placeholder.txt';
-        document.body.appendChild(a);
-        a.click();
-        
-        // Clean up by removing the element and revoking the URL
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    };
-
     return (
     <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <div className="container mx-auto flex items-center justify-between p-4">
@@ -104,9 +82,11 @@ const Header = () => {
             </nav>
 
             <div className="hidden md:flex items-center gap-2">
-                <Button variant="outline" onClick={handleDownloadClick}>
-                    <Download className="ml-2 h-4 w-4" />
-                    تحميل التصاميم
+                <Button asChild variant="outline">
+                    <a href="/main-page.html" download="almaherun_landing_page_design.html">
+                        <Download className="ml-2 h-4 w-4" />
+                        تحميل التصاميم
+                    </a>
                 </Button>
                 <Button asChild variant="ghost">
                     <Link href="/auth">تسجيل الدخول</Link>
