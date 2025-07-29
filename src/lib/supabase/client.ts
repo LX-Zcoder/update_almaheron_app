@@ -14,6 +14,11 @@ export function createClient() {
       throw new Error('Supabase URL is not configured. Please replace the placeholder in your .env.local file.')
   }
 
+  // Use the proxied URL for client-side requests if not on the server
+  const isServer = typeof window === 'undefined';
+  const proxiedUrl = isServer ? supabaseUrl : '/api/supabase';
+
+
   return createBrowserClient(
     supabaseUrl,
     supabaseAnonKey

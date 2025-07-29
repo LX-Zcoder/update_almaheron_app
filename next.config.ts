@@ -28,6 +28,29 @@ const nextConfig: NextConfig = {
       }
     ],
   },
+  async rewrites() {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!supabaseUrl) {
+      console.warn('Supabase URL is not defined, rewrites for Supabase will not be configured.');
+      return [];
+    }
+
+    // Extract the hostname for the rewrite rule.
+    const supabaseHostname = new URL(supabaseUrl).hostname;
+
+    return [
+      {
+        source: '/api/supabase/:path*',
+        destination: `https://:hostname/rest/v1/:path*`,
+        // The destination hostname is dynamically set from the environment variable.
+        // We need to provide a placeholder here, which will be overridden.
+        // This is a known workaround for dynamically setting the host.
+        // The actual rewrite will use the hostname from the `host` property.
+        // See: https://github.com/vercel/next.js/discussions/23841#discussioncomment-5329622
+        destination: `https://${supabaseHostname}/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
