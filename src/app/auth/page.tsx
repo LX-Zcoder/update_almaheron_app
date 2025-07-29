@@ -188,7 +188,6 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof registerSchema>>({
@@ -238,15 +237,23 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
             className: "bg-green-600 border-green-600 text-white",
         });
 
-        setIsRedirecting(true);
-
-        // Instead of router.push directly, we refresh the page.
-        // The layout file will handle the redirection based on the new session.
-        router.refresh();
+        // Explicitly redirect based on the user type provided during registration
+        switch (values.userType) {
+            case 'student':
+                router.push('/student/dashboard');
+                break;
+            case 'teacher':
+                router.push('/teacher/dashboard');
+                break;
+            default:
+                router.push('/'); // Fallback to home page
+        }
+    } else {
+        setIsSubmitting(false);
     }
   }
   
-  if (isRedirecting) {
+  if (isSubmitting) {
     return <Loading />;
   }
 
