@@ -103,18 +103,18 @@ export default function StudentDashboardPage() {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const currentUser = db.getCurrentUser();
-        if (currentUser && currentUser.type === 'student') {
-            setStudent(currentUser);
-        }
-
         const fetchDashboardData = async () => {
             setIsLoading(true);
+            const userPromise = db.getCurrentUser();
             const sessionsPromise = db.getRecentSessions();
             const statsPromise = db.getStudentStats();
             
-            const [sessions, fetchedStats] = await Promise.all([sessionsPromise, statsPromise]);
+            const [currentUser, sessions, fetchedStats] = await Promise.all([userPromise, sessionsPromise, statsPromise]);
             
+            if (currentUser && currentUser.type === 'student') {
+                setStudent(currentUser);
+            }
+
             setRecentSessions(sessions.filter(s => s.status === 'active'));
             setStats(fetchedStats);
             setIsLoading(false);
@@ -124,7 +124,7 @@ export default function StudentDashboardPage() {
     }, []);
 
 
-    if (!student && isLoading) {
+    if (isLoading) {
         return <Loading />;
     }
     

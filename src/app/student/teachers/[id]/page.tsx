@@ -1,25 +1,39 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { db, Teacher } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Check, Star, Plus } from 'lucide-react';
+import Loading from '@/app/loading';
 
 export default function TeacherProfilePage() {
     const router = useRouter();
     const params = useParams();
-    const teacherId = params.id ? parseInt(params.id as string) : -1;
+    const teacherId = params.id as string;
     
-    // In a real app, you'd fetch this from your DB and also manage follow state there.
-    const [teacher, setTeacher] = useState<Teacher | undefined>(db.getTeacherById(teacherId));
+    const [teacher, setTeacher] = useState<Teacher | undefined | null>(null);
+
+    useEffect(() => {
+        if (!teacherId) return;
+        const fetchTeacher = async () => {
+            const fetchedTeacher = await db.getTeacherById(teacherId);
+            setTeacher(fetchedTeacher);
+        }
+        fetchTeacher();
+    }, [teacherId]);
+
 
     const handleFollowToggle = () => {
         setTeacher(prev => prev ? { ...prev, isFollowing: !prev.isFollowing } : undefined);
     };
+
+    if (teacher === null) {
+        return <Loading />
+    }
 
     if (!teacher) {
         return <div className="text-center py-10">لم يتم العثور على المعلم.</div>;

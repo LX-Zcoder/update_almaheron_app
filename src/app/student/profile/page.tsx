@@ -19,11 +19,14 @@ export default function StudentProfilePage() {
     const [avatarPreview, setAvatarPreview] = useState("https://placehold.co/100x100.png");
 
     useEffect(() => {
-        const currentUser = db.getCurrentUser();
-        if (currentUser && currentUser.type === 'student') {
-            setStudentData(currentUser);
-            setAvatarPreview(currentUser.avatar_url);
-        }
+        const fetchUser = async () => {
+            const currentUser = await db.getCurrentUser();
+            if (currentUser && currentUser.type === 'student') {
+                setStudentData(currentUser);
+                setAvatarPreview(currentUser.avatar_url);
+            }
+        };
+        fetchUser();
     }, []);
 
 
@@ -47,9 +50,9 @@ export default function StudentProfilePage() {
         }
     };
     
-    const handleSaveChanges = () => {
+    const handleSaveChanges = async () => {
         if (studentData) {
-            db.updateUser(studentData);
+            await db.updateUser(studentData);
             toast({
                 title: "تم حفظ التغييرات بنجاح!",
                 className: "bg-green-600 border-green-600 text-white",

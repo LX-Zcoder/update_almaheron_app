@@ -89,18 +89,23 @@ function StudentLayoutContent({
   const [theme, setTheme] = React.useState('light');
   const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
   const [student, setStudent] = React.useState<User | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
   React.useEffect(() => {
-    const currentUser = db.getCurrentUser();
-    if (currentUser && currentUser.type === 'student') {
-        setStudent(currentUser);
-        if (currentUser.subscription_end_date && new Date(currentUser.subscription_end_date) < new Date()) {
-          router.push('/subscription/expired');
+    const checkUser = async () => {
+        const currentUser = await db.getCurrentUser();
+        if (currentUser && currentUser.type === 'student') {
+            setStudent(currentUser);
+            if (currentUser.subscription_end_date && new Date(currentUser.subscription_end_date) < new Date()) {
+              router.push('/subscription/expired');
+            }
+        } else {
+            router.push('/auth');
         }
-    } else {
-        router.push('/');
+        setIsLoading(false);
     }
+    checkUser();
   }, [router, pathname]);
 
 
@@ -123,7 +128,7 @@ function StudentLayoutContent({
     }
   }
 
-  if (!student) {
+  if (isLoading || !student) {
     return <Loading />;
   }
 

@@ -206,73 +206,43 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
     setIsSubmitting(true);
-    try {
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-          email: values.email,
-          password: values.password,
-          options: {
-              data: {
-                  name: values.fullName,
-                  phone: values.phoneNumber,
-                  type: values.userType,
-                  avatar_url: preview || 'https://placehold.co/100x100.png',
-                  gender: values.gender
-              }
-          }
-      });
+    
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email,
+      password: values.password,
+      options: {
+        data: {
+            name: values.fullName,
+            phone: values.phoneNumber,
+            type: values.userType,
+            avatar_url: preview || 'https://placehold.co/100x100.png',
+            gender: values.gender
+        },
+      },
+    });
 
-      if (signUpError) {
-        if (signUpError.message.includes('User already registered')) {
-            toast({
-                title: "خطأ في التسجيل",
-                description: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل.",
-                variant: "destructive",
-            });
-        } else {
-            toast({
-                title: "حدث خطأ ما",
-                description: signUpError.message,
-                variant: "destructive",
-            });
-        }
+    if (error) {
+        toast({
+            title: "خطأ في التسجيل",
+            description: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل.",
+            variant: "destructive",
+        });
+        setIsSubmitting(false);
         return;
-      }
-      
-      if (signUpData.user) {
+    }
+
+    if (data.user) {
         toast({
             title: "تم إنشاء الحساب بنجاح!",
             description: "جاري توجيهك إلى لوحة التحكم...",
             className: "bg-green-600 border-green-600 text-white",
         });
-        
-        setIsRedirecting(true); // Start loading screen
 
-        switch (values.userType) {
-            case 'teacher':
-                router.push('/teacher/dashboard');
-                break;
-            case 'student':
-                router.push('/student/dashboard');
-                break;
-            default:
-                router.push('/');
-        }
-      } else {
-         toast({
-            title: "خطأ غير متوقع",
-            description: "لم نتمكن من إنشاء الحساب. يرجى المحاولة مرة أخرى.",
-            variant: "destructive",
-        });
-      }
+        setIsRedirecting(true);
 
-    } catch (error) {
-        toast({
-            title: "حدث خطأ غير متوقع",
-            description: "يرجى المحاولة مرة أخرى.",
-            variant: "destructive",
-        });
-    } finally {
-        setIsSubmitting(false);
+        // Instead of router.push directly, we refresh the page.
+        // The layout file will handle the redirection based on the new session.
+        router.refresh();
     }
   }
   

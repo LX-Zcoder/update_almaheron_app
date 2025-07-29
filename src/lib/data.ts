@@ -61,8 +61,6 @@ export type Teacher = {
     subscription_end_date?: string;
 };
 
-let currentUser: User | null = null;
-
 
 // Data access functions - now async to work with Supabase
 export const db = {
@@ -88,8 +86,13 @@ export const db = {
        return [];
     },
 
-    getStudents: (): User[] => {
-       return [];
+    getStudents: async (): Promise<User[]> => {
+       const { data, error } = await supabase.from('users').select('*').eq('type', 'student');
+       if (error) {
+            console.error('Error fetching students:', error);
+            return [];
+        }
+        return data.map(u => ({...u, isFollower: Math.random() > 0.5 })) as User[]; // Add mock follower status
     },
 
     getRecentSessions: async (): Promise<Session[]> => {
@@ -98,12 +101,38 @@ export const db = {
         return [];
     },
     
-    getTeachers: (): Teacher[] => {
-       return [];
+    getTeachers: async (): Promise<Teacher[]> => {
+       const { data, error } = await supabase.from('users').select('*').eq('type', 'teacher');
+        if (error) {
+            console.error('Error fetching teachers:', error);
+            return [];
+        }
+        return data.map(u => ({
+            id: u.id,
+            name: u.name,
+            avatar: u.avatar_url,
+            specialty: 'تجويد وقراءات', // Mock data
+            isFollowing: Math.random() > 0.5, // Mock data
+            description: 'معلم متخصص في القرآن الكريم.', // Mock data
+            achievements: ['إجازة في القراءات العشر'], // Mock data
+        })) as Teacher[];
     },
 
-    getTeacherById: (id: number): Teacher | undefined => {
-       return undefined;
+    getTeacherById: async (id: string): Promise<Teacher | undefined> => {
+        const { data, error } = await supabase.from('users').select('*').eq('id', id).single();
+        if (error || !data) {
+             console.error('Error fetching teacher by id:', error);
+            return undefined;
+        }
+        return {
+            id: data.id,
+            name: data.name,
+            avatar: data.avatar_url,
+            specialty: 'تجويد وقراءات', // Mock data
+            isFollowing: Math.random() > 0.5, // Mock data
+            description: 'معلم متخصص في القرآن الكريم وعلومه، حاصل على إجازات متعددة وله خبرة طويلة في تدريس التجويد والقراءات للطلاب من مختلف الأعمار والمستويات. يهدف إلى تبسيط العلوم الشرعية وجعلها في متناول الجميع.', // Mock data
+            achievements: ['إجازة في القراءات العشر من طريق الشاطبية والدرة.', 'خبرة 10 سنوات في التدريس عبر الإنترنت.', 'أكثر من 50 طالباً خاتماً على يديه.'], // Mock data
+        } as Teacher;
     },
 
     getTeacherRecentSessions: async (): Promise<Session[]> => {
@@ -124,55 +153,38 @@ export const db = {
             dailyAverage: '0.0'
         };
     },
-
-    login: async (email: string, password_param: string): Promise<User | undefined> => {
-       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-           email: email,
-           password: password_param,
-       });
-
-       if (authError || !authData.user) {
-           console.error("Error signing in:", authError?.message);
-           return undefined;
-       }
-
-       const { data: userData, error: userError } = await supabase
-           .from('users')
-           .select('*')
-           .eq('id', authData.user.id)
-           .single();
-       
-       if (userError || !userData) {
-           console.error("Error fetching user profile:", userError?.message);
-           // Even if profile fetch fails, we should sign out to avoid inconsistent state
-           await supabase.auth.signOut();
-           return undefined;
-       }
-       
-       currentUser = userData as User;
-       return currentUser;
-    },
-
-    logout: async () => {
-        await supabase.auth.signOut();
-        currentUser = null;
-    },
     
-    getCurrentUser: (): User | null => {
-        return null;
+    getCurrentUser: async (): Promise<User | null> => {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.user) {
+            return null;
+        }
+
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+
+        if (userError || !userData) {
+            return null;
+        }
+        
+        return userData as User;
     },
 
-    updateUser: (updatedUser: User) => {
-
+    updateUser: async (updatedUser: User) => {
+        const { error } = await supabase.from('users').update({
+            name: updatedUser.name,
+            email: updatedUser.email,
+            phone: updatedUser.phone,
+            avatar_url: updatedUser.avatar_url,
+        }).eq('id', updatedUser.id);
+        
+        if (error) {
+            console.error("Error updating user:", error);
+        }
     },
-
-    getStudentById: (id: number): User | undefined => {
-        return undefined;
-    },
-
-    getTeacher: (id: number): User | undefined => {
-        return undefined;
-    }
 };
 
 export { supabase };
