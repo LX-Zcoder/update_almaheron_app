@@ -206,47 +206,32 @@ export const db = {
             return null;
         }
 
-        // If we have a session, but no local currentUser, fetch it
-        if (session && !currentUser) {
-            const { data: userData, error: userError } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
+        // If we have a session, fetch the user data
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
 
-            if (userError || !userData) {
-                console.error('Error fetching current user from Supabase:', userError?.message);
-                 await supabase.auth.signOut();
-                currentUser = null;
-                return null;
-            }
-            currentUser = userData as User;
-        }
-
-        // If the session user ID doesn't match the cached user, fetch again
-        if (currentUser && session.user.id !== currentUser.id) {
-             const { data: userData, error: userError } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
-             if (userError || !userData) {
-                 console.error('Error refetching user on session mismatch:', userError?.message);
-                 await supabase.auth.signOut();
-                 currentUser = null;
-                 return null;
-             }
-             currentUser = userData as User;
+        if (userError || !userData) {
+            console.error('Error fetching current user from Supabase:', userError?.message);
+            // It might be better not to sign out here automatically, 
+            // maybe the user table is just temporarily unavailable.
+            // But for now, we'll keep the old logic of clearing state.
+            currentUser = null;
+            return null;
         }
         
+        currentUser = userData as User;
         return currentUser;
     },
 
     updateUser: async (updatedUser: User) => {
+        const { id, ...updateData } = updatedUser;
         const { data, error } = await supabase
             .from('users')
-            .update({ ...updatedUser })
-            .eq('id', updatedUser.id)
+            .update(updateData)
+            .eq('id', id)
             .select()
             .single();
         
@@ -255,7 +240,7 @@ export const db = {
             return false;
         }
         
-        if (currentUser && currentUser.id === updatedUser.id) {
+        if (currentUser && currentUser.id === id) {
             currentUser = data as User;
         }
         return true;

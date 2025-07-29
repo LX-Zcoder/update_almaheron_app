@@ -185,7 +185,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
     setIsSubmitting(true);
     try {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: values.email,
           password: values.password,
           options: {
@@ -194,6 +194,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                   phone: values.phoneNumber,
                   type: values.userType,
                   avatar_url: preview || 'https://placehold.co/100x100.png',
+                  // We no longer need to pass gender here unless it's in the users table
               }
           }
       });
@@ -213,14 +214,14 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
             });
         }
       } else {
-          toast({
+           toast({
               title: "تم إنشاء الحساب بنجاح!",
-              description: "جاري توجيهك لتسجيل الدخول.",
+              description: "يرجى التحقق من بريدك الإلكتروني لتفعيل الحساب.",
               className: "bg-green-600 border-green-600 text-white",
           });
           setTimeout(() => {
               setIsLogin(true);
-          }, 1500)
+          }, 3000)
       }
     } catch (error) {
         toast({
