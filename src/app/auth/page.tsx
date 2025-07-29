@@ -233,28 +233,19 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 variant: "destructive",
             });
         }
-        setIsSubmitting(false);
         return;
       }
       
+      // If signUp was successful and we have a user, Supabase has created a session.
+      // We can now redirect the user.
       if (signUpData.user) {
-        // Automatically sign in the user after successful registration
-        const { error: loginError } = await supabase.auth.signInWithPassword({
-            email: values.email,
-            password: values.password,
+        toast({
+            title: "تم إنشاء الحساب بنجاح!",
+            description: "جاري توجيهك إلى لوحة التحكم...",
+            className: "bg-green-600 border-green-600 text-white",
         });
 
-        if (loginError) {
-            toast({
-                title: "تم إنشاء الحساب بنجاح!",
-                description: "ولكن حدث خطأ أثناء محاولة تسجيل دخولك تلقائيًا. يرجى تسجيل الدخول يدويًا.",
-                variant: "default",
-            });
-            setIsLogin(true); // Fallback to login form
-            return;
-        }
-
-        // Redirect based on user type
+        // Redirect based on the user type they selected
         switch (values.userType) {
             case 'teacher':
                 router.push('/teacher/dashboard');
@@ -263,8 +254,16 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 router.push('/student/dashboard');
                 break;
             default:
+                // Fallback to a generic page if something goes wrong
                 router.push('/');
         }
+      } else {
+        // This case should ideally not happen if signUpError is null, but it's good practice to handle it.
+         toast({
+            title: "خطأ غير متوقع",
+            description: "لم نتمكن من إنشاء الحساب. يرجى المحاولة مرة أخرى.",
+            variant: "destructive",
+        });
       }
 
     } catch (error) {
