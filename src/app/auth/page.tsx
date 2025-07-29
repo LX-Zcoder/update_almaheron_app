@@ -205,7 +205,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
     setIsSubmitting(true);
     try {
-        const { data, error } = await supabase.auth.signUp({
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
           email: values.email,
           password: values.password,
           options: {
@@ -219,8 +219,8 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
           }
       });
 
-      if (error) {
-        if (error.message.includes('User already registered')) {
+      if (signUpError) {
+        if (signUpError.message.includes('User already registered')) {
             toast({
                 title: "خطأ في التسجيل",
                 description: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل.",
@@ -229,18 +229,44 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         } else {
             toast({
                 title: "حدث خطأ ما",
-                description: error.message,
+                description: signUpError.message,
                 variant: "destructive",
             });
         }
-      } else {
-           toast({
-              title: "تم إنشاء الحساب بنجاح!",
-              description: "يمكنك الآن تسجيل الدخول.",
-              className: "bg-green-600 border-green-600 text-white",
-          });
-          setIsLogin(true);
+        setIsSubmitting(false);
+        return;
       }
+      
+      if (signUpData.user) {
+        // Automatically sign in the user after successful registration
+        const { error: loginError } = await supabase.auth.signInWithPassword({
+            email: values.email,
+            password: values.password,
+        });
+
+        if (loginError) {
+            toast({
+                title: "تم إنشاء الحساب بنجاح!",
+                description: "ولكن حدث خطأ أثناء محاولة تسجيل دخولك تلقائيًا. يرجى تسجيل الدخول يدويًا.",
+                variant: "default",
+            });
+            setIsLogin(true); // Fallback to login form
+            return;
+        }
+
+        // Redirect based on user type
+        switch (values.userType) {
+            case 'teacher':
+                router.push('/teacher/dashboard');
+                break;
+            case 'student':
+                router.push('/student/dashboard');
+                break;
+            default:
+                router.push('/');
+        }
+      }
+
     } catch (error) {
         toast({
             title: "حدث خطأ غير متوقع",
