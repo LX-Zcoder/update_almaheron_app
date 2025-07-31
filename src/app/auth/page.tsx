@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, useFormContext } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -119,6 +119,40 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
     }
     // No need to set isSubmitting to false, as we are navigating away
   }
+  
+  function PasswordField({ name, label, placeholder }: { name: "password", label: string, placeholder: string }) {
+    const { control } = useFormContext();
+    const [showPassword, setShowPassword] = useState(false);
+
+    return (
+        <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>{label}</FormLabel>
+            <FormControl>
+                <div className="relative">
+                <Input
+                    type={showPassword ? "text" : "password"}
+                    placeholder={placeholder}
+                    {...field}
+                />
+                <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 left-0 flex items-center px-3 text-muted-foreground"
+                >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                </button>
+                </div>
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+    );
+  }
 
   return (
     <Card className="w-full max-w-md">
@@ -126,7 +160,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
         <CardTitle>تسجيل الدخول</CardTitle>
       </CardHeader>
       <CardContent>
-        <FormProvider {...form}>
+        <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
@@ -148,7 +182,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
               {isSubmitting ? 'جاري التحقق...' : 'تسجيل الدخول'}
             </Button>
           </form>
-        </FormProvider>
+        </Form>
         <div className="mt-4 text-center">
           <Link href="/auth/forgot-password" className="text-sm text-primary hover:underline">
             نسيت كلمة المرور؟
@@ -232,6 +266,41 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   if (isLoading) {
     return <Loading />;
   }
+  
+  function PasswordField({ name, label, placeholder }: { name: "password", label: string, placeholder: string }) {
+    const { control } = useFormContext();
+    const [showPassword, setShowPassword] = useState(false);
+
+    return (
+        <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+            <FormItem>
+            <FormLabel>{label}</FormLabel>
+            <FormControl>
+                <div className="relative">
+                <Input
+                    type={showPassword ? "text" : "password"}
+                    placeholder={placeholder}
+                    {...field}
+                />
+                <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 left-0 flex items-center px-3 text-muted-foreground"
+                >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                </button>
+                </div>
+            </FormControl>
+            <FormMessage />
+            </FormItem>
+        )}
+        />
+    );
+  }
+
 
   return (
     <Card className="w-full max-w-md">
@@ -239,7 +308,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         <CardTitle>إنشاء حساب جديد</CardTitle>
       </CardHeader>
       <CardContent>
-        <FormProvider {...form}>
+        <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
@@ -383,7 +452,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 {isLoading ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
             </Button>
           </form>
-        </FormProvider>
+        </Form>
         <div className="mt-4 text-center">
             <p className="mt-2 text-sm">
                 لديك حساب بالفعل؟{' '}
@@ -394,40 +463,5 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         </div>
       </CardContent>
     </Card>
-  );
-}
-
-
-function PasswordField({ name, label, placeholder }: { name: "password" | "newPassword" | "confirmPassword", label: string, placeholder: string }) {
-  const { control } = useFormContext();
-  const [showPassword, setShowPassword] = useState(false);
-
-  return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <FormControl>
-            <div className="relative">
-              <Input
-                type={showPassword ? "text" : "password"}
-                placeholder={placeholder}
-                {...field}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 left-0 flex items-center px-3 text-muted-foreground"
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </button>
-            </div>
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
   );
 }
