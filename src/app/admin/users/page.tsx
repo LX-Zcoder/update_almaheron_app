@@ -217,11 +217,12 @@ const UserTable = ({ users }: { users: User[] }) => (
 );
 
 export default function UsersPage() {
-    const [activeTab, setActiveTab] = useState('students');
+    const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
 
     const filteredUsers = allUsers.filter(user => {
         const byType = 
+            activeTab === 'all' ||
             (activeTab === 'students' && user.type === 'student') ||
             (activeTab === 'teachers' && user.type === 'teacher');
 
@@ -255,12 +256,14 @@ export default function UsersPage() {
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="hidden sm:grid w-full grid-cols-3">
+                    <TabsTrigger value="all">الكل</TabsTrigger>
                     <TabsTrigger value="students">الطلاب</TabsTrigger>
                     <TabsTrigger value="teachers">المعلمين</TabsTrigger>
                 </TabsList>
                 <Card className="mt-4">
                     <CardContent className="p-0">
+                        <TabsContent value="all" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
                         <TabsContent value="students" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
                         <TabsContent value="teachers" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
                     </CardContent>
