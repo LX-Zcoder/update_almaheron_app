@@ -2,7 +2,7 @@
 'use client'
 
 import { useState } from 'react';
-import { MoreHorizontal, PlusCircle, Search, FileDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, FileDown, Loader2, Copy, Trash2, Ticket } from 'lucide-react';
 import {
   Table,
   TableHeader,
@@ -29,10 +29,22 @@ import {
     TabsList,
     TabsTrigger,
 } from '@/components/ui/tabs';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+    DialogFooter,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { db, User } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
+import { db, User, Code } from '@/lib/data';
 
 const allUsers = db.getUsers();
 
@@ -47,6 +59,104 @@ const userTypeMap = {
     teacher: 'معلم',
     admin: 'أدمن',
 };
+
+function generateCode() {
+    return Math.random().toString(36).substring(2, 10).toUpperCase();
+}
+
+function AddCodeDialog() {
+    const [open, setOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [newCode, setNewCode] = useState<Partial<Code>>({
+        code: generateCode(),
+        type: 'student',
+        validity: 30,
+    });
+    const { toast } = useToast();
+
+    const handleAddCode = async () => {
+        setIsLoading(true);
+        // Simulate network delay
+        await new Promise(res => setTimeout(res, 500));
+        const result = db.addCode(newCode);
+        if (result.error) {
+            toast({ title: 'خطأ', description: 'لم يتم إضافة الكود.', variant: 'destructive' });
+        } else {
+            toast({ title: 'نجاح', description: 'تم إضافة الكود بنجاح.', className: 'bg-green-600 text-white' });
+            setOpen(false);
+        }
+        setIsLoading(false);
+    };
+    
+    return (
+        <Dialog open={open} onOpenChange={(isOpen) => {
+            setOpen(isOpen);
+            if (isOpen) {
+                setNewCode({
+                    code: generateCode(),
+                    type: 'student',
+                    validity: 30,
+                });
+            }
+        }}>
+            <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="h-9 gap-1 flex-1">
+                    <Ticket className="h-3.5 w-3.5" />
+                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                        إضافة كود دعوة
+                    </span>
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>إضافة كود دعوة جديد</DialogTitle>
+                    <DialogDescription>
+                        سيتم إنشاء كود جديد يمكن للمستخدمين استخدامه للانضمام.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="code">الكود</Label>
+                        <Input id="code" value={newCode.code} readOnly />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="type">نوع المستخدم</Label>
+                        <Select
+                            value={newCode.type}
+                            onValueChange={(value) => setNewCode({ ...newCode, type: value as Code['type'] })}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="اختر النوع" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="student">طالب</SelectItem>
+                                <SelectItem value="teacher">معلم</SelectItem>
+                                <SelectItem value="admin">أدمن</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="validity">الصلاحية (بالأيام)</Label>
+                        <Input
+                            id="validity"
+                            type="number"
+                            value={newCode.validity}
+                            onChange={(e) => setNewCode({ ...newCode, validity: parseInt(e.target.value, 10) })}
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
+                    <Button onClick={handleAddCode} disabled={isLoading}>
+                        {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                        إضافة
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 
 const UserTable = ({ users }: { users: User[] }) => (
     <div className="overflow-hidden">
@@ -134,12 +244,7 @@ export default function UsersPage() {
                     />
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <Button variant="outline" size="sm" className="h-9 gap-1 flex-1">
-                        <FileDown className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        تصدير
-                        </span>
-                    </Button>
+                    <AddCodeDialog />
                     <Button size="sm" className="h-9 gap-1 flex-1">
                         <PlusCircle className="h-3.5 w-3.5" />
                         <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
