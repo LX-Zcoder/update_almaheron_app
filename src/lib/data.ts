@@ -1,5 +1,4 @@
 
-
 // This is a mock database for development purposes.
 // It simulates a real database by storing data in memory.
 
@@ -65,14 +64,14 @@ export type Teacher = User & {
 // --- MOCK DATA ---
 
 let users: User[] = [
-    { id: '1', name: 'الأدمن الرئيسي', email: 'admin@example.com', phone: '01000000000', type: 'admin', status: 'active', created_at: '2023-01-01', avatar_url: '/image/logo.png' },
-    { id: '2', name: 'محمد عبدالله', email: 'student@example.com', phone: '01111111111', type: 'student', status: 'active', created_at: '2023-05-15', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2023-03-20', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص...', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
-    { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2023-04-10', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة...', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
-    { id: '5', name: 'علي حسن', email: 'student2@example.com', phone: '01012345678', type: 'student', status: 'active', created_at: '2023-06-01', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: '6', name: 'زينب محمد', email: 'student3@example.com', phone: '01198765432', type: 'student', status: 'pending', created_at: '2023-06-10', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: '7', name: 'خالد إبراهيم', email: 'teacher3@example.com', phone: '01234567890', type: 'teacher', status: 'pending', created_at: '2023-05-25', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتلقين', description: 'معلم لتحفيظ الأطفال.', achievements: [], isFollowing: false, subscription_end_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: '8', name: 'سارة يوسف', email: 'student4@example.com', phone: '01567890123', type: 'student', status: 'inactive', created_at: '2023-02-15', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '1', name: 'الأدمن الرئيسي', email: 'admin@example.com', phone: '01000000000', type: 'admin', status: 'active', created_at: '2023-01-01T10:00:00Z', avatar_url: '/image/logo.png' },
+    { id: '2', name: 'محمد عبدالله', email: 'student@example.com', phone: '01111111111', type: 'student', status: 'active', created_at: '2024-05-15T11:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2024-03-20T12:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص...', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2024-04-10T13:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة...', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '5', name: 'علي حسن', email: 'student2@example.com', phone: '01012345678', type: 'student', status: 'active', created_at: '2024-06-01T14:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '6', name: 'زينب محمد', email: 'student3@example.com', phone: '01198765432', type: 'student', status: 'pending', created_at: '2024-06-10T15:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '7', name: 'خالد إبراهيم', email: 'teacher3@example.com', phone: '01234567890', type: 'teacher', status: 'pending', created_at: '2024-05-25T16:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتلقين', description: 'معلم لتحفيظ الأطفال.', achievements: [], isFollowing: false, subscription_end_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '8', name: 'سارة يوسف', email: 'student4@example.com', phone: '01567890123', type: 'student', status: 'inactive', created_at: '2024-02-15T17:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() },
 ];
 
 let codes: Code[] = [
@@ -129,7 +128,7 @@ export const db = {
     getCurrentUser: (): User | null => {
         if (!currentUserId) {
             // Simulate being logged in for dev, remove or comment out for production testing
-            // currentUserId = '1'; // Default to admin
+             currentUserId = '1'; // Default to admin
         }
         return users.find(u => u.id === currentUserId) || null;
     },
@@ -144,22 +143,38 @@ export const db = {
     
     // --- Users ---
     getUsers: (): User[] => users,
+    getUserById: (userId: string): User | undefined => {
+        return users.find(u => u.id === userId);
+    },
     addUser: (user: Partial<User>) => {
         const newUser: User = {
             id: String(users.length + 1),
-            name: user.name || '',
-            email: user.email || '',
-            phone: user.phone || '',
+            name: user.name || 'مستخدم جديد',
+            email: user.email || `new${users.length}@example.com`,
+            phone: user.phone || '01000000000',
             type: user.type || 'student',
-            status: user.status || 'active',
+            status: user.status || 'pending',
             created_at: new Date().toISOString(),
-            avatar_url: user.avatar_url || `https://placehold.co/100x100.png?text=${user.name?.charAt(0)}`,
+            avatar_url: user.avatar_url || `https://placehold.co/100x100.png?text=${user.name?.charAt(0) || 'N'}`,
         };
         users.push(newUser);
         return { data: newUser, error: null };
     },
+    updateUser: (user: Partial<User> & { id: string }) => {
+        const index = users.findIndex(u => u.id === user.id);
+        if (index !== -1) {
+            users[index] = { ...users[index], ...user };
+            return { data: users[index], error: null };
+        }
+        return { data: null, error: "User not found" };
+    },
     deleteUser: (userId: string) => {
+        const initialLength = users.length;
         users = users.filter(u => u.id !== userId);
+        if (users.length < initialLength) {
+            return { data: { success: true }, error: null };
+        }
+        return { data: null, error: "User not found" };
     },
     getStudents: (): User[] => {
         const teacher = db.getCurrentUser();
@@ -168,12 +183,6 @@ export const db = {
             ...s,
             isFollower: teacher?.id === '3' ? teacherFollows.includes(s.id) : Math.random() > 0.5
         }));
-    },
-    updateUser: (user: Partial<User> & { id: string }) => {
-        const index = users.findIndex(u => u.id === user.id);
-        if (index !== -1) {
-            users[index] = { ...users[index], ...user };
-        }
     },
     
     // --- Codes ---
@@ -268,15 +277,20 @@ export const db = {
         const teachers = users.filter(u => u.type === 'teacher').length;
         const admins = users.filter(u => u.type === 'admin').length;
 
-        // Mock monthly registrations
-        const monthlyRegistrations = [
-          { month: 'يناير', students: 1, teachers: 0 },
-          { month: 'فبراير', students: 1, teachers: 0 },
-          { month: 'مارس', students: 0, teachers: 1 },
-          { month: 'أبريل', students: 0, teachers: 1 },
-          { month: 'مايو', students: 1, teachers: 1 },
-          { month: 'يونيو', students: 2, teachers: 0 },
-        ];
+        const monthlyRegistrationsData = users.reduce((acc, user) => {
+            const month = new Date(user.created_at).toLocaleString('ar-EG', { month: 'long' });
+            if (!acc[month]) {
+                acc[month] = { month, students: 0, teachers: 0 };
+            }
+            if (user.type === 'student') {
+                acc[month].students++;
+            } else if (user.type === 'teacher') {
+                acc[month].teachers++;
+            }
+            return acc;
+        }, {} as { [key: string]: { month: string; students: number; teachers: number } });
+
+        const monthlyRegistrations = Object.values(monthlyRegistrationsData).slice(-6);
 
         return {
             totalUsers: users.length,

@@ -1,8 +1,8 @@
 
 'use client'
 
-import { useState } from 'react';
-import { MoreHorizontal, PlusCircle, Search, FileDown, Loader2, Copy, Trash2, Ticket } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { MoreHorizontal, PlusCircle, Search, Trash2, Edit, Eye, UserX, Loader2, Ticket } from 'lucide-react';
 import {
   Table,
   TableHeader,
@@ -17,6 +17,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -37,7 +38,20 @@ import {
     DialogDescription,
     DialogFooter,
     DialogTrigger,
+    DialogClose
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -46,15 +60,14 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { db, User, Code } from '@/lib/data';
 
-const allUsers = db.getUsers();
 
-const statusMap = {
+const statusMap: { [key: string]: { text: string; className: string } } = {
     active: { text: 'نشط', className: 'bg-green-100 text-green-800' },
     pending: { text: 'قيد المراجعة', className: 'bg-yellow-100 text-yellow-800' },
     inactive: { text: 'غير نشط', className: 'bg-red-100 text-red-800' },
 };
 
-const userTypeMap = {
+const userTypeMap: { [key: string]: string } = {
     student: 'طالب',
     teacher: 'معلم',
     admin: 'أدمن',
@@ -62,6 +75,92 @@ const userTypeMap = {
 
 function generateCode() {
     return Math.random().toString(36).substring(2, 10).toUpperCase();
+}
+
+
+function UserDialog({ user, mode, onSave, onOpenChange }: { user: User | null; mode: 'view' | 'edit' | 'add'; onSave: (user: Partial<User>) => void; onOpenChange: (open: boolean) => void }) {
+    if (!user) return null;
+
+    const [editedUser, setEditedUser] = useState<Partial<User>>(user);
+
+    const handleInputChange = (field: keyof User, value: string) => {
+        setEditedUser(prev => ({ ...prev, [field]: value }));
+    };
+
+    const handleSave = () => {
+        onSave(editedUser);
+    };
+    
+    const isEditMode = mode === 'edit' || mode === 'add';
+
+    return (
+        <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+                <DialogTitle>{isEditMode ? (mode === 'add' ? 'إضافة مستخدم جديد' : 'تعديل المستخدم') : 'عرض تفاصيل المستخدم'}</DialogTitle>
+                <DialogDescription>
+                    {isEditMode ? 'قم بتعديل البيانات أدناه.' : 'تفاصيل المستخدم المسجل في النظام.'}
+                </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16">
+                        <AvatarImage src={editedUser.avatar_url} />
+                        <AvatarFallback>{editedUser.name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-2 flex-1">
+                        <Label htmlFor="name">الاسم</Label>
+                        <Input id="name" value={editedUser.name} readOnly={!isEditMode} onChange={e => handleInputChange('name', e.target.value)} />
+                    </div>
+                </div>
+                 <div className="grid gap-2">
+                    <Label htmlFor="email">البريد الإلكتروني</Label>
+                    <Input id="email" value={editedUser.email} readOnly={!isEditMode} onChange={e => handleInputChange('email', e.target.value)} />
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="phone">رقم الهاتف</Label>
+                    <Input id="phone" value={editedUser.phone} readOnly={!isEditMode} onChange={e => handleInputChange('phone', e.target.value)} />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                        <Label htmlFor="type">النوع</Label>
+                        <Select value={editedUser.type} disabled={!isEditMode} onValueChange={(value) => handleInputChange('type', value)}>
+                            <SelectTrigger id="type">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="student">طالب</SelectItem>
+                                <SelectItem value="teacher">معلم</SelectItem>
+                                <SelectItem value="admin">أدمن</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="status">الحالة</Label>
+                        <Select value={editedUser.status} disabled={!isEditMode} onValueChange={(value) => handleInputChange('status', value)}>
+                            <SelectTrigger id="status">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Object.entries(statusMap).map(([key, {text}]) => (
+                                    <SelectItem key={key} value={key}>{text}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                 <div className="grid gap-2">
+                    <Label>تاريخ الإنشاء</Label>
+                    <Input value={new Date(editedUser.created_at!).toLocaleString('ar-EG')} readOnly />
+                </div>
+            </div>
+            <DialogFooter>
+                <DialogClose asChild>
+                    <Button variant="outline">إغلاق</Button>
+                </DialogClose>
+                {isEditMode && <Button onClick={handleSave}>حفظ التغييرات</Button>}
+            </DialogFooter>
+        </DialogContent>
+    );
 }
 
 function AddCodeDialog() {
@@ -76,7 +175,6 @@ function AddCodeDialog() {
 
     const handleAddCode = async () => {
         setIsLoading(true);
-        // Simulate network delay
         await new Promise(res => setTimeout(res, 500));
         const result = db.addCode(newCode);
         if (result.error) {
@@ -158,7 +256,7 @@ function AddCodeDialog() {
 }
 
 
-const UserTable = ({ users }: { users: User[] }) => (
+const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'view' | 'edit' | 'disable' | 'delete', user: User) => void }) => (
     <div className="overflow-hidden">
         <div className="overflow-x-auto">
             <Table>
@@ -183,10 +281,10 @@ const UserTable = ({ users }: { users: User[] }) => (
                                 </Avatar>
                             </TableCell>
                             <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell className="hidden sm:table-cell">{userTypeMap[user.type as keyof typeof userTypeMap]}</TableCell>
+                            <TableCell className="hidden sm:table-cell">{userTypeMap[user.type]}</TableCell>
                             <TableCell>
-                                <Badge variant="secondary" className={`status-badge ${statusMap[user.status as keyof typeof statusMap].className}`}>
-                                    {statusMap[user.status as keyof typeof statusMap].text}
+                                <Badge variant="secondary" className={`status-badge ${statusMap[user.status].className}`}>
+                                    {statusMap[user.status].text}
                                 </Badge>
                             </TableCell>
                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
@@ -201,10 +299,19 @@ const UserTable = ({ users }: { users: User[] }) => (
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
                                         <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
-                                        <DropdownMenuItem>عرض</DropdownMenuItem>
-                                        <DropdownMenuItem>تعديل</DropdownMenuItem>
-                                        <DropdownMenuItem>تعطيل</DropdownMenuItem>
-                                        <DropdownMenuItem className="text-red-600">حذف</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => onAction('view', user)}>
+                                            <Eye className="ml-2 h-4 w-4" /> عرض
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => onAction('edit', user)}>
+                                            <Edit className="ml-2 h-4 w-4" /> تعديل
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => onAction('disable', user)}>
+                                            <UserX className="ml-2 h-4 w-4" /> تعطيل
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => onAction('delete', user)}>
+                                            <Trash2 className="ml-2 h-4 w-4" /> حذف
+                                        </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </TableCell>
@@ -217,8 +324,68 @@ const UserTable = ({ users }: { users: User[] }) => (
 );
 
 export default function UsersPage() {
-    const [activeTab, setActiveTab] = useState('all');
+    const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [activeTab, setActiveTab] = useState('students');
     const [searchTerm, setSearchTerm] = useState('');
+    const { toast } = useToast();
+    
+    // State for dialogs
+    const [dialogMode, setDialogMode] = useState<'view' | 'edit' | 'add' | null>(null);
+    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const [userToDelete, setUserToDelete] = useState<User | null>(null);
+    const [userToDisable, setUserToDisable] = useState<User | null>(null);
+
+    const fetchUsers = () => {
+        const users = db.getUsers();
+        setAllUsers(users);
+    };
+
+    useEffect(() => {
+        fetchUsers();
+    }, []);
+    
+    const handleAction = (action: 'view' | 'edit' | 'disable' | 'delete' | 'add', user?: User) => {
+        if (action === 'delete') {
+            setUserToDelete(user!);
+        } else if (action === 'disable') {
+            setUserToDisable(user!);
+        } else {
+            setDialogMode(action);
+            setSelectedUser(user || {
+                id: '', name: '', email: '', phone: '', type: 'student', status: 'pending', created_at: new Date().toISOString(), avatar_url: ''
+            });
+        }
+    };
+    
+    const handleSaveUser = (userData: Partial<User>) => {
+        if (dialogMode === 'add') {
+            db.addUser(userData);
+            toast({ title: 'نجاح', description: 'تمت إضافة المستخدم بنجاح.' });
+        } else {
+            db.updateUser({ id: selectedUser!.id, ...userData });
+            toast({ title: 'نجاح', description: 'تم تحديث المستخدم بنجاح.' });
+        }
+        fetchUsers();
+        setDialogMode(null);
+    };
+
+    const handleDeleteUser = () => {
+        if (userToDelete) {
+            db.deleteUser(userToDelete.id);
+            toast({ title: 'نجاح', description: `تم حذف المستخدم ${userToDelete.name}.` });
+            fetchUsers();
+            setUserToDelete(null);
+        }
+    };
+
+    const handleDisableUser = () => {
+        if (userToDisable) {
+            db.updateUser({ id: userToDisable.id, status: 'inactive' });
+            toast({ title: 'نجاح', description: `تم تعطيل المستخدم ${userToDisable.name}.` });
+            fetchUsers();
+            setUserToDisable(null);
+        }
+    };
 
     const filteredUsers = allUsers.filter(user => {
         const byType = 
@@ -233,42 +400,79 @@ export default function UsersPage() {
     });
 
     return (
-        <div className="space-y-4">
-             <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div className="relative w-full sm:flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                        placeholder="ابحث بالاسم أو البريد الإلكتروني..." 
-                        className="pl-10 w-full" 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
+        <>
+            <div className="space-y-4">
+                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div className="relative w-full sm:flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="ابحث بالاسم أو البريد الإلكتروني..." 
+                            className="pl-10 w-full" 
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <AddCodeDialog />
+                        <Button size="sm" className="h-9 gap-1 flex-1" onClick={() => handleAction('add')}>
+                            <PlusCircle className="h-3.5 w-3.5" />
+                            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                            إضافة مستخدم
+                            </span>
+                        </Button>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <AddCodeDialog />
-                    <Button size="sm" className="h-9 gap-1 flex-1">
-                        <PlusCircle className="h-3.5 w-3.5" />
-                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        إضافة مستخدم
-                        </span>
-                    </Button>
-                </div>
-            </div>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="hidden sm:grid w-full grid-cols-3">
-                    <TabsTrigger value="all">الكل</TabsTrigger>
-                    <TabsTrigger value="students">الطلاب</TabsTrigger>
-                    <TabsTrigger value="teachers">المعلمين</TabsTrigger>
-                </TabsList>
-                <Card className="mt-4">
-                    <CardContent className="p-0">
-                        <TabsContent value="all" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
-                        <TabsContent value="students" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
-                        <TabsContent value="teachers" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
-                    </CardContent>
-                </Card>
-            </Tabs>
-        </div>
+                <Tabs value={activeTab} onValueChange={setActiveTab}>
+                    <TabsList className="hidden sm:grid w-full grid-cols-2">
+                        <TabsTrigger value="students">الطلاب</TabsTrigger>
+                        <TabsTrigger value="teachers">المعلمين</TabsTrigger>
+                    </TabsList>
+                    <Card className="mt-4">
+                        <CardContent className="p-0">
+                           <UserTable users={filteredUsers} onAction={handleAction} />
+                        </CardContent>
+                    </Card>
+                </Tabs>
+            </div>
+            
+            {/* Dialog for View/Edit/Add User */}
+            <Dialog open={!!dialogMode} onOpenChange={(open) => !open && setDialogMode(null)}>
+                <UserDialog user={selectedUser} mode={dialogMode!} onSave={handleSaveUser} onOpenChange={(open) => !open && setDialogMode(null)} />
+            </Dialog>
+
+            {/* Alert Dialog for Disabling User */}
+            <AlertDialog open={!!userToDisable} onOpenChange={(open) => !open && setUserToDisable(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>هل أنت متأكد؟</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        سيؤدي هذا إلى تعطيل حساب المستخدم ومنعه من تسجيل الدخول. يمكنك إعادة تفعيله لاحقًا.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDisableUser} className="bg-yellow-500 hover:bg-yellow-600">تعطيل</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            {/* Alert Dialog for Deleting User */}
+            <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>هل أنت متأكد تمامًا؟</AlertDialogTitle>
+                    <AlertDialogDescription>
+                       سيؤدي هذا الإجراء إلى حذف المستخدم بشكل دائم. لا يمكن التراجع عن هذا الإجراء.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteUser} className="bg-destructive hover:bg-destructive/90">حذف</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     );
 }
+
