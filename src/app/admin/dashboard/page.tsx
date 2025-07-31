@@ -45,7 +45,7 @@ export default function AdminDashboardPage() {
     if (isLoading) {
         return (
             <div className="flex flex-col gap-4">
-                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                 <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
                     {[...Array(4)].map((_, i) => (
                         <Card key={i}>
                             <CardContent className="p-3 sm:p-4 flex flex-col items-center justify-center gap-2 text-center">
@@ -70,7 +70,7 @@ export default function AdminDashboardPage() {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {statCards.map((stat) => (
                     <Card key={stat.title}>
                         <CardContent className="p-3 sm:p-4 flex flex-col items-center justify-center gap-1 sm:gap-2 text-center">
