@@ -68,7 +68,7 @@ const UserTable = ({ users }: { users: User[] }) => (
                         <TableRow key={user.id}>
                             <TableCell>
                                 <Avatar className="w-10 h-10 border">
-                                    <AvatarImage src={user.avatar} alt={user.name} data-ai-hint="user avatar" />
+                                    <AvatarImage src={user.avatar_url} alt={user.name} data-ai-hint="user avatar" />
                                     <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             </TableCell>
@@ -80,7 +80,7 @@ const UserTable = ({ users }: { users: User[] }) => (
                                 </Badge>
                             </TableCell>
                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                            <TableCell className="hidden lg:table-cell">{user.createdAt}</TableCell>
+                            <TableCell className="hidden lg:table-cell">{new Date(user.created_at).toLocaleDateString('ar-EG')}</TableCell>
                             <TableCell>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -107,15 +107,13 @@ const UserTable = ({ users }: { users: User[] }) => (
 );
 
 export default function UsersPage() {
-    const [activeTab, setActiveTab] = useState('all');
+    const [activeTab, setActiveTab] = useState('students');
     const [searchTerm, setSearchTerm] = useState('');
 
     const filteredUsers = allUsers.filter(user => {
         const byType = 
-            activeTab === 'all' ||
             (activeTab === 'students' && user.type === 'student') ||
-            (activeTab === 'teachers' && user.type === 'teacher') ||
-            (activeTab === 'admins' && user.type === 'admin');
+            (activeTab === 'teachers' && user.type === 'teacher');
 
         const bySearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                          user.email.toLowerCase().includes(searchTerm.toLowerCase());
@@ -152,18 +150,14 @@ export default function UsersPage() {
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
-                    <TabsTrigger value="all">الكل</TabsTrigger>
-                    <TabsTrigger value="students">طلاب</TabsTrigger>
-                    <TabsTrigger value="teachers">معلمين</TabsTrigger>
-                    <TabsTrigger value="admins">أدمن</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="students">الطلاب</TabsTrigger>
+                    <TabsTrigger value="teachers">المعلمين</TabsTrigger>
                 </TabsList>
                 <Card className="mt-4">
                     <CardContent className="p-0">
-                        <TabsContent value="all" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
                         <TabsContent value="students" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
                         <TabsContent value="teachers" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
-                        <TabsContent value="admins" className="m-0"><UserTable users={filteredUsers} /></TabsContent>
                     </CardContent>
                 </Card>
             </Tabs>
