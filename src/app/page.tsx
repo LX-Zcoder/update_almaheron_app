@@ -67,7 +67,7 @@ const Header = () => {
     <header className="bg-background/80 backdrop-blur-sm sticky top-0 z-50 border-b">
         <div className="container mx-auto flex items-center justify-between p-4">
             <Link href="/" className="flex items-center gap-2">
-                <Image src="https://i.ibb.co/1Hvm9Kj/logo-removebg-preview.png" alt="Academy logo" width={32} height={32} />
+                <Image src="/image/logo.png" alt="Academy logo" width={32} height={32} />
                 <span className="text-2xl font-bold text-primary">الماهرون</span>
             </Link>
 
@@ -125,13 +125,12 @@ const HeroSection = () => (
     <section id="hero" className="relative h-[60vh] min-h-[500px] flex items-center justify-center text-white">
         <div className="absolute inset-0 bg-black/60 z-10" />
         <Image
-            src="https://placehold.co/1600x900.png"
+            src="/image/hero-quran.jpg"
             alt="Quran book"
             fill
+            priority
             style={{ objectFit: 'cover' }}
             className="z-0"
-            data-ai-hint="quran book"
-            crossOrigin="anonymous"
         />
         <div className="relative z-20 text-center container mx-auto px-4">
             <h1 className="text-4xl md:text-6xl font-headline font-bold mb-4">
@@ -194,13 +193,11 @@ const AboutSection = () => (
         </div>
         <div>
           <Image
-            src="https://placehold.co/600x400.png"
+            src="/image/about-quran.jpg"
             alt="Muslim student"
             width={600}
             height={400}
             className="rounded-lg shadow-lg"
-            data-ai-hint="muslim student"
-            crossOrigin="anonymous"
           />
         </div>
       </div>
