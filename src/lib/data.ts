@@ -65,20 +65,28 @@ export type Teacher = User & {
 // --- MOCK DATA ---
 
 let users: User[] = [
-    { id: '1', name: 'الأدمن الرئيسي', email: 'admin@example.com', phone: '01000000000', type: 'admin', status: 'active', created_at: '2023-01-01', avatar_url: 'https://placehold.co/100x100.png' },
-    { id: '2', name: 'محمد عبدالله', email: 'student@example.com', phone: '01111111111', type: 'student', status: 'active', created_at: '2023-01-05', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2023-01-03', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص...', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
-    { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2023-02-10', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة...', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '1', name: 'الأدمن الرئيسي', email: 'admin@example.com', phone: '01000000000', type: 'admin', status: 'active', created_at: '2023-01-01', avatar_url: '/image/logo.png' },
+    { id: '2', name: 'محمد عبدالله', email: 'student@example.com', phone: '01111111111', type: 'student', status: 'active', created_at: '2023-05-15', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2023-03-20', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص...', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2023-04-10', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة...', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '5', name: 'علي حسن', email: 'student2@example.com', phone: '01012345678', type: 'student', status: 'active', created_at: '2023-06-01', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '6', name: 'زينب محمد', email: 'student3@example.com', phone: '01198765432', type: 'student', status: 'pending', created_at: '2023-06-10', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '7', name: 'خالد إبراهيم', email: 'teacher3@example.com', phone: '01234567890', type: 'teacher', status: 'pending', created_at: '2023-05-25', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتلقين', description: 'معلم لتحفيظ الأطفال.', achievements: [], isFollowing: false, subscription_end_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString() },
+    { id: '8', name: 'سارة يوسف', email: 'student4@example.com', phone: '01567890123', type: 'student', status: 'inactive', created_at: '2023-02-15', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() },
 ];
 
 let codes: Code[] = [
     { code: 'ACTIVE12', type: 'student', validity: 30, used_by: null, status: 'active', created_at: '2023-01-01' },
     { code: 'USEDCODE', type: 'teacher', validity: 15, used_by: '3', status: 'used', created_at: '2023-01-02' },
+    { code: 'NEWSTU24', type: 'student', validity: 90, used_by: null, status: 'active', created_at: '2023-05-10' },
+    { code: 'EXPIRED1', type: 'student', validity: 30, used_by: null, status: 'expired', created_at: '2023-03-01' },
+    { code: 'BANNEDCD', type: 'admin', validity: 365, used_by: null, status: 'banned', created_at: '2023-02-01' },
 ];
 
 let sessions: Session[] = [
     { id: '1', teacher_id: '3', title: 'تسميع سورة البقرة', time: '8:00 م', listeners: 15, date: '2023-10-26', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
     { id: '2', teacher_id: '3', title: 'شرح أحكام النون الساكنة', time: '9:00 م', listeners: 22, date: '2023-10-27', status: 'active', session_link: '#', created_at: new Date().toISOString() },
+    { id: '3', teacher_id: '4', title: 'مقدمة في علوم القرآن', time: '7:00 م', listeners: 30, date: '2023-10-28', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
 ];
 
 
@@ -121,7 +129,7 @@ export const db = {
     getCurrentUser: (): User | null => {
         if (!currentUserId) {
             // Simulate being logged in for dev, remove or comment out for production testing
-            // currentUserId = '2'; // Default to student
+            // currentUserId = '1'; // Default to admin
         }
         return users.find(u => u.id === currentUserId) || null;
     },
@@ -136,6 +144,20 @@ export const db = {
     
     // --- Users ---
     getUsers: (): User[] => users,
+    addUser: (user: Partial<User>) => {
+        const newUser: User = {
+            id: String(users.length + 1),
+            name: user.name || '',
+            email: user.email || '',
+            phone: user.phone || '',
+            type: user.type || 'student',
+            status: user.status || 'active',
+            created_at: new Date().toISOString(),
+            avatar_url: user.avatar_url || `https://placehold.co/100x100.png?text=${user.name?.charAt(0)}`,
+        };
+        users.push(newUser);
+        return { data: newUser, error: null };
+    },
     deleteUser: (userId: string) => {
         users = users.filter(u => u.id !== userId);
     },
@@ -239,4 +261,34 @@ export const db = {
         sessionsThisWeek: 3,
         dailyAverage: '25 د'
     }),
+    
+    // --- Admin Dashboard ---
+    getAdminDashboardStats: () => {
+        const students = users.filter(u => u.type === 'student').length;
+        const teachers = users.filter(u => u.type === 'teacher').length;
+        const admins = users.filter(u => u.type === 'admin').length;
+
+        // Mock monthly registrations
+        const monthlyRegistrations = [
+          { month: 'يناير', students: 1, teachers: 0 },
+          { month: 'فبراير', students: 1, teachers: 0 },
+          { month: 'مارس', students: 0, teachers: 1 },
+          { month: 'أبريل', students: 0, teachers: 1 },
+          { month: 'مايو', students: 1, teachers: 1 },
+          { month: 'يونيو', students: 2, teachers: 0 },
+        ];
+
+        return {
+            totalUsers: users.length,
+            totalCodes: codes.length,
+            totalStudents: students,
+            totalTeachers: teachers,
+            monthlyRegistrations,
+            userDistribution: [
+                { name: 'طلاب', value: students, fill: 'hsl(var(--chart-1))' },
+                { name: 'معلمين', value: teachers, fill: 'hsl(var(--chart-2))' },
+                { name: 'أدمن', value: admins, fill: 'hsl(var(--chart-3))' },
+            ]
+        };
+    },
 };
