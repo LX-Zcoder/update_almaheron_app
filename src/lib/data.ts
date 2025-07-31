@@ -11,6 +11,7 @@ export type User = {
     status: 'active' | 'pending' | 'inactive';
     created_at: string;
     avatar_url: string;
+    password?: string; // Only for creation, not stored
     isFollower?: boolean; // For teacher's perspective on students
     isFollowing?: boolean; // For student's perspective on teachers
     subscription_end_date?: string;
@@ -18,12 +19,13 @@ export type User = {
     description?: string; // For teachers
     specialty?: string; // For teachers
     achievements?: string[]; // For teachers
+    code_validity?: number; // Used for user creation flow, -1 for unlimited
 };
 
 export type Code = {
     code: string;
     type: 'student' | 'teacher' | 'admin';
-    validity: number;
+    validity: number; // in days, -1 for unlimited
     used_by: string | null;
     status: 'used' | 'active' | 'expired' | 'banned';
     created_at: string;
@@ -138,6 +140,7 @@ export const db = {
         if (user && updates.email) {
             user.email = updates.email;
         }
+        // In a real DB, you'd hash and save the password. Here we just acknowledge it.
         return { data: user, error: null };
     },
     
@@ -146,7 +149,11 @@ export const db = {
     getUserById: (userId: string): User | undefined => {
         return users.find(u => u.id === userId);
     },
-    addUser: (user: Partial<User>) => {
+    addUser: (user: User) => {
+        if (users.some(u => u.email === user.email)) {
+             return { data: null, error: "البريد الإلكتروني مستخدم بالفعل." };
+        }
+
         const newUser: User = {
             id: String(users.length + 1),
             name: user.name || 'مستخدم جديد',
@@ -155,9 +162,19 @@ export const db = {
             type: user.type || 'student',
             status: user.status || 'pending',
             created_at: new Date().toISOString(),
-            avatar_url: user.avatar_url || `https://placehold.co/100x100.png?text=${user.name?.charAt(0) || 'N'}`,
+            avatar_url: user.avatar_url || `https://placehold.co/100x100.png`,
+            subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
         };
         users.push(newUser);
+        
+        // Generate associated invite code
+        db.addCode({
+            type: newUser.type,
+            validity: user.code_validity, // -1 for unlimited, or a number of days
+            used_by: newUser.id,
+            status: 'used'
+        });
+
         return { data: newUser, error: null };
     },
     updateUser: (user: Partial<User> & { id: string }) => {
@@ -191,9 +208,9 @@ export const db = {
         const newCode: Code = {
             code: code.code || Math.random().toString(36).substring(2, 10).toUpperCase(),
             type: code.type || 'student',
-            validity: code.validity || 30,
-            used_by: null,
-            status: 'active',
+            validity: code.validity === -1 ? -1 : (code.validity || 30), // Handle unlimited
+            used_by: code.used_by || null,
+            status: code.status || 'active',
             created_at: new Date().toISOString(),
         };
         codes.push(newCode);

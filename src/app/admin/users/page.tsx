@@ -2,7 +2,7 @@
 'use client'
 
 import { useState, useEffect } from 'react';
-import { MoreHorizontal, PlusCircle, Search, Trash2, Edit, Eye, UserX, Loader2, Ticket } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Trash2, Edit, Eye, UserX, Loader2, Ticket, Camera } from 'lucide-react';
 import {
   Table,
   TableHeader,
@@ -49,7 +49,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
 import { Input } from '@/components/ui/input';
@@ -59,6 +58,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { db, User, Code } from '@/lib/data';
+import { Switch } from '@/components/ui/switch';
 
 
 const statusMap: { [key: string]: { text: string; className: string } } = {
@@ -78,44 +78,91 @@ function generateCode() {
 }
 
 
-function UserDialog({ user, mode, onSave, onOpenChange }: { user: User | null; mode: 'view' | 'edit' | 'add'; onSave: (user: Partial<User>) => void; onOpenChange: (open: boolean) => void }) {
+function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> | null; mode: 'view' | 'edit' | 'add'; onSave: (user: Partial<User>) => void; onOpenChange: (open: boolean) => void }) {
     if (!user) return null;
 
     const [editedUser, setEditedUser] = useState<Partial<User>>(user);
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatar_url || null);
+    const [isUnlimited, setIsUnlimited] = useState(true);
+    const [validity, setValidity] = useState(30);
 
     const handleInputChange = (field: keyof User, value: string) => {
         setEditedUser(prev => ({ ...prev, [field]: value }));
     };
+    
+     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const newAvatarUrl = reader.result as string;
+                setAvatarPreview(newAvatarUrl);
+                setEditedUser(prev => ({ ...prev, avatar_url: newAvatarUrl }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const handleSave = () => {
-        onSave(editedUser);
+        const finalValidity = isUnlimited ? -1 : validity;
+        onSave({ ...editedUser, code_validity: finalValidity } as any);
     };
     
     const isEditMode = mode === 'edit' || mode === 'add';
 
     return (
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-md">
             <DialogHeader>
                 <DialogTitle>{isEditMode ? (mode === 'add' ? 'إضافة مستخدم جديد' : 'تعديل المستخدم') : 'عرض تفاصيل المستخدم'}</DialogTitle>
                 <DialogDescription>
-                    {isEditMode ? 'قم بتعديل البيانات أدناه.' : 'تفاصيل المستخدم المسجل في النظام.'}
+                    {isEditMode ? 'قم بإدخال البيانات أدناه.' : 'تفاصيل المستخدم المسجل في النظام.'}
                 </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-                <div className="flex items-center gap-4">
-                    <Avatar className="h-16 w-16">
-                        <AvatarImage src={editedUser.avatar_url} />
-                        <AvatarFallback>{editedUser.name?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="grid gap-2 flex-1">
-                        <Label htmlFor="name">الاسم</Label>
-                        <Input id="name" value={editedUser.name} readOnly={!isEditMode} onChange={e => handleInputChange('name', e.target.value)} />
+            <div className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto pr-2">
+                {isEditMode && (
+                     <div className="flex flex-col items-center gap-4">
+                         <div className="relative">
+                            <Avatar className="h-24 w-24 border">
+                                <AvatarImage src={avatarPreview || ''} data-ai-hint="user avatar" />
+                                <AvatarFallback><Camera className="h-8 w-8 text-muted-foreground" /></AvatarFallback>
+                            </Avatar>
+                             <Button asChild size="icon" className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full cursor-pointer">
+                               <label htmlFor="avatar-upload">
+                                    <Camera className="h-4 w-4" />
+                                    <span className="sr-only">تغيير الصورة</span>
+                               </label>
+                            </Button>
+                            <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
+                        </div>
                     </div>
+                )}
+                {!isEditMode && (
+                     <div className="flex items-center gap-4">
+                        <Avatar className="h-16 w-16">
+                            <AvatarImage src={editedUser.avatar_url} />
+                            <AvatarFallback>{editedUser.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div className="grid gap-2 flex-1">
+                            <h3 className="font-semibold text-lg">{editedUser.name}</h3>
+                            <p className="text-sm text-muted-foreground">{editedUser.email}</p>
+                        </div>
+                    </div>
+                )}
+                
+                <div className="grid gap-2">
+                    <Label htmlFor="name">الاسم</Label>
+                    <Input id="name" value={editedUser.name} readOnly={!isEditMode} onChange={e => handleInputChange('name', e.target.value)} />
                 </div>
-                 <div className="grid gap-2">
+                <div className="grid gap-2">
                     <Label htmlFor="email">البريد الإلكتروني</Label>
                     <Input id="email" value={editedUser.email} readOnly={!isEditMode} onChange={e => handleInputChange('email', e.target.value)} />
                 </div>
+                 {isEditMode && mode === 'add' && (
+                    <div className="grid gap-2">
+                        <Label htmlFor="password">كلمة المرور</Label>
+                        <Input id="password" type="password" value={(editedUser as any).password || ''} onChange={e => setEditedUser(p => ({...p, password: e.target.value}))} />
+                    </div>
+                )}
                 <div className="grid gap-2">
                     <Label htmlFor="phone">رقم الهاتف</Label>
                     <Input id="phone" value={editedUser.phone} readOnly={!isEditMode} onChange={e => handleInputChange('phone', e.target.value)} />
@@ -148,16 +195,41 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: User | null; m
                         </Select>
                     </div>
                 </div>
-                 <div className="grid gap-2">
-                    <Label>تاريخ الإنشاء</Label>
-                    <Input value={new Date(editedUser.created_at!).toLocaleString('ar-EG')} readOnly />
-                </div>
+                {mode === 'add' && (
+                     <div className="space-y-4 rounded-lg border p-4">
+                        <h4 className="font-semibold">إعدادات كود الدعوة</h4>
+                         <div className="flex items-center justify-between">
+                            <Label htmlFor="unlimited-validity" className="flex flex-col gap-1">
+                                <span>صلاحية غير محدودة</span>
+                                <span className="text-xs font-normal text-muted-foreground">الكود لن ينتهي أبدًا.</span>
+                            </Label>
+                            <Switch id="unlimited-validity" checked={isUnlimited} onCheckedChange={setIsUnlimited} />
+                        </div>
+                        {!isUnlimited && (
+                             <div className="space-y-2">
+                                <Label htmlFor="validity">الصلاحية (بالأيام)</Label>
+                                <Input
+                                    id="validity"
+                                    type="number"
+                                    value={validity}
+                                    onChange={(e) => setValidity(parseInt(e.target.value, 10))}
+                                />
+                            </div>
+                        )}
+                    </div>
+                )}
+                 {!isEditMode && editedUser.created_at && (
+                    <div className="grid gap-2">
+                        <Label>تاريخ الإنشاء</Label>
+                        <Input value={new Date(editedUser.created_at).toLocaleString('ar-EG')} readOnly />
+                    </div>
+                )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end gap-2 pt-4 border-t">
                 <DialogClose asChild>
                     <Button variant="outline">إغلاق</Button>
                 </DialogClose>
-                {isEditMode && <Button onClick={handleSave}>حفظ التغييرات</Button>}
+                {isEditMode && <Button onClick={handleSave}>حفظ</Button>}
             </DialogFooter>
         </DialogContent>
     );
@@ -330,8 +402,9 @@ export default function UsersPage() {
     const { toast } = useToast();
     
     // State for dialogs
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [dialogMode, setDialogMode] = useState<'view' | 'edit' | 'add' | null>(null);
-    const [selectedUser, setSelectedUser] = useState<User | null>(null);
+    const [selectedUser, setSelectedUser] = useState<Partial<User> | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
     const [userToDisable, setUserToDisable] = useState<User | null>(null);
 
@@ -352,21 +425,26 @@ export default function UsersPage() {
         } else {
             setDialogMode(action);
             setSelectedUser(user || {
-                id: '', name: '', email: '', phone: '', type: 'student', status: 'pending', created_at: new Date().toISOString(), avatar_url: ''
+                id: '', name: '', email: '', phone: '', type: 'student', status: 'pending', avatar_url: ''
             });
+            setIsDialogOpen(true);
         }
     };
     
     const handleSaveUser = (userData: Partial<User>) => {
         if (dialogMode === 'add') {
-            db.addUser(userData);
-            toast({ title: 'نجاح', description: 'تمت إضافة المستخدم بنجاح.' });
+            const { data, error } = db.addUser(userData);
+            if (error) {
+                toast({ title: 'خطأ', description: error, variant: 'destructive'});
+            } else {
+                toast({ title: 'نجاح', description: 'تمت إضافة المستخدم بنجاح.' });
+            }
         } else {
-            db.updateUser({ id: selectedUser!.id, ...userData });
+            db.updateUser({ id: selectedUser!.id!, ...userData });
             toast({ title: 'نجاح', description: 'تم تحديث المستخدم بنجاح.' });
         }
         fetchUsers();
-        setDialogMode(null);
+        setIsDialogOpen(false);
     };
 
     const handleDeleteUser = () => {
@@ -387,9 +465,19 @@ export default function UsersPage() {
         }
     };
 
+    const handleDialogChange = (open: boolean) => {
+        setIsDialogOpen(open);
+        if (!open) {
+            setDialogMode(null);
+            setSelectedUser(null);
+        }
+    }
+
     const filteredUsers = allUsers.filter(user => {
+        // Admins should not see other admins in this view
+        if (user.type === 'admin') return false;
+
         const byType = 
-            activeTab === 'all' ||
             (activeTab === 'students' && user.type === 'student') ||
             (activeTab === 'teachers' && user.type === 'teacher');
 
@@ -424,7 +512,7 @@ export default function UsersPage() {
                 </div>
 
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
-                    <TabsList className="hidden sm:grid w-full grid-cols-2">
+                    <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="students">الطلاب</TabsTrigger>
                         <TabsTrigger value="teachers">المعلمين</TabsTrigger>
                     </TabsList>
@@ -437,8 +525,8 @@ export default function UsersPage() {
             </div>
             
             {/* Dialog for View/Edit/Add User */}
-            <Dialog open={!!dialogMode} onOpenChange={(open) => !open && setDialogMode(null)}>
-                <UserDialog user={selectedUser} mode={dialogMode!} onSave={handleSaveUser} onOpenChange={(open) => !open && setDialogMode(null)} />
+            <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
+                <UserDialog user={selectedUser} mode={dialogMode!} onSave={handleSaveUser} onOpenChange={handleDialogChange} />
             </Dialog>
 
             {/* Alert Dialog for Disabling User */}
@@ -475,4 +563,3 @@ export default function UsersPage() {
         </>
     );
 }
-
