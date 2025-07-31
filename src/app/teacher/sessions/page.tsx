@@ -6,7 +6,6 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Mic, X, PlusCircle, Loader2 } from 'lucide-react';
 import {
     Table,
@@ -36,27 +35,29 @@ function CreateSessionForm({ onSessionCreated, setOpen, teacherId }: { onSession
     const [title, setTitle] = useState('');
     const [sessionLink, setSessionLink] = useState('');
 
-    const handleSessionStart = async () => {
+    const handleSessionStart = () => {
         if (!title || !sessionLink) {
             toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول.', variant: 'destructive' });
             return;
         }
         setIsLoading(true);
-        const result = await db.createSession({
-            title,
-            session_link: sessionLink,
-            teacher_id: teacherId,
-            status: 'active',
-        });
+        // Simulate network delay
+        setTimeout(() => {
+            const result = db.createSession({
+                title,
+                session_link: sessionLink,
+                teacher_id: teacherId,
+            });
 
-        if (result.error) {
-            toast({ title: 'خطأ', description: 'لم نتمكن من بدء الحلقة.', variant: 'destructive' });
-        } else {
-            toast({ title: 'نجاح', description: 'تم بدء الحلقة بنجاح!', className: 'bg-green-600 text-white' });
-            onSessionCreated();
-            setOpen(false);
-        }
-        setIsLoading(false);
+            if (result.error) {
+                toast({ title: 'خطأ', description: 'لم نتمكن من بدء الحلقة.', variant: 'destructive' });
+            } else {
+                toast({ title: 'نجاح', description: 'تم بدء الحلقة بنجاح!', className: 'bg-green-600 text-white' });
+                onSessionCreated();
+                setOpen(false);
+            }
+            setIsLoading(false);
+        }, 1000);
     };
 
     return (
@@ -90,6 +91,7 @@ function CreateSessionForm({ onSessionCreated, setOpen, teacherId }: { onSession
 
 function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSessionEnd: (sessionId: string) => void }) {
     const [elapsedTime, setElapsedTime] = React.useState(0);
+    const [isLoading, setIsLoading] = React.useState(false);
 
     React.useEffect(() => {
         const timer = setInterval(() => {
@@ -103,6 +105,14 @@ function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSess
         const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
         const s = (seconds % 60).toString().padStart(2, '0');
         return `${h}:${m}:${s}`;
+    }
+    
+    const handleEndClick = () => {
+        setIsLoading(true);
+        setTimeout(() => {
+            onSessionEnd(session.id);
+            setIsLoading(false);
+        }, 1000);
     }
 
     return (
@@ -130,7 +140,8 @@ function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSess
                 </div>
             </div>
             <CardFooter className="p-4 bg-background">
-                <Button variant="destructive" size="lg" className="w-full text-lg" onClick={() => onSessionEnd(session.id)}>
+                <Button variant="destructive" size="lg" className="w-full text-lg" onClick={handleEndClick} disabled={isLoading}>
+                    {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
                     <X className="ml-2 h-5 w-5" />
                     إنهاء الحلقة
                 </Button>
@@ -145,11 +156,13 @@ export default function TeacherSessionsPage({ teacher }: { teacher: User }) {
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
     
-    const fetchSessions = async () => {
+    const fetchSessions = () => {
         setIsLoading(true);
-        const sessions = await db.getRecentSessions(teacher.id);
-        setAllSessions(sessions);
-        setIsLoading(false);
+        setTimeout(() => {
+            const sessions = db.getRecentSessions(teacher.id);
+            setAllSessions(sessions);
+            setIsLoading(false);
+        }, 500);
     };
 
     useEffect(() => {
@@ -160,9 +173,8 @@ export default function TeacherSessionsPage({ teacher }: { teacher: User }) {
 
     const activeSession = allSessions.find(s => s.status === 'active');
 
-    const handleEndSession = async (sessionId: string) => {
-        // In a real app, update session status to 'ended' in the database
-        await db.updateUser({ id: sessionId, status: 'ended' } as any) // Faking for now
+    const handleEndSession = (sessionId: string) => {
+        db.endSession(sessionId);
         toast({ title: 'تم إنهاء الحلقة بنجاح' });
         fetchSessions();
     };

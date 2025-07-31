@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db, Session } from '@/lib/data';
 import { Separator } from '@/components/ui/separator';
@@ -27,12 +26,12 @@ const SessionCard = ({ session }: { session: Session }) => {
             <div className="flex-1 text-right">
                 <h3 className="font-semibold">{session.title}</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                    بواسطة {session.teacher.name} &bull; {session.time}
+                    بواسطة {session.teacher?.name} &bull; {session.time}
                 </p>
             </div>
             <Avatar className="h-12 w-12 border">
-                <AvatarImage src={session.teacher.avatar} alt={session.teacher.name} data-ai-hint="teacher avatar"/>
-                <AvatarFallback className="text-xl">{session.teacher.name.charAt(0)}</AvatarFallback>
+                <AvatarImage src={session.teacher?.avatar_url} alt={session.teacher?.name} data-ai-hint="teacher avatar"/>
+                <AvatarFallback className="text-xl">{session.teacher?.name.charAt(0)}</AvatarFallback>
             </Avatar>
         </div>
     );
@@ -69,13 +68,14 @@ export default function StudentSessionsPage() {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const fetchSessions = async () => {
+        const fetchSessions = () => {
             setIsLoading(true);
-            const sessions = await db.getRecentSessions();
+            const sessions = db.getRecentSessions();
             setAllSessions(sessions);
             setIsLoading(false);
         }
-        fetchSessions();
+        // Simulate fetch
+        setTimeout(fetchSessions, 300);
     }, []);
 
     const activeSessions = allSessions.filter(s => s.status === 'active');

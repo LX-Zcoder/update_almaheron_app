@@ -61,13 +61,14 @@ export default function TeacherStudentsPage() {
     const [activeTab, setActiveTab] = useState('all');
 
     useEffect(() => {
-        const fetchStudents = async () => {
+        const fetchStudents = () => {
             setIsLoading(true);
-            const students = await db.getStudents();
+            const students = db.getStudents();
             setStudentList(students);
             setIsLoading(false);
         }
-        fetchStudents();
+        // Simulate fetch
+        setTimeout(fetchStudents, 300);
     }, []);
 
     const filteredStudents = studentList.filter(student => {

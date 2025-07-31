@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from '@/lib/data';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني المدخل غير صحيح." }),
@@ -40,19 +39,13 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(values: z.infer<typeof forgotPasswordSchema>) {
     setIsSubmitting(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
-    });
-
-    if (error) {
-      toast({
-        title: "حدث خطأ ما",
-        description: "لم نتمكن من إرسال رابط إعادة التعيين. يرجى التحقق من البريد الإلكتروني والمحاولة مرة أخرى.",
-        variant: "destructive",
-      });
-    } else {
-      setIsSubmitted(true);
-    }
+    // In a mock environment, we just pretend to send an email.
+    await new Promise(res => setTimeout(res, 1000));
+    
+    // Here you would check if the email exists in your mock DB.
+    // For simplicity, we'll just assume it always works.
+    
+    setIsSubmitted(true);
     setIsSubmitting(false);
   }
 

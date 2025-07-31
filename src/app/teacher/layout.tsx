@@ -7,12 +7,10 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Home,
-  PlusCircle,
   Settings,
   Sun,
   Moon,
   LogOut,
-  User as UserIcon,
   Users,
   Radio,
   PanelLeft,
@@ -27,7 +25,6 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarInset,
-  SidebarTrigger,
   useSidebar
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
@@ -40,8 +37,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
 
@@ -88,21 +83,20 @@ function TeacherLayoutContent({
   const pathname = usePathname();
   const router = useRouter();
   const [theme, setTheme] = React.useState('light');
-  const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
   const [teacher, setTeacher] = React.useState<User | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
   React.useEffect(() => {
-    const checkUser = async () => {
-        const currentUser = await db.getCurrentUser();
+    const checkUser = () => {
+        const currentUser = db.getCurrentUser();
         if (currentUser && currentUser.type === 'teacher') {
             setTeacher(currentUser);
             if (currentUser.subscription_end_date && new Date(currentUser.subscription_end_date) < new Date()) {
                 router.push('/subscription/expired');
             }
         } else {
-            router.push('/auth');
+            setTimeout(() => router.push('/auth'), 0);
         }
         setIsLoading(false);
     }
@@ -116,17 +110,10 @@ function TeacherLayoutContent({
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
 
-  const sidebarMenuItems = [
-      { href: '/teacher/dashboard', label: 'الرئيسية', icon: Home },
-      { href: '/teacher/sessions', label: 'الحلقات', icon: Radio },
-      { href: '/teacher/students', label: 'الطلاب', icon: Users },
-      { href: '/teacher/profile', label: 'الإعدادات', icon: Settings },
-  ];
-
-    const getPageTitle = () => {
-      const currentItem = sidebarMenuItems.find(item => pathname.startsWith(item.href));
-       if (pathname.startsWith('/teacher/profile')) return 'الملف الشخصي والإعدادات';
-      return currentItem ? currentItem.label : 'لوحة تحكم المعلم';
+  const getPageTitle = () => {
+    const currentItem = menuItems.find(item => pathname.startsWith(item.href));
+     if (pathname.startsWith('/teacher/profile')) return 'الملف الشخصي والإعدادات';
+    return currentItem ? currentItem.label : 'لوحة تحكم المعلم';
   }
 
   const handleLinkClick = () => {
@@ -152,7 +139,7 @@ function TeacherLayoutContent({
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
-                    {sidebarMenuItems.map(item => (
+                    {menuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton asChild isActive={pathname.startsWith(item.href)} tooltip={{ children: item.label, side: "left"}}>
                                 <Link href={item.href} onClick={handleLinkClick}>
@@ -168,7 +155,7 @@ function TeacherLayoutContent({
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
-                             <Link href="/" onClick={() => db.logout()}>
+                             <Link href="/auth" onClick={() => db.logout()}>
                                 <LogOut />
                                 <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
@@ -213,7 +200,7 @@ function TeacherLayoutContent({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
-                                 <Link href="/" onClick={() => db.logout()}>
+                                 <Link href="/auth" onClick={() => db.logout()}>
                                     <LogOut className="mr-2 h-4 w-4" />
                                     <span>تسجيل الخروج</span>
                                 </Link>
@@ -224,17 +211,6 @@ function TeacherLayoutContent({
             </header>
             <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{React.cloneElement(children as React.ReactElement, { teacher })}</main>
             <BottomNavBar items={menuItems} />
-            <Sheet open={isNotificationsOpen} onOpenChange={setNotificationsOpen}>
-              <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>الإشعارات</SheetTitle>
-                  <SheetDescription>
-                    هنا يمكنك رؤية آخر التحديثات من طلابك والإدارة.
-                  </SheetDescription>
-                </SheetHeader>
-                {/* Notification content will go here */}
-              </SheetContent>
-            </Sheet>
         </SidebarInset>
     </>
   );

@@ -103,24 +103,22 @@ export default function StudentDashboardPage() {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
+        const fetchDashboardData = () => {
             setIsLoading(true);
-            const userPromise = db.getCurrentUser();
-            const sessionsPromise = db.getRecentSessions();
-            const statsPromise = db.getStudentStats();
-            
-            const [currentUser, sessions, fetchedStats] = await Promise.all([userPromise, sessionsPromise, statsPromise]);
+            const currentUser = db.getCurrentUser();
             
             if (currentUser && currentUser.type === 'student') {
                 setStudent(currentUser);
+                const sessions = db.getRecentSessions();
+                const fetchedStats = db.getStudentStats();
+                setRecentSessions(sessions.filter(s => s.status === 'active'));
+                setStats(fetchedStats);
             }
-
-            setRecentSessions(sessions.filter(s => s.status === 'active'));
-            setStats(fetchedStats);
             setIsLoading(false);
         };
 
-        fetchDashboardData();
+        // Simulate fetch
+        setTimeout(fetchDashboardData, 300);
     }, []);
 
 
@@ -180,12 +178,12 @@ export default function StudentDashboardPage() {
                                 <div key={session.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50">
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10 border">
-                                            <AvatarImage src={session.teacher.avatar_url} alt={session.teacher.name} data-ai-hint="teacher avatar" />
-                                            <AvatarFallback>{session.teacher.name.charAt(0)}</AvatarFallback>
+                                            <AvatarImage src={session.teacher?.avatar_url} alt={session.teacher?.name} data-ai-hint="teacher avatar" />
+                                            <AvatarFallback>{session.teacher?.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div>
                                             <p className="font-semibold text-sm">{session.title}</p>
-                                            <p className="text-xs text-muted-foreground">بواسطة {session.teacher.name} &bull; {session.time}</p>
+                                            <p className="text-xs text-muted-foreground">بواسطة {session.teacher?.name} &bull; {session.time}</p>
                                         </div>
                                     </div>
                                     <Button asChild variant="default" size="sm" disabled={!session.session_link}>

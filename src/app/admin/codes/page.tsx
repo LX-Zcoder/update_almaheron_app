@@ -71,7 +71,9 @@ function AddCodeDialog({ onCodeAdded }: { onCodeAdded: () => void }) {
 
     const handleAddCode = async () => {
         setIsLoading(true);
-        const result = await db.addCode(newCode as any);
+        // Simulate network delay
+        await new Promise(res => setTimeout(res, 500));
+        const result = db.addCode(newCode);
         if (result.error) {
             toast({ title: 'خطأ', description: 'لم يتم إضافة الكود.', variant: 'destructive' });
         } else {
@@ -147,11 +149,14 @@ export default function CodesPage() {
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
 
-    const fetchCodes = async () => {
+    const fetchCodes = () => {
         setIsLoading(true);
-        const data = await db.getCodes();
-        setCodes(data);
-        setIsLoading(false);
+        // Simulate network delay
+        setTimeout(() => {
+            const data = db.getCodes();
+            setCodes(data);
+            setIsLoading(false);
+        }, 300);
     };
 
     useEffect(() => {
@@ -163,9 +168,9 @@ export default function CodesPage() {
         toast({ title: 'تم النسخ!', description: `تم نسخ الكود ${code} إلى الحافظة.` });
     };
 
-    const handleDelete = async (code: string) => {
+    const handleDelete = (code: string) => {
         if (confirm(`هل أنت متأكد من حذف الكود ${code}؟`)) {
-            await db.deleteCode(code);
+            db.deleteCode(code);
             toast({ title: 'تم الحذف', description: `تم حذف الكود ${code} بنجاح.`, className: "bg-green-600 text-white" });
             fetchCodes();
         }

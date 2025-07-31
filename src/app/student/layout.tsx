@@ -13,7 +13,6 @@ import {
   Moon,
   LogOut,
   User as UserIcon,
-  BookOpen,
   Radio,
   PanelLeft,
 } from 'lucide-react';
@@ -27,7 +26,6 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   SidebarInset,
-  SidebarTrigger,
   useSidebar
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
@@ -40,7 +38,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
@@ -87,21 +84,22 @@ function StudentLayoutContent({
   const pathname = usePathname();
   const router = useRouter();
   const [theme, setTheme] = React.useState('light');
-  const [isNotificationsOpen, setNotificationsOpen] = React.useState(false);
   const [student, setStudent] = React.useState<User | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
 
   React.useEffect(() => {
-    const checkUser = async () => {
-        const currentUser = await db.getCurrentUser();
+    const checkUser = () => {
+        const currentUser = db.getCurrentUser();
         if (currentUser && currentUser.type === 'student') {
             setStudent(currentUser);
             if (currentUser.subscription_end_date && new Date(currentUser.subscription_end_date) < new Date()) {
               router.push('/subscription/expired');
             }
         } else {
-            router.push('/auth');
+            // No user or not a student, redirect to auth
+            // Use a timeout to prevent instant redirect before first render
+            setTimeout(() => router.push('/auth'), 0);
         }
         setIsLoading(false);
     }
@@ -161,7 +159,7 @@ function StudentLayoutContent({
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
-                            <Link href="/" onClick={() => db.logout()}>
+                            <Link href="/auth" onClick={() => db.logout()}>
                                 <LogOut />
                                 <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
@@ -212,7 +210,7 @@ function StudentLayoutContent({
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
-                                <Link href="/" onClick={() => db.logout()}>
+                                <Link href="/auth" onClick={() => db.logout()}>
                                     <LogOut className="mr-2 h-4 w-4" />
                                     <span>تسجيل الخروج</span>
                                 </Link>
@@ -223,17 +221,6 @@ function StudentLayoutContent({
             </header>
             <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
              <BottomNavBar items={menuItems} />
-             <Sheet open={isNotificationsOpen} onOpenChange={setNotificationsOpen}>
-              <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>الإشعارات</SheetTitle>
-                  <SheetDescription>
-                    هنا يمكنك رؤية آخر التحديثات والرسائل من معلميك.
-                  </SheetDescription>
-                </SheetHeader>
-                {/* Notification content will go here */}
-              </SheetContent>
-            </Sheet>
         </SidebarInset>
     </>
   );

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Users, BookCopy, BarChart3, Clock, CheckCircle, Pencil, XCircle } from 'lucide-react';
+import { Users, BookCopy, BarChart3, Clock, CheckCircle, XCircle } from 'lucide-react';
 import {
     Table,
     TableHeader,
@@ -46,16 +46,18 @@ const statusMap = {
 export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [isDialogOpen, setDialogOpen] = useState(false);
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
+        const fetchDashboardData = () => {
             if (!teacher) return;
             setIsLoading(true);
-            const sessions = await db.getRecentSessions(teacher.id);
+            const sessions = db.getRecentSessions(teacher.id);
             setRecentSessions(sessions);
             setIsLoading(false);
         };
-        fetchDashboardData();
+        // Simulate fetch
+        setTimeout(fetchDashboardData, 300);
     }, [teacher]);
 
     if (!teacher) {
@@ -71,7 +73,7 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
                     <CardTitle>مرحباً {teacher.name}</CardTitle>
                     <div className="text-sm text-muted-foreground flex items-center gap-2 pt-1">
                         <span>حالة الوصف:</span>
-                         <Dialog>
+                         <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
                             <DialogTrigger asChild>
                                 <Badge variant="outline" className={`gap-1 border-dashed cursor-pointer ${statusInfo.className}`}>
                                 <statusInfo.icon className="h-3 w-3" />
@@ -86,7 +88,7 @@ export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
                                     </DialogDescription>
                                 </DialogHeader>
                                 <DialogFooter>
-                                    <Button onClick={() => {}}>حسناً</Button>
+                                    <Button onClick={() => setDialogOpen(false)}>حسناً</Button>
                                 </DialogFooter>
                             </DialogContent>
                         </Dialog>

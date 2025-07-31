@@ -1,21 +1,25 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, FormProvider, Controller } from "react-hook-form";
+import { useForm, FormProvider, Controller, useFormContext } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Form,
+  FormControl,
+  FormItem,
+  FormLabel,
+  FormMessage
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from '@/lib/data';
+import { db } from '@/lib/data';
 
 const updatePasswordSchema = z.object({
   newPassword: z.string().min(8, { message: "يجب أن تكون كلمة المرور 8 أحرف على الأقل" }).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, { message: "يجب أن تحتوي كلمة المرور على حرف كبير وصغير ورقم" }),
@@ -27,24 +31,22 @@ const updatePasswordSchema = z.object({
 
 
 function PasswordField({ name, label, placeholder }: { name: "newPassword" | "confirmPassword", label: string, placeholder: string }) {
-  const { control } = useForm<z.infer<typeof updatePasswordSchema>>();
+  const { control } = useFormContext();
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="space-y-2">
-      <label htmlFor={name} className="text-sm font-medium">{label}</label>
-      <div className="relative">
-        <Controller
-          name={name}
-          control={control}
-          render={({ field, fieldState }) => (
-            <>
+     <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <div className="relative">
               <Input
-                id={name}
                 type={showPassword ? "text" : "password"}
                 placeholder={placeholder}
                 {...field}
-                className={fieldState.error ? 'border-destructive' : ''}
               />
               <button
                 type="button"
@@ -53,14 +55,12 @@ function PasswordField({ name, label, placeholder }: { name: "newPassword" | "co
               >
                 {showPassword ? <EyeOff /> : <Eye />}
               </button>
-            </>
-          )}
-        />
-      </div>
-      <p className="text-sm font-medium text-destructive">
-        {control.getFieldState(name).error?.message}
-      </p>
-    </div>
+            </div>
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }
 
@@ -80,28 +80,15 @@ export default function UpdatePasswordPage() {
     mode: 'onBlur',
   });
 
-  useEffect(() => {
-    // This effect runs once on mount to handle the session fragment
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'PASSWORD_RECOVERY') {
-            // The user has followed the password recovery link.
-            // We don't need to do anything here as the session is now active.
-        }
-    });
-
-    return () => {
-        subscription.unsubscribe();
-    };
-}, []);
-
 
   async function onSubmit(values: z.infer<typeof updatePasswordSchema>) {
     setIsSubmitting(true);
     setError(null);
-
-    const { error: updateError } = await supabase.auth.updateUser({
-      password: values.newPassword,
-    });
+    
+    // Simulate API call
+    await new Promise(res => setTimeout(res, 1000));
+    
+    const { data, error: updateError } = db.updateAuthUser({ password: values.newPassword });
 
     if (updateError) {
       setError("لم نتمكن من تحديث كلمة المرور. قد تكون صلاحية الرابط قد انتهت. يرجى المحاولة مرة أخرى.");

@@ -20,8 +20,8 @@ export default function StudentProfilePage() {
     const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
-        const fetchUser = async () => {
-            const currentUser = await db.getCurrentUser();
+        const fetchUser = () => {
+            const currentUser = db.getCurrentUser();
             if (currentUser && currentUser.type === 'student') {
                 setStudentData(currentUser);
                 setAvatarPreview(currentUser.avatar_url);
@@ -44,31 +44,32 @@ export default function StudentProfilePage() {
             reader.onloadend = () => {
                 const newAvatarUrl = reader.result as string;
                 setAvatarPreview(newAvatarUrl);
-                // Note: a real app would upload this file to storage and get a URL
                 setStudentData(prev => prev ? { ...prev, avatar_url: newAvatarUrl } : null);
             };
             reader.readAsDataURL(file);
         }
     };
     
-    const handleSaveChanges = async () => {
+    const handleSaveChanges = () => {
         if (studentData) {
             setIsLoading(true);
-            await db.updateUser({
-                id: studentData.id,
-                name: studentData.name,
-                phone: studentData.phone,
-                avatar_url: avatarPreview || studentData.avatar_url,
-            });
-            // Update email separately as it's a sensitive action
-            if (studentData.email !== (await db.getCurrentUser())?.email) {
-                 await db.updateAuthUser({ email: studentData.email });
-            }
-            toast({
-                title: "تم حفظ التغييرات بنجاح!",
-                className: "bg-green-600 border-green-600 text-white",
-            });
-            setIsLoading(false);
+            // Simulate network delay
+            setTimeout(() => {
+                db.updateUser({
+                    id: studentData.id,
+                    name: studentData.name,
+                    phone: studentData.phone,
+                    avatar_url: avatarPreview || studentData.avatar_url,
+                });
+                if (studentData.email !== db.getCurrentUser()?.email) {
+                    db.updateAuthUser({ email: studentData.email });
+                }
+                toast({
+                    title: "تم حفظ التغييرات بنجاح!",
+                    className: "bg-green-600 border-green-600 text-white",
+                });
+                setIsLoading(false);
+            }, 1000);
         }
     };
 

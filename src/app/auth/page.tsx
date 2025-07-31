@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useFormContext, FormProvider } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,17 +25,17 @@ import {
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Eye, EyeOff, Loader2, MailCheck, ArrowRight } from "lucide-react";
+import { Camera, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/data';
+import { db } from '@/lib/data';
 import Loading from '@/app/loading';
 
 
 const loginSchema = z.object({
-  emailOrPhone: z.string().min(1, { message: "البريد الإلكتروني أو رقم الهاتف مطلوب" }),
+  email: z.string().email({ message: "البريد الإلكتروني المدخل غير صحيح." }),
   password: z.string().min(1, { message: "كلمة المرور مطلوبة" }),
 });
 
@@ -77,7 +77,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      emailOrPhone: "",
+      email: "",
       password: "",
     },
     mode: 'onBlur',
@@ -85,59 +85,39 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     setIsSubmitting(true);
-    try {
-        const { data: { user: authUser }, error: loginError } = await supabase.auth.signInWithPassword({
-            email: values.emailOrPhone,
-            password: values.password,
-        });
+    // Simulate network delay
+    await new Promise(res => setTimeout(res, 500));
+    const { user, error } = db.login(values.email, values.password);
 
-        if (loginError || !authUser) {
-            toast({
-                title: "خطأ في تسجيل الدخول",
-                description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-                variant: "destructive",
-            });
-            setIsSubmitting(false);
-            return;
-        }
-
-        const { data: userProfile, error: profileError } = await supabase
-            .from('users')
-            .select('type')
-            .eq('id', authUser.id)
-            .single();
-
-        if (profileError || !userProfile) {
-             toast({
-                title: "خطأ في تسجيل الدخول",
-                description: "لم نتمكن من العثور على ملفك الشخصي.",
-                variant: "destructive",
-            });
-            await supabase.auth.signOut(); // Sign out to prevent inconsistent state
-        } else {
-            switch (userProfile.type) {
-                case 'admin':
-                    router.push('/admin/dashboard');
-                    break;
-                case 'teacher':
-                    router.push('/teacher/dashboard');
-                    break;
-                case 'student':
-                    router.push('/student/dashboard');
-                    break;
-                default:
-                    router.push('/');
-            }
-        }
-    } catch (error) {
-         toast({
-            title: "حدث خطأ ما",
-            description: "يرجى المحاولة مرة أخرى.",
+    if (error || !user) {
+        toast({
+            title: "خطأ في تسجيل الدخول",
+            description: error || "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
             variant: "destructive",
-          });
-    } finally {
+        });
         setIsSubmitting(false);
+        return;
     }
+
+    toast({
+        title: `مرحباً بعودتك، ${user.name}!`,
+        className: 'bg-green-600 text-white',
+    });
+    
+    switch (user.type) {
+        case 'admin':
+            router.push('/admin/dashboard');
+            break;
+        case 'teacher':
+            router.push('/teacher/dashboard');
+            break;
+        case 'student':
+            router.push('/student/dashboard');
+            break;
+        default:
+            router.push('/');
+    }
+    // No need to set isSubmitting to false, as we are navigating away
   }
 
   return (
@@ -150,7 +130,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
-              name="emailOrPhone"
+              name="email"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>البريد الإلكتروني</FormLabel>
@@ -187,7 +167,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 
 function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof registerSchema>>({
@@ -204,56 +184,46 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   const [preview, setPreview] = useState<string | null>(null);
 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
-    setIsSubmitting(true);
+    setIsLoading(true);
     
-    const { data, error } = await supabase.auth.signUp({
+    // Simulate network delay
+    await new Promise(res => setTimeout(res, 1000));
+    
+    const { user, error } = db.register({
+      name: values.fullName,
       email: values.email,
-      password: values.password,
-      options: {
-        data: {
-            name: values.fullName,
-            phone: values.phoneNumber,
-            type: values.userType,
-            avatar_url: preview || 'https://placehold.co/100x100.png',
-            gender: values.gender
-        },
-      },
+      phone: values.phoneNumber,
+      type: values.userType,
+      avatar_url: preview || 'https://placehold.co/100x100.png',
+      gender: values.gender,
+      // password is not stored in mock db, but passed for validation
     });
 
-    if (error) {
+    if (error || !user) {
         toast({
             title: "خطأ في التسجيل",
-            description: "البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل.",
+            description: error || "حدث خطأ غير متوقع.",
             variant: "destructive",
         });
-        setIsSubmitting(false);
+        setIsLoading(false);
         return;
     }
-
-    if (data.user) {
-        toast({
-            title: "تم إنشاء الحساب بنجاح!",
-            description: "جاري توجيهك إلى لوحة التحكم...",
-            className: "bg-green-600 border-green-600 text-white",
-        });
-
-        // Explicitly redirect based on the user type provided during registration
-        switch (values.userType) {
-            case 'student':
-                router.push('/student/dashboard');
-                break;
-            case 'teacher':
-                router.push('/teacher/dashboard');
-                break;
-            default:
-                router.push('/'); // Fallback to home page
-        }
-    } else {
-        setIsSubmitting(false);
+    
+    // The user is now "logged in" via the mock db's currentUser state
+    // Now we can route them
+    switch (user.type) {
+        case 'student':
+            router.push('/student/dashboard');
+            break;
+        case 'teacher':
+            router.push('/teacher/dashboard');
+            break;
+        default:
+            router.push('/'); // Fallback
     }
   }
   
-  if (isSubmitting) {
+  if (isLoading) {
     return <Loading />;
   }
 
@@ -402,9 +372,9 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
               )}
             />
             
-            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
-                {isSubmitting ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
+            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isLoading}>
+                {isLoading && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
+                {isLoading ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
             </Button>
           </form>
         </FormProvider>
@@ -421,7 +391,8 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   );
 }
 
-function PasswordField({ name, label, placeholder } : {name: "password" | "newPassword" | "confirmPassword", label: string, placeholder: string}) {
+
+function PasswordField({ name, label, placeholder }: { name: "password" | "newPassword" | "confirmPassword", label: string, placeholder: string }) {
   const { control } = useFormContext();
   const [showPassword, setShowPassword] = useState(false);
 
