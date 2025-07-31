@@ -100,6 +100,9 @@ export const db = {
     login: (email: string, password?: string): { user: User | null, error?: string } => {
         const user = users.find(u => u.email === email);
         if (user) {
+            if (user.status === 'inactive') {
+                return { user: null, error: "هذا الحساب معطل. يرجى التواصل مع الإدارة." };
+            }
             currentUserId = user.id;
             return { user };
         }
@@ -149,13 +152,13 @@ export const db = {
     getUserById: (userId: string): User | undefined => {
         return users.find(u => u.id === userId);
     },
-    addUser: (user: User) => {
+    addUser: (user: Partial<User>) => {
         if (users.some(u => u.email === user.email)) {
              return { data: null, error: "البريد الإلكتروني مستخدم بالفعل." };
         }
 
         const newUser: User = {
-            id: String(users.length + 1),
+            id: String(Date.now()), // Use timestamp for unique ID
             name: user.name || 'مستخدم جديد',
             email: user.email || `new${users.length}@example.com`,
             phone: user.phone || '01000000000',
@@ -213,7 +216,7 @@ export const db = {
             status: code.status || 'active',
             created_at: new Date().toISOString(),
         };
-        codes.push(newCode);
+        codes.unshift(newCode);
         return { data: newCode, error: null };
     },
     deleteCode: (code: string) => {

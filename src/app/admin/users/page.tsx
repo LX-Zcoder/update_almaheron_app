@@ -2,7 +2,7 @@
 'use client'
 
 import { useState, useEffect } from 'react';
-import { MoreHorizontal, PlusCircle, Search, Trash2, Edit, Eye, UserX, Loader2, Ticket, Camera } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Trash2, Edit, Eye, UserX, Loader2, Ticket, Camera, UserCheck, UserCog } from 'lucide-react';
 import {
   Table,
   TableHeader,
@@ -225,7 +225,7 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
                     </div>
                 )}
             </div>
-            <DialogFooter className="flex-row justify-end gap-2 pt-4 border-t">
+            <DialogFooter className="flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t">
                 <DialogClose asChild>
                     <Button variant="outline">إغلاق</Button>
                 </DialogClose>
@@ -378,7 +378,15 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
                                             <Edit className="ml-2 h-4 w-4" /> تعديل
                                         </DropdownMenuItem>
                                         <DropdownMenuItem onClick={() => onAction('disable', user)}>
-                                            <UserX className="ml-2 h-4 w-4" /> تعطيل
+                                            {user.status === 'active' ? (
+                                                <>
+                                                    <UserX className="ml-2 h-4 w-4" /> تعطيل
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <UserCheck className="ml-2 h-4 w-4" /> تفعيل
+                                                </>
+                                            )}
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem className="text-red-600 focus:text-red-500" onClick={() => onAction('delete', user)}>
@@ -406,7 +414,7 @@ export default function UsersPage() {
     const [dialogMode, setDialogMode] = useState<'view' | 'edit' | 'add' | null>(null);
     const [selectedUser, setSelectedUser] = useState<Partial<User> | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
-    const [userToDisable, setUserToDisable] = useState<User | null>(null);
+    const [userToToggleStatus, setUserToToggleStatus] = useState<User | null>(null);
 
     const fetchUsers = () => {
         const users = db.getUsers();
@@ -421,7 +429,7 @@ export default function UsersPage() {
         if (action === 'delete') {
             setUserToDelete(user!);
         } else if (action === 'disable') {
-            setUserToDisable(user!);
+            setUserToToggleStatus(user!);
         } else {
             setDialogMode(action);
             setSelectedUser(user || {
@@ -456,12 +464,13 @@ export default function UsersPage() {
         }
     };
 
-    const handleDisableUser = () => {
-        if (userToDisable) {
-            db.updateUser({ id: userToDisable.id, status: 'inactive' });
-            toast({ title: 'نجاح', description: `تم تعطيل المستخدم ${userToDisable.name}.` });
+    const handleToggleUserStatus = () => {
+        if (userToToggleStatus) {
+            const newStatus = userToToggleStatus.status === 'active' ? 'inactive' : 'active';
+            db.updateUser({ id: userToToggleStatus.id, status: newStatus });
+            toast({ title: 'نجاح', description: `تم ${newStatus === 'active' ? 'تفعيل' : 'تعطيل'} المستخدم ${userToToggleStatus.name}.` });
             fetchUsers();
-            setUserToDisable(null);
+            setUserToToggleStatus(null);
         }
     };
 
@@ -486,6 +495,8 @@ export default function UsersPage() {
 
         return byType && bySearch;
     });
+
+    const isDisabling = userToToggleStatus?.status === 'active';
 
     return (
         <>
@@ -529,18 +540,25 @@ export default function UsersPage() {
                 <UserDialog user={selectedUser} mode={dialogMode!} onSave={handleSaveUser} onOpenChange={handleDialogChange} />
             </Dialog>
 
-            {/* Alert Dialog for Disabling User */}
-            <AlertDialog open={!!userToDisable} onOpenChange={(open) => !open && setUserToDisable(null)}>
+            {/* Alert Dialog for Disabling/Enabling User */}
+            <AlertDialog open={!!userToToggleStatus} onOpenChange={(open) => !open && setUserToToggleStatus(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                     <AlertDialogTitle>هل أنت متأكد؟</AlertDialogTitle>
                     <AlertDialogDescription>
-                        سيؤدي هذا إلى تعطيل حساب المستخدم ومنعه من تسجيل الدخول. يمكنك إعادة تفعيله لاحقًا.
+                        {isDisabling
+                         ? 'سيؤدي هذا إلى تعطيل حساب المستخدم ومنعه من تسجيل الدخول. يمكنك إعادة تفعيله لاحقًا.'
+                         : 'سيؤدي هذا إلى إعادة تفعيل حساب المستخدم والسماح له بتسجيل الدخول.'
+                        }
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                     <AlertDialogCancel>إلغاء</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDisableUser} className="bg-yellow-500 hover:bg-yellow-600">تعطيل</AlertDialogAction>
+                    <AlertDialogAction 
+                        onClick={handleToggleUserStatus} 
+                        className={isDisabling ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-green-500 hover:bg-green-600'}>
+                        {isDisabling ? 'تعطيل' : 'تفعيل'}
+                    </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
