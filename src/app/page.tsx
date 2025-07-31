@@ -226,32 +226,23 @@ const ContactSection = () => (
         <h2 className="text-3xl md:text-4xl font-bold text-primary">تواصل معنا</h2>
         <p className="text-muted-foreground mt-2">نحن هنا للإجابة على جميع استفساراتكم.</p>
       </div>
-      <div className="grid md:grid-cols-2 gap-8">
-         <Card className="p-6">
-            <h3 className="text-xl font-bold mb-4">معلومات الاتصال</h3>
+      <div className="flex justify-center">
+         <Card className="p-6 w-full max-w-lg">
+            <h3 className="text-xl font-bold mb-4 text-center">معلومات الاتصال</h3>
             <ul className="space-y-4 text-muted-foreground">
               <li className="flex items-center gap-3">
                 <MapPin className="w-5 h-5 text-primary" />
-                <span>القاهرة، مصر</span>
+                <span>الفيوم</span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="w-5 h-5 text-primary" />
-                <a href="tel:+201234567890" className="hover:text-primary">+20 123 456 7890</a>
+                <a href="tel:+201062084964" className="hover:text-primary" dir="ltr">+20 10 6208 4964</a>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-primary" />
-                <a href="mailto:info@almahirun.com" className="hover:text-primary">info@almahirun.com</a>
+                <a href="mailto:almahroun@gmail.com" className="hover:text-primary">almahroun@gmail.com</a>
               </li>
             </ul>
-        </Card>
-         <Card className="p-6">
-            <h3 className="text-xl font-bold mb-4">أرسل لنا رسالة</h3>
-            <form className="space-y-4">
-                <Input placeholder="الاسم الكامل" />
-                <Input type="email" placeholder="البريد الإلكتروني" />
-                <Textarea placeholder="رسالتك" rows={5} />
-                <Button type="submit" className="w-full">إرسال الرسالة</Button>
-            </form>
         </Card>
       </div>
     </div>
