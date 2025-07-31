@@ -334,33 +334,18 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-[80px]">الصورة</TableHead>
-                        <TableHead>الاسم</TableHead>
-                        <TableHead className="hidden sm:table-cell">النوع</TableHead>
-                        <TableHead>الحالة</TableHead>
-                        <TableHead className="hidden md:table-cell">البريد الإلكتروني</TableHead>
-                        <TableHead className="hidden lg:table-cell">تاريخ التسجيل</TableHead>
                         <TableHead><span className="sr-only">الإجراءات</span></TableHead>
+                        <TableHead className="hidden lg:table-cell">تاريخ التسجيل</TableHead>
+                        <TableHead className="hidden md:table-cell">البريد الإلكتروني</TableHead>
+                        <TableHead>الحالة</TableHead>
+                        <TableHead className="hidden sm:table-cell">النوع</TableHead>
+                        <TableHead>الاسم</TableHead>
+                        <TableHead className="w-[80px]">الصورة</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {users.map((user) => (
                         <TableRow key={user.id}>
-                            <TableCell>
-                                <Avatar className="w-10 h-10 border">
-                                    <AvatarImage src={user.avatar_url} alt={user.name} data-ai-hint="user avatar" />
-                                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                            </TableCell>
-                            <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell className="hidden sm:table-cell">{userTypeMap[user.type]}</TableCell>
-                            <TableCell>
-                                <Badge variant="secondary" className={`status-badge ${statusMap[user.status].className}`}>
-                                    {statusMap[user.status].text}
-                                </Badge>
-                            </TableCell>
-                            <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                            <TableCell className="hidden lg:table-cell">{new Date(user.created_at).toLocaleDateString('ar-EG')}</TableCell>
                             <TableCell>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -394,6 +379,21 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
+                            </TableCell>
+                            <TableCell className="hidden lg:table-cell">{new Date(user.created_at).toLocaleDateString('ar-EG')}</TableCell>
+                            <TableCell className="hidden md:table-cell">{user.email}</TableCell>
+                            <TableCell>
+                                <Badge variant="secondary" className={`status-badge ${statusMap[user.status].className}`}>
+                                    {statusMap[user.status].text}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className="hidden sm:table-cell">{userTypeMap[user.type]}</TableCell>
+                            <TableCell className="font-medium">{user.name}</TableCell>
+                            <TableCell>
+                                <Avatar className="w-10 h-10 border">
+                                    <AvatarImage src={user.avatar_url} alt={user.name} data-ai-hint="user avatar" />
+                                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
                             </TableCell>
                         </TableRow>
                     ))}
