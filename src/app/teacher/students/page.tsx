@@ -8,7 +8,6 @@ import { Search } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { db, User } from '@/lib/data';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const StudentList = ({ students, isLoading }: { students: User[], isLoading: boolean }) => {
@@ -58,7 +57,6 @@ export default function TeacherStudentsPage() {
     const [studentList, setStudentList] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
-    const [activeTab, setActiveTab] = useState('all');
 
     useEffect(() => {
         const fetchStudents = () => {
@@ -72,15 +70,8 @@ export default function TeacherStudentsPage() {
     }, []);
 
     const filteredStudents = studentList.filter(student => {
-        const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                              student.email.toLowerCase().includes(searchTerm.toLowerCase());
-
-        const matchesTab = 
-            activeTab === 'all' ||
-            (activeTab === 'followers' && student.isFollower) ||
-            (activeTab === 'not-followers' && !student.isFollower);
-
-        return matchesSearch && matchesTab;
+        return student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+               student.email.toLowerCase().includes(searchTerm.toLowerCase());
     });
 
     return (
@@ -94,18 +85,11 @@ export default function TeacherStudentsPage() {
                     onChange={e => setSearchTerm(e.target.value)}
                 />
             </div>
-             <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="all">الكل</TabsTrigger>
-                    <TabsTrigger value="followers">المتابعون</TabsTrigger>
-                    <TabsTrigger value="not-followers">غير المتابعين</TabsTrigger>
-                </TabsList>
-                <Card className="mt-4">
-                    <CardContent className="p-0">
-                         <StudentList students={filteredStudents} isLoading={isLoading} />
-                    </CardContent>
-                </Card>
-            </Tabs>
+            <Card className="mt-4">
+                <CardContent className="p-0">
+                    <StudentList students={filteredStudents} isLoading={isLoading} />
+                </CardContent>
+            </Card>
         </div>
     )
 }

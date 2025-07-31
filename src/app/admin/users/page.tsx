@@ -226,10 +226,10 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
                 )}
             </div>
             <DialogFooter className="flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t">
-                <DialogClose asChild>
-                    <Button variant="outline">إغلاق</Button>
+                 <DialogClose asChild>
+                    <Button variant="outline" className="w-full sm:w-auto">إغلاق</Button>
                 </DialogClose>
-                {isEditMode && <Button onClick={handleSave}>حفظ</Button>}
+                {isEditMode && <Button onClick={handleSave} className="w-full sm:w-auto">حفظ</Button>}
             </DialogFooter>
         </DialogContent>
     );
@@ -334,7 +334,7 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead><span className="sr-only">الإجراءات</span></TableHead>
+                        <TableHead>الإجراءات</TableHead>
                         <TableHead className="hidden lg:table-cell">تاريخ التسجيل</TableHead>
                         <TableHead className="hidden md:table-cell">البريد الإلكتروني</TableHead>
                         <TableHead>الحالة</TableHead>
@@ -405,7 +405,7 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
 
 export default function UsersPage() {
     const [allUsers, setAllUsers] = useState<User[]>([]);
-    const [activeTab, setActiveTab] = useState('students');
+    const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
     const { toast } = useToast();
     
@@ -483,12 +483,11 @@ export default function UsersPage() {
     }
 
     const filteredUsers = allUsers.filter(user => {
-        // Admins should not see other admins in this view
-        if (user.type === 'admin') return false;
-
-        const byType = 
+        const byType =
+            activeTab === 'all' ||
             (activeTab === 'students' && user.type === 'student') ||
-            (activeTab === 'teachers' && user.type === 'teacher');
+            (activeTab === 'teachers' && user.type === 'teacher') ||
+            (activeTab === 'admins' && user.type === 'admin');
 
         const bySearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                          user.email.toLowerCase().includes(searchTerm.toLowerCase());
@@ -522,17 +521,19 @@ export default function UsersPage() {
                     </div>
                 </div>
 
-                <Tabs value={activeTab} onValueChange={setActiveTab}>
-                    <TabsList className="grid w-full grid-cols-2">
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="hidden md:block">
+                    <TabsList className="grid w-full grid-cols-4">
+                        <TabsTrigger value="all">الكل</TabsTrigger>
                         <TabsTrigger value="students">الطلاب</TabsTrigger>
                         <TabsTrigger value="teachers">المعلمين</TabsTrigger>
+                        <TabsTrigger value="admins">الأدمن</TabsTrigger>
                     </TabsList>
-                    <Card className="mt-4">
-                        <CardContent className="p-0">
-                           <UserTable users={filteredUsers} onAction={handleAction} />
-                        </CardContent>
-                    </Card>
                 </Tabs>
+                <Card className="mt-4">
+                    <CardContent className="p-0">
+                        <UserTable users={filteredUsers} onAction={handleAction} />
+                    </CardContent>
+                </Card>
             </div>
             
             {/* Dialog for View/Edit/Add User */}
