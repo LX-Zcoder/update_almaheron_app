@@ -144,6 +144,10 @@ export const db = {
             created_at: new Date().toISOString(),
             avatar_url: details.avatar_url || 'https://placehold.co/100x100.png',
             subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            description: details.type === 'teacher' ? 'مدرس جديد، في انتظار تحديث الوصف.' : undefined,
+            specialty: details.type === 'teacher' ? 'تجويد وقراءات' : undefined,
+            achievements: details.type === 'teacher' ? ['حاصل على شهادات متعددة'] : undefined,
+            descriptionStatus: details.type === 'teacher' ? 'approved' : undefined,
         };
         state.users.push(newUser);
         state.currentUserId = newUser.id;
@@ -193,7 +197,11 @@ export const db = {
             status: user.status || 'pending',
             created_at: new Date().toISOString(),
             avatar_url: user.avatar_url || `https://placehold.co/100x100.png`,
-            subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+            subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            description: user.type === 'teacher' ? 'مدرس جديد، في انتظار تحديث الوصف.' : undefined,
+            specialty: user.type === 'teacher' ? 'تجويد وقراءات' : undefined,
+            achievements: user.type === 'teacher' ? ['حاصل على شهادات متعددة'] : undefined,
+            descriptionStatus: user.type === 'teacher' ? 'approved' : undefined,
         };
         state.users.push(newUser);
         setState(state);
@@ -289,13 +297,10 @@ export const db = {
         if (type === 'description') {
             newNotification.payload.oldData = { description: data.oldDescription };
             newNotification.payload.newData = { description: data.description };
+            state.users[teacherIndex].descriptionStatus = 'pending';
         } else { // avatar
             newNotification.payload.oldData = { avatar_url: data.oldAvatarUrl };
             newNotification.payload.newData = { avatar_url: data.avatar_url };
-        }
-
-        if (type === 'description') {
-            state.users[teacherIndex].descriptionStatus = 'pending';
         }
 
         state.notifications.unshift(newNotification);
