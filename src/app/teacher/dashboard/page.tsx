@@ -14,7 +14,8 @@ import {
     TableBody,
     TableCell,
 } from '@/components/ui/table';
-import { db, Session, User } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { Session, User } from '@/lib/types';
 import Loading from '@/app/loading';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -26,6 +27,9 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { useUserData } from '@/hooks/useUser';
+import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
+
 
 const statusMap = {
     approved: { text: 'معتمد', icon: CheckCircle, className: 'text-green-600' },
@@ -34,30 +38,51 @@ const statusMap = {
 }
 
 export default function TeacherDashboardPage() {
-    const [teacher, setTeacher] = useState<User | null>(null);
+    const { userData: teacher, loading: userLoading } = useUserData();
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
     const [stats, setStats] = useState<{followers: number, sessionsThisWeek: number, totalSessions: number} | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isDialogOpen, setDialogOpen] = useState(false);
 
     useEffect(() => {
-        const fetchDashboardData = () => {
-            setIsLoading(true);
-            const currentUser = db.getCurrentUser();
-            if (currentUser && currentUser.type === 'teacher') {
-                setTeacher(currentUser);
-                const sessions = db.getRecentSessions(currentUser.id);
-                setRecentSessions(sessions);
-                const teacherStats = db.getTeacherStats(currentUser.id);
-                setStats(teacherStats);
-            }
-            setIsLoading(false);
-        };
-        // Simulate fetch
-        setTimeout(fetchDashboardData, 300);
-    }, []);
+        if (!teacher) return;
+        
+        // Fetch stats
+        const unsubStats = onSnapshot(doc(db, "users", teacher.uid), (doc) => {
+            const data = doc.data();
+            // In a real app, followers might be a subcollection count or a field.
+            // For now, we'll assume it's not available in real-time this way.
+        });
 
-    if (isLoading || !teacher) {
+        // Fetch recent sessions
+        const sessionsQuery = query(
+            collection(db, 'sessions'), 
+            where('teacherId', '==', teacher.uid),
+            orderBy('createdAt', 'desc'),
+            limit(5)
+        );
+        const unsubSessions = onSnapshot(sessionsQuery, (snapshot) => {
+            const sessionsData = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}) as Session);
+            setRecentSessions(sessionsData);
+        });
+
+        // Fetch user count for stats (as a proxy for followers)
+         const usersQuery = query(collection(db, 'users'), where('followedTeachers', 'array-contains', teacher.uid));
+         const unsubFollowers = onSnapshot(usersQuery, (snapshot) => {
+             setStats(prev => ({...prev!, followers: snapshot.size}));
+         });
+
+        setIsLoading(false);
+
+        return () => {
+            unsubStats();
+            unsubSessions();
+            unsubFollowers();
+        }
+
+    }, [teacher]);
+
+    if (userLoading || isLoading || !teacher) {
         return <Loading />
     }
 
@@ -142,7 +167,7 @@ export default function TeacherDashboardPage() {
                                     {recentSessions.map((session) => (
                                         <TableRow key={session.id}>
                                             <TableCell className="font-medium">{session.title}</TableCell>
-                                            <TableCell className="hidden sm:table-cell">{new Date(session.date || '').toLocaleDateString('ar-EG')}</TableCell>
+                                            <TableCell className="hidden sm:table-cell">{new Date(session.createdAt.toDate()).toLocaleDateString('ar-EG')}</TableCell>
                                             <TableCell>{session.listeners || 0}</TableCell>
                                             <TableCell>
                                                 <Badge variant={session.status === 'active' ? 'default' : 'secondary'}>{session.status === 'active' ? 'نشطة' : 'منتهية'}</Badge>

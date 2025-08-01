@@ -30,10 +30,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
-import { db } from '@/lib/data';
+import { auth, db, storage } from '@/lib/firebase';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import Loading from '@/app/loading';
+import { UserRole } from '@/lib/types';
 
-
+// Schemas remain the same as they validate form input
 const loginSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني المدخل غير صحيح." }),
   password: z.string().min(1, { message: "كلمة المرور مطلوبة" }),
@@ -52,7 +56,6 @@ const registerSchema = z.object({
     path: ["profileImage"],
 });
 
-
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
 
@@ -67,7 +70,6 @@ export default function AuthPage() {
     </div>
   );
 }
-
 
 function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
   const { toast } = useToast();
@@ -85,41 +87,47 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     setIsSubmitting(true);
-    // Simulate network delay
-    await new Promise(res => setTimeout(res, 500));
-    const { user, error } = db.login(values.email, values.password);
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-    if (error || !user) {
-        toast({
-            title: "خطأ في تسجيل الدخول",
-            description: error || "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
-            variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-    }
-
-    toast({
-        title: `مرحباً بعودتك، ${user.name}!`,
+      // Get user role from Firestore
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      if (!userDoc.exists()) {
+        throw new Error("لم يتم العثور على بيانات المستخدم.");
+      }
+      const userData = userDoc.data();
+      
+      toast({
+        title: `مرحباً بعودتك، ${userData.name}!`,
         className: 'bg-green-600 text-white',
-    });
+      });
     
-    switch (user.type) {
+      // Redirect based on role
+      switch (userData.type) {
         case 'admin':
-            router.push('/admin/dashboard');
-            break;
+          router.push('/admin/dashboard');
+          break;
         case 'teacher':
-            router.push('/teacher/dashboard');
-            break;
+          router.push('/teacher/dashboard');
+          break;
         case 'student':
-            router.push('/student/dashboard');
-            break;
+          router.push('/student/dashboard');
+          break;
         default:
-            router.push('/');
+          router.push('/');
+      }
+    } catch (error: any) {
+      console.error("Login Error:", error);
+      toast({
+        title: "خطأ في تسجيل الدخول",
+        description: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        variant: "destructive",
+      });
+      setIsSubmitting(false);
     }
-    // No need to set isSubmitting to false, as we are navigating away
   }
-  
+
   function PasswordField({ name, label, placeholder }: { name: "password", label: string, placeholder: string }) {
     const { control } = useFormContext();
     const [showPassword, setShowPassword] = useState(false);
@@ -220,46 +228,64 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   async function onSubmit(values: z.infer<typeof registerSchema>) {
     setIsLoading(true);
     
-    // Simulate network delay
-    await new Promise(res => setTimeout(res, 1000));
-    
-    const { user, error } = db.register({
-      name: values.fullName,
-      email: values.email,
-      phone: values.phoneNumber,
-      type: values.userType,
-      avatar_url: preview || 'https://placehold.co/100x100.png',
-      gender: values.gender,
-      // password is not stored in mock db, but passed for validation
-    });
+    try {
+        // 1. Create user in Firebase Auth
+        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
 
-    if (error || !user) {
+        // 2. Upload profile image to Firebase Storage
+        const storageRef = ref(storage, `avatars/${user.uid}/profile.jpg`);
+        await uploadString(storageRef, preview!, 'data_url');
+        const avatarUrl = await getDownloadURL(storageRef);
+        
+        // 3. Create user document in Firestore
+        const userDocRef = doc(db, 'users', user.uid);
+        await setDoc(userDocRef, {
+            name: values.fullName,
+            email: values.email,
+            phone: values.phoneNumber,
+            type: values.userType,
+            avatarUrl: avatarUrl,
+            gender: values.gender,
+            status: 'active',
+            createdAt: serverTimestamp(),
+            // Add other fields based on user type
+            ...(values.userType === 'student' && {
+                subscriptionEndDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+            }),
+            ...(values.userType === 'teacher' && {
+                description: 'مدرس جديد، في انتظار تحديث الوصف.',
+                specialty: 'تجويد وقراءات',
+                achievements: ['حاصل على شهادات متعددة'],
+                descriptionStatus: 'approved',
+            })
+        });
+
+        toast({
+            title: "تم إنشاء الحساب بنجاح!",
+            description: "جاري توجيهك إلى لوحة التحكم...",
+            className: "bg-green-600 border-green-600 text-white",
+        });
+
+        // 4. Redirect user
+        switch (values.userType) {
+            case 'student':
+                router.push('/student/dashboard');
+                break;
+            case 'teacher':
+                router.push('/teacher/dashboard');
+                break;
+            default:
+                router.push('/');
+        }
+    } catch (error: any) {
+        console.error("Registration Error:", error);
         toast({
             title: "خطأ في التسجيل",
-            description: error || "حدث خطأ غير متوقع.",
+            description: error.code === 'auth/email-already-in-use' ? 'هذا البريد الإلكتروني مستخدم بالفعل.' : 'حدث خطأ غير متوقع.',
             variant: "destructive",
         });
         setIsLoading(false);
-        return;
-    }
-    
-    toast({
-        title: "تم إنشاء الحساب بنجاح!",
-        description: "جاري توجيهك إلى لوحة التحكم...",
-        className: "bg-green-600 border-green-600 text-white",
-    });
-
-    // The user is now "logged in" via the mock db's currentUser state
-    // Now we can route them
-    switch (user.type) {
-        case 'student':
-            router.push('/student/dashboard');
-            break;
-        case 'teacher':
-            router.push('/teacher/dashboard');
-            break;
-        default:
-            router.push('/'); // Fallback
     }
   }
   
@@ -300,7 +326,6 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         />
     );
   }
-
 
   return (
     <Card className="w-full max-w-md">

@@ -37,8 +37,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
+import { useUserData } from '@/hooks/useUser';
+import { auth } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
 
 
 const menuItems = [
@@ -80,29 +82,23 @@ function TeacherLayoutContent({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const { userData, loading } = useUserData();
   const router = useRouter();
+  const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
-  const [teacher, setTeacher] = React.useState<User | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
-
+  
   React.useEffect(() => {
-    const checkUser = () => {
-        const currentUser = db.getCurrentUser();
-        if (currentUser && currentUser.type === 'teacher') {
-            setTeacher(currentUser);
-            if (currentUser.subscription_end_date && new Date(currentUser.subscription_end_date) < new Date()) {
-                router.push('/subscription/expired');
-            }
-        } else {
-            setTimeout(() => router.push('/auth'), 0);
-        }
-        setIsLoading(false);
+    if (!loading && (!userData || userData.type !== 'teacher')) {
+        router.push('/auth');
     }
-    checkUser();
-  }, [router]);
+  }, [userData, loading, router]);
 
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/auth');
+  }
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
@@ -122,7 +118,7 @@ function TeacherLayoutContent({
     }
   }
 
-   if (isLoading || !teacher) {
+  if (loading || !userData || userData.type !== 'teacher') {
     return <Loading />;
   }
 
@@ -155,10 +151,10 @@ function TeacherLayoutContent({
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
-                             <Link href="/auth" onClick={() => db.logout()}>
+                             <button onClick={handleLogout} className="w-full">
                                 <LogOut />
                                 <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
-                            </Link>
+                            </button>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
@@ -184,13 +180,13 @@ function TeacherLayoutContent({
                         <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                             <Avatar className="h-9 w-9">
-                            <AvatarImage src={teacher.avatar_url} alt={teacher.name} data-ai-hint="teacher avatar" />
-                            <AvatarFallback>{teacher.name.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={userData.avatarUrl} alt={userData.name} data-ai-hint="teacher avatar" />
+                            <AvatarFallback>{userData.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuLabel>{teacher.name}</DropdownMenuLabel>
+                            <DropdownMenuLabel>{userData.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                              <DropdownMenuItem asChild>
                                 <Link href="/teacher/profile">
@@ -199,11 +195,9 @@ function TeacherLayoutContent({
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                                 <Link href="/auth" onClick={() => db.logout()}>
-                                    <LogOut className="mr-2 h-4 w-4" />
-                                    <span>تسجيل الخروج</span>
-                                </Link>
+                            <DropdownMenuItem onClick={handleLogout}>
+                                <LogOut className="mr-2 h-4 w-4" />
+                                <span>تسجيل الخروج</span>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
@@ -224,3 +218,4 @@ export default function TeacherLayout({
 }) {
   return <SidebarProvider><TeacherLayoutContent>{children}</TeacherLayoutContent></SidebarProvider>;
 }
+

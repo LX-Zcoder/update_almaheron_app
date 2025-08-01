@@ -9,13 +9,16 @@ import { Search, Plus, Check, Loader2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { db, Teacher, User } from '@/lib/data';
+import { User } from '@/lib/types';
+import { db } from '@/lib/firebase';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { useUserData } from '@/hooks/useUser';
+import { collection, query, where, onSnapshot, doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 
 
-const TeacherList = ({ teachers, isLoading, onFollowToggle, studentId, followingInProgress }: { teachers: Teacher[], isLoading: boolean, onFollowToggle: (teacherId: string) => void, studentId: string | null, followingInProgress: string | null }) => {
+const TeacherList = ({ teachers, isLoading, onFollowToggle, student, followingInProgress }: { teachers: User[], isLoading: boolean, onFollowToggle: (teacherId: string) => void, student: User | null, followingInProgress: string | null }) => {
     if (isLoading) {
         return (
             <div className="space-y-4 p-4">
@@ -36,33 +39,37 @@ const TeacherList = ({ teachers, isLoading, onFollowToggle, studentId, following
         onFollowToggle(teacherId);
     }
 
+    const isFollowing = (teacherId: string) => {
+        return student?.followedTeachers?.includes(teacherId);
+    }
+
     return (
         <div className="space-y-0">
             {teachers.map((teacher, index) => (
-                <div key={teacher.id}>
+                <div key={teacher.uid}>
                     <div className="flex items-center justify-between gap-4 p-3 hover:bg-muted/50 transition-colors">
                         <Button 
-                            variant={teacher.isFollowing ? "secondary" : "default"} 
+                            variant={isFollowing(teacher.uid) ? "secondary" : "default"} 
                             size="sm"
-                            onClick={(e) => handleFollowClick(e, teacher.id)}
-                            disabled={followingInProgress === teacher.id}
+                            onClick={(e) => handleFollowClick(e, teacher.uid)}
+                            disabled={followingInProgress === teacher.uid}
                         >
-                            {followingInProgress === teacher.id ? (
+                            {followingInProgress === teacher.uid ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : teacher.isFollowing ? (
+                            ) : isFollowing(teacher.uid) ? (
                                 <Check className="ml-1 h-4 w-4" />
                             ) : (
                                 <Plus className="ml-1 h-4 w-4" />
                             )}
-                            {teacher.isFollowing ? 'تتابعه' : 'متابعة'}
+                            {isFollowing(teacher.uid) ? 'تتابعه' : 'متابعة'}
                         </Button>
-                        <Link href={`/student/teachers/${teacher.id}`} className="flex flex-1 items-center gap-4 justify-end text-right">
+                        <Link href={`/student/teachers/${teacher.uid}`} className="flex flex-1 items-center gap-4 justify-end text-right">
                             <div>
                                 <h3 className="font-semibold">{teacher.name}</h3>
                                 <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
                             </div>
                             <Avatar className="h-12 w-12">
-                                <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
+                                <AvatarImage src={teacher.avatarUrl} alt={teacher.name} data-ai-hint="teacher avatar" />
                                 <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Link>
@@ -75,56 +82,61 @@ const TeacherList = ({ teachers, isLoading, onFollowToggle, studentId, following
 };
 
 export default function TeachersPage() {
-    const [teacherList, setTeacherList] = useState<Teacher[]>([]);
+    const { userData: student, loading: userLoading } = useUserData();
+    const [teacherList, setTeacherList] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [activeTab, setActiveTab] = useState('all');
-    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [followingInProgress, setFollowingInProgress] = useState<string | null>(null);
     const { toast } = useToast();
 
-    const fetchTeachers = useCallback(() => {
-        setIsLoading(true);
-        const user = db.getCurrentUser();
-        if (user && user.type === 'student') {
-            setCurrentUser(user);
-            const teachers = db.getTeachers(user.id);
-            setTeacherList(teachers);
-        }
-        setIsLoading(false);
-    }, []);
-
     useEffect(() => {
-        fetchTeachers();
-    }, [fetchTeachers]);
+        const q = query(collection(db, 'users'), where('type', '==', 'teacher'));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const teachersData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() }) as User);
+            setTeacherList(teachersData);
+            setIsLoading(false);
+        });
+        return () => unsubscribe();
+    }, []);
     
-    const handleFollowToggle = (teacherId: string) => {
-        if (!currentUser) return;
+    const handleFollowToggle = async (teacherId: string) => {
+        if (!student) return;
         setFollowingInProgress(teacherId);
         
-        setTimeout(() => {
-            const isCurrentlyFollowing = teacherList.find(t => t.id === teacherId)?.isFollowing;
-            db.toggleFollowTeacher(currentUser.id, teacherId);
-            
-            toast({
-                title: isCurrentlyFollowing ? 'تم إلغاء المتابعة' : 'تمت المتابعة بنجاح!',
-            });
+        const studentRef = doc(db, 'users', student.uid);
+        const isCurrentlyFollowing = student.followedTeachers?.includes(teacherId);
 
-            // Re-fetch to get updated follow status
-            const updatedTeachers = db.getTeachers(currentUser.id);
-            setTeacherList(updatedTeachers);
+        try {
+            if (isCurrentlyFollowing) {
+                await updateDoc(studentRef, {
+                    followedTeachers: arrayRemove(teacherId)
+                });
+                toast({ title: 'تم إلغاء المتابعة' });
+            } else {
+                await updateDoc(studentRef, {
+                    followedTeachers: arrayUnion(teacherId)
+                });
+                toast({ title: 'تمت المتابعة بنجاح!' });
+            }
+        } catch (error) {
+            console.error("Follow toggle error: ", error);
+            toast({ title: 'خطأ', description: 'لم نتمكن من إتمام العملية.', variant: 'destructive' });
+        } finally {
             setFollowingInProgress(null);
-        }, 500);
+        }
     };
 
     const filteredTeachers = teacherList.filter(teacher => {
         const matchesSearch = teacher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                              teacher.specialty.toLowerCase().includes(searchTerm.toLowerCase());
+                              teacher.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
+
+        const isFollowing = student?.followedTeachers?.includes(teacher.uid);
 
         const matchesTab = 
             activeTab === 'all' ||
-            (activeTab === 'following' && teacher.isFollowing) ||
-            (activeTab === 'not-following' && !teacher.isFollowing);
+            (activeTab === 'following' && isFollowing) ||
+            (activeTab === 'not-following' && !isFollowing);
 
         return matchesSearch && matchesTab;
     });
@@ -150,9 +162,9 @@ export default function TeachersPage() {
                     <CardContent className="p-0">
                          <TeacherList 
                             teachers={filteredTeachers} 
-                            isLoading={isLoading} 
+                            isLoading={isLoading || userLoading} 
                             onFollowToggle={handleFollowToggle}
-                            studentId={currentUser?.id || null}
+                            student={student}
                             followingInProgress={followingInProgress}
                          />
                     </CardContent>

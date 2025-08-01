@@ -5,12 +5,16 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Users, BookCopy, BarChart3 } from 'lucide-react';
-import { db, Session, User } from '@/lib/data';
+import { Users, BookCopy, BarChart3, Loader2 } from 'lucide-react';
+import { Session, User } from '@/lib/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Link from 'next/link';
 import Loading from '@/app/loading';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useUserData } from '@/hooks/useUser';
+import { db } from '@/lib/firebase';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
+
 
 type Stats = {
     followedTeachers: number;
@@ -18,17 +22,17 @@ type Stats = {
     dailyAverage: string;
 }
 
-function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string }) {
+function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: any }) {
     if (!subscriptionEndDate) {
         return null;
     }
-    const endDate = new Date(subscriptionEndDate);
+    const endDate = subscriptionEndDate.toDate();
     const now = new Date();
-    const totalDays = 30; // Assuming a 30-day subscription for the circle's fullness
+    const totalDays = 30;
     const daysRemaining = Math.max(0, Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
 
     const percentage = (daysRemaining / totalDays) * 100;
-    const circumference = 2 * Math.PI * 45; // 2 * pi * r
+    const circumference = 2 * Math.PI * 45;
     const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
     return (
@@ -37,7 +41,6 @@ function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string 
                 <TooltipTrigger asChild>
                     <div className="relative h-24 w-24">
                         <svg className="w-full h-full" viewBox="0 0 100 100">
-                            {/* Background circle */}
                             <circle
                                 className="text-gray-200 dark:text-gray-700"
                                 strokeWidth="10"
@@ -47,7 +50,6 @@ function ValidityCircle({ subscriptionEndDate }: { subscriptionEndDate?: string 
                                 cx="50"
                                 cy="50"
                             />
-                            {/* Progress circle */}
                             <circle
                                 className="text-primary"
                                 strokeWidth="10"
@@ -97,32 +99,50 @@ const StatCard = ({ title, value, icon: Icon, href, isLoading }: { title: string
 
 
 export default function StudentDashboardPage() {
-    const [student, setStudent] = useState<User | null>(null);
+    const { userData: student, loading: userLoading } = useUserData();
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
     const [stats, setStats] = useState<Stats | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        const fetchDashboardData = () => {
-            setIsLoading(true);
-            const currentUser = db.getCurrentUser();
-            
-            if (currentUser && currentUser.type === 'student') {
-                setStudent(currentUser);
-                const sessions = db.getFollowedTeachersSessions(currentUser.id);
-                const fetchedStats = db.getStudentStats(currentUser.id);
-                setRecentSessions(sessions.filter(s => s.status === 'active'));
-                setStats(fetchedStats);
-            }
+        if (!student || !student.followedTeachers || student.followedTeachers.length === 0) {
             setIsLoading(false);
-        };
+            setStats({ followedTeachers: 0, sessionsThisWeek: 0, dailyAverage: '0' });
+            return;
+        }
 
-        // Simulate fetch
-        setTimeout(fetchDashboardData, 300);
-    }, []);
+        const unsubscribers: (() => void)[] = [];
+        
+        // Fetch sessions
+        const sessionsQuery = query(collection(db, 'sessions'), where('teacherId', 'in', student.followedTeachers), where('status', '==', 'active'));
+        const unsubSessions = onSnapshot(sessionsQuery, (snapshot) => {
+            const sessionsData = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}) as Session);
+            setRecentSessions(sessionsData);
+        });
+        unsubscribers.push(unsubSessions);
+        
+        // Calculate stats
+        const weekAgo = new Date();
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        
+        const weeklySessionsQuery = query(collection(db, 'sessions'), where('teacherId', 'in', student.followedTeachers), where('createdAt', '>=', weekAgo));
+        const unsubWeeklySessions = onSnapshot(weeklySessionsQuery, (snapshot) => {
+             setStats({
+                followedTeachers: student.followedTeachers?.length ?? 0,
+                sessionsThisWeek: snapshot.size,
+                dailyAverage: '0 د' // Placeholder
+            });
+        });
+        unsubscribers.push(unsubWeeklySessions);
+
+        setIsLoading(false);
+
+        return () => unsubscribers.forEach(unsub => unsub());
+
+    }, [student]);
 
 
-    if (isLoading) {
+    if (userLoading || isLoading) {
         return <Loading />;
     }
     
@@ -144,7 +164,7 @@ export default function StudentDashboardPage() {
                         <h2 className="text-xl font-bold">مرحباً {student.name}</h2>
                     </div>
                      <div className="flex-shrink-0">
-                        <ValidityCircle subscriptionEndDate={student.subscription_end_date} />
+                        <ValidityCircle subscriptionEndDate={student.subscriptionEndDate} />
                     </div>
                 </CardContent>
             </Card>
@@ -178,16 +198,16 @@ export default function StudentDashboardPage() {
                                 <div key={session.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50">
                                     <div className="flex items-center gap-3">
                                         <Avatar className="h-10 w-10 border">
-                                            <AvatarImage src={session.teacher?.avatar_url} alt={session.teacher?.name} data-ai-hint="teacher avatar" />
-                                            <AvatarFallback>{session.teacher?.name.charAt(0)}</AvatarFallback>
+                                            <AvatarImage src={session.teacherAvatar} alt={session.teacherName} data-ai-hint="teacher avatar" />
+                                            <AvatarFallback>{session.teacherName.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div>
                                             <p className="font-semibold text-sm">{session.title}</p>
-                                            <p className="text-xs text-muted-foreground">بواسطة {session.teacher?.name} &bull; {session.time}</p>
+                                            <p className="text-xs text-muted-foreground">بواسطة {session.teacherName}</p>
                                         </div>
                                     </div>
-                                    <Button asChild variant="default" size="sm" disabled={!session.session_link}>
-                                        <a href={session.session_link} target="_blank" rel="noopener noreferrer">
+                                    <Button asChild variant="default" size="sm" disabled={!session.sessionLink}>
+                                        <a href={session.sessionLink} target="_blank" rel="noopener noreferrer">
                                             انضم الآن
                                         </a>
                                     </Button>

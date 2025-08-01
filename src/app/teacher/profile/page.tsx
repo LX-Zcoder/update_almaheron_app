@@ -10,8 +10,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { ChevronLeft, Camera, Loader2, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
+import { useUserData } from '@/hooks/useUser';
+import { db, storage } from '@/lib/firebase';
+import { doc, updateDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { User } from '@/lib/types';
+
 
 const SettingsListItem = ({ label, value, onClick, disabled = false }: { label: string, value?: string, onClick: () => void, disabled?: boolean }) => (
     <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed" disabled={disabled}>
@@ -42,30 +47,23 @@ function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest 
 }
 
 export default function TeacherProfilePage() {
+    const { userData: teacher, loading: pageIsLoading } = useUserData();
     const [view, setView] = useState('main'); // 'main', 'personal', 'security'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description', 'password'
     
-    const [teacher, setTeacher] = useState<User | null>(null);
     const [tempData, setTempData] = useState<Partial<User>>({});
     const [newPassword, setNewPassword] = useState('');
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
 
     const [isLoading, setIsLoading] = useState(false);
-    const [pageIsLoading, setPageIsLoading] = useState(true);
     const { toast } = useToast();
     
      useEffect(() => {
-        const fetchUser = () => {
-            setPageIsLoading(true);
-            const currentUser = db.getCurrentUser();
-            if (currentUser && currentUser.type === 'teacher') {
-                setTeacher(currentUser);
-                setAvatarPreview(currentUser.avatar_url);
-            }
-            setPageIsLoading(false);
-        };
-        fetchUser();
-    }, []);
+        if (teacher) {
+            setAvatarPreview(teacher.avatarUrl);
+        }
+    }, [teacher]);
 
     const handleSave = async (field: keyof User | 'password') => {
         if (!teacher) return;
@@ -73,12 +71,12 @@ export default function TeacherProfilePage() {
 
         try {
             if (field === 'password') {
-                await db.updateAuthUser({ password: newPassword });
-                 toast({ title: "تم تحديث كلمة المرور بنجاح!", className: "bg-green-600 text-white" });
+                // Password change should be handled via Firebase Auth functions
+                toast({ title: "ميزة تغيير كلمة المرور قيد التطوير", variant: "default" });
             } else {
                  const updatePayload: Partial<User> = { [field]: tempData[field] };
-                 await db.updateUser({ id: teacher.id, ...updatePayload });
-                 setTeacher(prev => prev ? { ...prev, ...updatePayload } : null);
+                 const userRef = doc(db, 'users', teacher.uid);
+                 await updateDoc(userRef, updatePayload);
                  toast({ title: "تم حفظ التغييرات بنجاح!", className: "bg-green-600 text-white" });
             }
         } catch(e) {
@@ -94,50 +92,75 @@ export default function TeacherProfilePage() {
     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            setAvatarFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setAvatarPreview(reader.result as string);
-                setTempData(prev => ({...prev, avatar_url: reader.result as string}));
             };
             reader.readAsDataURL(file);
         }
     };
     
-    const handleChangeRequest = async (field: 'description' | 'avatar_url') => {
+    const handleChangeRequest = async (field: 'description' | 'avatar') => {
         if (!teacher) return;
         setIsLoading(true);
         
-        let updateData;
-        let changeType: 'description' | 'avatar' = field === 'description' ? 'description' : 'avatar';
-
-        if (field === 'description') {
-            updateData = { 
-                description: tempData.description,
-                oldDescription: teacher.description 
-            };
-        } else { // avatar_url
-            updateData = { 
-                avatar_url: avatarPreview,
-                oldAvatarUrl: teacher.avatar_url
-            };
-        }
-
         try {
-            db.createChangeRequest(teacher.id, changeType, updateData);
-            const updatedTeacher = db.getUserById(teacher.id); // Re-fetch user to get updated status
-            setTeacher(updatedTeacher || null);
+            let payload: any = {
+                type: field,
+                teacherId: teacher.uid,
+                oldData: {},
+                newData: {},
+            };
+            let title = '';
+
+            if (field === 'description') {
+                payload.oldData = { description: teacher.description };
+                payload.newData = { description: tempData.description };
+                title = `طلب تحديث الوصف`;
+                const userRef = doc(db, 'users', teacher.uid);
+                await updateDoc(userRef, { descriptionStatus: 'pending' });
+
+            } else { // avatar
+                if(!avatarFile || !avatarPreview) {
+                    toast({title: "خطأ", description: "الرجاء اختيار صورة.", variant: 'destructive'});
+                    setIsLoading(false);
+                    return;
+                }
+                const storageRef = ref(storage, `change-requests/${teacher.uid}/${Date.now()}_${avatarFile.name}`);
+                await uploadString(storageRef, avatarPreview, 'data_url');
+                const newAvatarUrl = await getDownloadURL(storageRef);
+                
+                payload.oldData = { avatarUrl: teacher.avatarUrl };
+                payload.newData = { avatarUrl: newAvatarUrl };
+                title = `طلب تحديث الصورة الشخصية`;
+            }
+
+            await addDoc(collection(db, 'notifications'), {
+                sender: { uid: teacher.uid, name: teacher.name, avatar: teacher.avatarUrl },
+                createdAt: serverTimestamp(),
+                type: 'approval_request',
+                title: title,
+                details: `قام المعلم ${teacher.name} بطلب تحديث.`,
+                isRead: false,
+                payload: payload
+            });
+
             toast({
                 title: "تم إرسال طلب التغيير بنجاح",
                 description: "طلبك قيد المراجعة من قبل الإدارة.",
                 className: "bg-blue-600 border-blue-600 text-white",
             });
+
         } catch (e: any) {
+            console.error("Change Request Error: ", e);
             toast({ title: "حدث خطأ", description: e.message, variant: 'destructive' });
         }
        
         setIsLoading(false);
         setEditingField(null);
         setTempData({});
+        setAvatarFile(null);
     };
 
     const handleEditClick = (field: keyof User | 'password' | 'description') => {
@@ -181,17 +204,17 @@ export default function TeacherProfilePage() {
             switch(editingField) {
                 case 'name':
                     title = 'تعديل الاسم الكامل';
-                    fieldComponent = <Input defaultValue={tempData.name} onChange={(e) => setTempData(p => ({...p, name: e.target.value}))} />;
+                    fieldComponent = <Input defaultValue={tempData.name || teacher.name} onChange={(e) => setTempData(p => ({...p, name: e.target.value}))} />;
                     onSaveHandler = () => handleSave('name');
                     break;
                 case 'phone':
                      title = 'تعديل رقم الهاتف';
-                    fieldComponent = <Input type="tel" defaultValue={tempData.phone} onChange={(e) => setTempData(p => ({...p, phone: e.target.value}))} />;
+                    fieldComponent = <Input type="tel" defaultValue={tempData.phone || teacher.phone} onChange={(e) => setTempData(p => ({...p, phone: e.target.value}))} />;
                     onSaveHandler = () => handleSave('phone');
                     break;
                 case 'description':
                      title = 'تعديل الوصف المهني';
-                    fieldComponent = <Textarea rows={6} defaultValue={(teacher as any).description} onChange={(e) => setTempData(p => ({...p, description: e.target.value}))} />;
+                    fieldComponent = <Textarea rows={6} defaultValue={tempData.description || teacher.description} onChange={(e) => setTempData(p => ({...p, description: e.target.value}))} />;
                     isChangeReq = true;
                     onSaveHandler = () => handleChangeRequest('description');
                     break;
@@ -232,8 +255,8 @@ export default function TeacherProfilePage() {
                             </Button>
                             <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                         </div>
-                        {tempData.avatar_url && (
-                             <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar_url')} disabled={isLoading}>
+                        {avatarFile && (
+                             <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar')} disabled={isLoading}>
                                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إرسال طلب تغيير الصورة'}
                              </Button>
                         )}
@@ -303,3 +326,4 @@ export default function TeacherProfilePage() {
         </div>
     );
 }
+

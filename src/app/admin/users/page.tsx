@@ -20,16 +20,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-    Card,
-    CardContent
-} from '@/components/ui/card';
-import {
-    Tabs,
-    TabsContent,
-    TabsList,
-    TabsTrigger,
-} from '@/components/ui/tabs';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Dialog,
     DialogContent,
@@ -50,15 +42,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import { db, User, Code } from '@/lib/data';
 import { Switch } from '@/components/ui/switch';
+import { User, Code } from '@/lib/types';
+import { db } from '@/lib/firebase';
+import { collection, query, onSnapshot, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 
 
 const statusMap: { [key: string]: { text: string; className: string } } = {
@@ -82,7 +75,7 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
     if (!user) return null;
 
     const [editedUser, setEditedUser] = useState<Partial<User>>(user);
-    const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatar_url || null);
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatarUrl || null);
     const [isUnlimited, setIsUnlimited] = useState(true);
     const [validity, setValidity] = useState(30);
 
@@ -97,15 +90,16 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
             reader.onloadend = () => {
                 const newAvatarUrl = reader.result as string;
                 setAvatarPreview(newAvatarUrl);
-                setEditedUser(prev => ({ ...prev, avatar_url: newAvatarUrl }));
+                setEditedUser(prev => ({ ...prev, avatarUrl: newAvatarUrl }));
             };
             reader.readAsDataURL(file);
         }
     };
 
     const handleSave = () => {
-        const finalValidity = isUnlimited ? -1 : validity;
-        onSave({ ...editedUser, code_validity: finalValidity } as any);
+        // onSave({ ...editedUser, code_validity: finalValidity } as any);
+        // This will be handled by a cloud function or backend logic
+        console.log("Saving user... (Cloud function needed)");
     };
     
     const isEditMode = mode === 'edit' || mode === 'add';
@@ -139,7 +133,7 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
                 {!isEditMode && (
                      <div className="flex items-center gap-4">
                         <Avatar className="h-16 w-16">
-                            <AvatarImage src={editedUser.avatar_url} />
+                            <AvatarImage src={editedUser.avatarUrl} />
                             <AvatarFallback>{editedUser.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div className="grid gap-2 flex-1">
@@ -151,21 +145,21 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
                 
                 <div className="grid gap-2">
                     <Label htmlFor="name">الاسم</Label>
-                    <Input id="name" value={editedUser.name} readOnly={!isEditMode} onChange={e => handleInputChange('name', e.target.value)} />
+                    <Input id="name" value={editedUser.name} readOnly={!isEditMode} onChange={e => handleInputChange('name', e.target.value as keyof User)} />
                 </div>
                 <div className="grid gap-2">
                     <Label htmlFor="email">البريد الإلكتروني</Label>
-                    <Input id="email" value={editedUser.email} readOnly={!isEditMode} onChange={e => handleInputChange('email', e.target.value)} />
+                    <Input id="email" value={editedUser.email} readOnly={!isEditMode} onChange={e => handleInputChange('email', e.target.value as keyof User)} />
                 </div>
                  {isEditMode && mode === 'add' && (
                     <div className="grid gap-2">
                         <Label htmlFor="password">كلمة المرور</Label>
-                        <Input id="password" type="password" value={(editedUser as any).password || ''} onChange={e => setEditedUser(p => ({...p, password: e.target.value}))} />
+                        <Input id="password" type="password" onChange={e => setEditedUser(p => ({...p, password: e.target.value}))} />
                     </div>
                 )}
                 <div className="grid gap-2">
                     <Label htmlFor="phone">رقم الهاتف</Label>
-                    <Input id="phone" value={editedUser.phone} readOnly={!isEditMode} onChange={e => handleInputChange('phone', e.target.value)} />
+                    <Input id="phone" value={editedUser.phone} readOnly={!isEditMode} onChange={e => handleInputChange('phone', e.target.value as keyof User)} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-2">
@@ -218,10 +212,10 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
                         )}
                     </div>
                 )}
-                 {!isEditMode && editedUser.created_at && (
+                 {!isEditMode && editedUser.createdAt && (
                     <div className="grid gap-2">
                         <Label>تاريخ الإنشاء</Label>
-                        <Input value={new Date(editedUser.created_at).toLocaleString('ar-EG')} readOnly />
+                        <Input value={new Date(editedUser.createdAt.toDate()).toLocaleString('ar-EG')} readOnly />
                     </div>
                 )}
             </div>
@@ -235,98 +229,8 @@ function UserDialog({ user, mode, onSave, onOpenChange }: { user: Partial<User> 
     );
 }
 
-function AddCodeDialog() {
-    const [open, setOpen] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const [newCode, setNewCode] = useState<Partial<Code>>({
-        code: generateCode(),
-        type: 'student',
-        validity: 30,
-    });
-    const { toast } = useToast();
-
-    const handleAddCode = async () => {
-        setIsLoading(true);
-        await new Promise(res => setTimeout(res, 500));
-        const result = db.addCode(newCode);
-        if (result.error) {
-            toast({ title: 'خطأ', description: 'لم يتم إضافة الكود.', variant: 'destructive' });
-        } else {
-            toast({ title: 'نجاح', description: 'تم إضافة الكود بنجاح.', className: 'bg-green-600 text-white' });
-            setOpen(false);
-        }
-        setIsLoading(false);
-    };
-    
-    return (
-        <Dialog open={open} onOpenChange={(isOpen) => {
-            setOpen(isOpen);
-            if (isOpen) {
-                setNewCode({
-                    code: generateCode(),
-                    type: 'student',
-                    validity: 30,
-                });
-            }
-        }}>
-            <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 gap-1 flex-1">
-                    <Ticket className="h-3.5 w-3.5" />
-                    <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                        إضافة كود دعوة
-                    </span>
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>إضافة كود دعوة جديد</DialogTitle>
-                    <DialogDescription>
-                        سيتم إنشاء كود جديد يمكن للمستخدمين استخدامه للانضمام.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="code">الكود</Label>
-                        <Input id="code" value={newCode.code} readOnly />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="type">نوع المستخدم</Label>
-                        <Select
-                            value={newCode.type}
-                            onValueChange={(value) => setNewCode({ ...newCode, type: value as Code['type'] })}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="اختر النوع" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="student">طالب</SelectItem>
-                                <SelectItem value="teacher">معلم</SelectItem>
-                                <SelectItem value="admin">أدمن</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="validity">الصلاحية (بالأيام)</Label>
-                        <Input
-                            id="validity"
-                            type="number"
-                            value={newCode.validity}
-                            onChange={(e) => setNewCode({ ...newCode, validity: parseInt(e.target.value, 10) })}
-                        />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setOpen(false)}>إلغاء</Button>
-                    <Button onClick={handleAddCode} disabled={isLoading}>
-                        {isLoading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-                        إضافة
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
+// NOTE: Add User Dialog is removed because user creation should happen via registration flow or a secure backend function.
+// Admin can edit users, but creating them from scratch here is complex and requires backend logic to create auth user.
 
 const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'view' | 'edit' | 'disable' | 'delete', user: User) => void }) => (
     <div className="overflow-hidden">
@@ -345,7 +249,7 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
                 </TableHeader>
                 <TableBody>
                     {users.map((user) => (
-                        <TableRow key={user.id}>
+                        <TableRow key={user.uid}>
                             <TableCell>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -380,7 +284,7 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </TableCell>
-                            <TableCell className="hidden lg:table-cell">{new Date(user.created_at).toLocaleDateString('ar-EG')}</TableCell>
+                            <TableCell className="hidden lg:table-cell">{new Date(user.createdAt.toDate()).toLocaleDateString('ar-EG')}</TableCell>
                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
                             <TableCell>
                                 <Badge variant="secondary" className={`status-badge ${statusMap[user.status].className}`}>
@@ -391,7 +295,7 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
                             <TableCell className="font-medium">{user.name}</TableCell>
                             <TableCell>
                                 <Avatar className="w-10 h-10 border">
-                                    <AvatarImage src={user.avatar_url} alt={user.name} data-ai-hint="user avatar" />
+                                    <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint="user avatar" />
                                     <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             </TableCell>
@@ -405,71 +309,68 @@ const UserTable = ({ users, onAction }: { users: User[], onAction: (action: 'vie
 
 export default function UsersPage() {
     const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
     const { toast } = useToast();
     
     // State for dialogs
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [dialogMode, setDialogMode] = useState<'view' | 'edit' | 'add' | null>(null);
+    const [dialogMode, setDialogMode] = useState<'view' | 'edit' | null>(null);
     const [selectedUser, setSelectedUser] = useState<Partial<User> | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
     const [userToToggleStatus, setUserToToggleStatus] = useState<User | null>(null);
 
-    const fetchUsers = () => {
-        const users = db.getUsers();
-        setAllUsers(users);
-    };
-
     useEffect(() => {
-        fetchUsers();
+        const q = query(collection(db, "users"));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const usersData: User[] = [];
+            querySnapshot.forEach((doc) => {
+                usersData.push({ uid: doc.id, ...doc.data() } as User);
+            });
+            setAllUsers(usersData);
+            setLoading(false);
+        });
+        return () => unsubscribe();
     }, []);
     
-    const handleAction = (action: 'view' | 'edit' | 'disable' | 'delete' | 'add', user?: User) => {
+    const handleAction = (action: 'view' | 'edit' | 'disable' | 'delete', user?: User) => {
         if (action === 'delete') {
             setUserToDelete(user!);
         } else if (action === 'disable') {
             setUserToToggleStatus(user!);
         } else {
             setDialogMode(action);
-            setSelectedUser(user || {
-                id: '', name: '', email: '', phone: '', type: 'student', status: 'pending', avatar_url: ''
-            });
+            setSelectedUser(user!);
             setIsDialogOpen(true);
         }
     };
     
-    const handleSaveUser = (userData: Partial<User>) => {
-        if (dialogMode === 'add') {
-            const { data, error } = db.addUser(userData);
-            if (error) {
-                toast({ title: 'خطأ', description: error, variant: 'destructive'});
-            } else {
-                toast({ title: 'نجاح', description: 'تمت إضافة المستخدم بنجاح.' });
-            }
-        } else {
-            db.updateUser({ id: selectedUser!.id!, ...userData });
+    const handleSaveUser = async (userData: Partial<User>) => {
+        if (selectedUser?.uid) {
+            const userRef = doc(db, 'users', selectedUser.uid);
+            await updateDoc(userRef, userData);
             toast({ title: 'نجاح', description: 'تم تحديث المستخدم بنجاح.' });
         }
-        fetchUsers();
         setIsDialogOpen(false);
     };
 
-    const handleDeleteUser = () => {
+    const handleDeleteUser = async () => {
         if (userToDelete) {
-            db.deleteUser(userToDelete.id);
-            toast({ title: 'نجاح', description: `تم حذف المستخدم ${userToDelete.name}.` });
-            fetchUsers();
+            // Note: This only deletes the Firestore record.
+            // A cloud function is needed to delete the Firebase Auth user.
+            await deleteDoc(doc(db, "users", userToDelete.uid));
+            toast({ title: 'نجاح', description: `تم حذف المستخدم ${userToDelete.name} من قاعدة البيانات.` });
             setUserToDelete(null);
         }
     };
 
-    const handleToggleUserStatus = () => {
+    const handleToggleUserStatus = async () => {
         if (userToToggleStatus) {
             const newStatus = userToToggleStatus.status === 'active' ? 'inactive' : 'active';
-            db.updateUser({ id: userToToggleStatus.id, status: newStatus });
+            const userRef = doc(db, 'users', userToToggleStatus.uid);
+            await updateDoc(userRef, { status: newStatus });
             toast({ title: 'نجاح', description: `تم ${newStatus === 'active' ? 'تفعيل' : 'تعطيل'} المستخدم ${userToToggleStatus.name}.` });
-            fetchUsers();
             setUserToToggleStatus(null);
         }
     };
@@ -497,6 +398,10 @@ export default function UsersPage() {
 
     const isDisabling = userToToggleStatus?.status === 'active';
 
+    if (loading) {
+        return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>
+    }
+
     return (
         <>
             <div className="space-y-4">
@@ -511,13 +416,7 @@ export default function UsersPage() {
                         />
                     </div>
                     <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <AddCodeDialog />
-                        <Button size="sm" className="h-9 gap-1 flex-1" onClick={() => handleAction('add')}>
-                            <PlusCircle className="h-3.5 w-3.5" />
-                            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-                            إضافة مستخدم
-                            </span>
-                        </Button>
+                        <p className="text-sm text-muted-foreground">لإضافة مستخدم، قم بإنشاء كود دعوة.</p>
                     </div>
                 </div>
 
@@ -536,12 +435,10 @@ export default function UsersPage() {
                 </Card>
             </div>
             
-            {/* Dialog for View/Edit/Add User */}
             <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
                 <UserDialog user={selectedUser} mode={dialogMode!} onSave={handleSaveUser} onOpenChange={handleDialogChange} />
             </Dialog>
 
-            {/* Alert Dialog for Disabling/Enabling User */}
             <AlertDialog open={!!userToToggleStatus} onOpenChange={(open) => !open && setUserToToggleStatus(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
@@ -564,13 +461,12 @@ export default function UsersPage() {
                 </AlertDialogContent>
             </AlertDialog>
 
-            {/* Alert Dialog for Deleting User */}
             <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                     <AlertDialogTitle>هل أنت متأكد تمامًا؟</AlertDialogTitle>
                     <AlertDialogDescription>
-                       سيؤدي هذا الإجراء إلى حذف المستخدم بشكل دائم. لا يمكن التراجع عن هذا الإجراء.
+                       سيؤدي هذا الإجراء إلى حذف سجل المستخدم من قاعدة البيانات. لن يتم حذف حساب المصادقة الخاص به. لا يمكن التراجع عن هذا الإجراء.
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -582,3 +478,4 @@ export default function UsersPage() {
         </>
     );
 }
+

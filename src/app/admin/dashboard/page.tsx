@@ -1,31 +1,58 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Users, Ticket, User as UserIcon, UserCheck } from 'lucide-react';
-import { db } from '@/lib/data';
-
-const statCards = [
-    { title: 'إجمالي المستخدمين', value: db.getUsers().length, icon: Users, color: 'bg-blue-500' },
-    { title: 'أكواد الدعوة', value: db.getCodes().length, icon: Ticket, color: 'bg-indigo-500' },
-    { title: 'الطلاب', value: db.getUsers().filter(u => u.type === 'student').length, icon: UserIcon, color: 'bg-green-500' },
-    { title: 'المعلمين', value: db.getUsers().filter(u => u.type === 'teacher').length, icon: UserCheck, color: 'bg-purple-500' },
-];
-
-const userDistribution = [
-    { name: 'الطلاب', value: db.getUsers().filter(u => u.type === 'student').length },
-    { name: 'المعلمين', value: db.getUsers().filter(u => u.type === 'teacher').length },
-    { name: 'الأدمن', value: db.getUsers().filter(u => u.type === 'admin').length },
-];
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { User } from '@/lib/types';
+import { Loader2 } from 'lucide-react';
 
 const COLORS = ['#1E3A8A', '#10B981', '#F59E0B']; // Primary, Accent, Yellow
 
 export default function AdminDashboard() {
+    const [users, setUsers] = useState<User[]>([]);
+    const [codesCount, setCodesCount] = useState(0);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const unsubUsers = onSnapshot(collection(db, "users"), (snapshot) => {
+            const usersData = snapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as User));
+            setUsers(usersData);
+            setLoading(false);
+        });
+
+        const unsubCodes = onSnapshot(collection(db, "codes"), (snapshot) => {
+            setCodesCount(snapshot.size);
+        });
+
+        return () => {
+            unsubUsers();
+            unsubCodes();
+        };
+    }, []);
+    
+    if (loading) {
+        return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin" /></div>
+    }
+
+    const statCards = [
+        { title: 'إجمالي المستخدمين', value: users.length, icon: Users, color: 'bg-blue-500' },
+        { title: 'أكواد الدعوة', value: codesCount, icon: Ticket, color: 'bg-indigo-500' },
+        { title: 'الطلاب', value: users.filter(u => u.type === 'student').length, icon: UserIcon, color: 'bg-green-500' },
+        { title: 'المعلمين', value: users.filter(u => u.type === 'teacher').length, icon: UserCheck, color: 'bg-purple-500' },
+    ];
+
+    const userDistribution = [
+        { name: 'الطلاب', value: users.filter(u => u.type === 'student').length },
+        { name: 'المعلمين', value: users.filter(u => u.type === 'teacher').length },
+        { name: 'الأدمن', value: users.filter(u => u.type === 'admin').length },
+    ];
+
     return (
         <div className="space-y-6">
-            {/* Stat Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 {statCards.map((card) => (
                     <Card key={card.title} className="hover:shadow-lg transition-shadow">
@@ -42,7 +69,6 @@ export default function AdminDashboard() {
                 ))}
             </div>
 
-            {/* Charts */}
             <div className="flex justify-center">
                 <Card className="w-full lg:w-1/2">
                     <CardHeader>
@@ -74,3 +100,4 @@ export default function AdminDashboard() {
         </div>
     );
 }
+

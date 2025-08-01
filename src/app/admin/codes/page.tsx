@@ -40,7 +40,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { db, Code } from '@/lib/data';
+import { Code } from '@/lib/types';
+import { db } from '@/lib/firebase';
+import { collection, query, onSnapshot, doc, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+
 
 const statusMap = {
     used: { text: 'مستخدم', className: 'bg-gray-100 text-gray-800' },
@@ -63,7 +66,7 @@ function AddCodeDialog({ onCodeAdded }: { onCodeAdded: () => void }) {
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [newCode, setNewCode] = useState<Partial<Code>>({
-        code: generateCode(),
+        id: generateCode(),
         type: 'student',
         validity: 30,
     });
@@ -71,16 +74,24 @@ function AddCodeDialog({ onCodeAdded }: { onCodeAdded: () => void }) {
 
     const handleAddCode = async () => {
         setIsLoading(true);
-        // Simulate network delay
-        await new Promise(res => setTimeout(res, 500));
-        const result = db.addCode(newCode);
-        if (result.error) {
-            toast({ title: 'خطأ', description: 'لم يتم إضافة الكود.', variant: 'destructive' });
-        } else {
+        
+        try {
+            const codeRef = doc(db, 'codes', newCode.id!);
+            await setDoc(codeRef, {
+                type: newCode.type,
+                validity: newCode.validity,
+                status: 'active',
+                usedBy: null,
+                createdAt: serverTimestamp()
+            });
             toast({ title: 'نجاح', description: 'تم إضافة الكود بنجاح.', className: 'bg-green-600 text-white' });
             onCodeAdded();
             setOpen(false);
+        } catch (error) {
+            console.error("Error adding code: ", error);
+            toast({ title: 'خطأ', description: 'لم يتم إضافة الكود.', variant: 'destructive' });
         }
+        
         setIsLoading(false);
     };
     
@@ -104,7 +115,7 @@ function AddCodeDialog({ onCodeAdded }: { onCodeAdded: () => void }) {
                 <div className="grid gap-4 py-4">
                     <div className="space-y-2">
                         <Label htmlFor="code">الكود</Label>
-                        <Input id="code" value={newCode.code} readOnly />
+                        <Input id="code" value={newCode.id} readOnly />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="type">نوع المستخدم</Label>
@@ -149,18 +160,17 @@ export default function CodesPage() {
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
 
-    const fetchCodes = () => {
-        setIsLoading(true);
-        // Simulate network delay
-        setTimeout(() => {
-            const data = db.getCodes();
-            setCodes(data);
-            setIsLoading(false);
-        }, 300);
-    };
-
     useEffect(() => {
-        fetchCodes();
+        const q = query(collection(db, "codes"));
+        const unsubscribe = onSnapshot(q, (querySnapshot) => {
+            const codesData: Code[] = [];
+            querySnapshot.forEach((doc) => {
+                codesData.push({ id: doc.id, ...doc.data() } as Code);
+            });
+            setCodes(codesData);
+            setIsLoading(false);
+        });
+        return () => unsubscribe();
     }, []);
     
     const handleCopy = (code: string) => {
@@ -168,22 +178,21 @@ export default function CodesPage() {
         toast({ title: 'تم النسخ!', description: `تم نسخ الكود ${code} إلى الحافظة.` });
     };
 
-    const handleDelete = (code: string) => {
-        if (confirm(`هل أنت متأكد من حذف الكود ${code}؟`)) {
-            db.deleteCode(code);
-            toast({ title: 'تم الحذف', description: `تم حذف الكود ${code} بنجاح.`, className: "bg-green-600 text-white" });
-            fetchCodes();
+    const handleDelete = async (codeId: string) => {
+        if (confirm(`هل أنت متأكد من حذف الكود ${codeId}؟`)) {
+            await deleteDoc(doc(db, "codes", codeId));
+            toast({ title: 'تم الحذف', description: `تم حذف الكود ${codeId} بنجاح.`, className: "bg-green-600 text-white" });
         }
     }
     
     const exportToCsv = () => {
         const headers = ['الكود', 'النوع', 'الصلاحية', 'الحالة', 'تاريخ الإنشاء'];
         const rows = codes.map(code => [
-            code.code,
+            code.id,
             userTypeMap[code.type as keyof typeof userTypeMap],
             code.validity,
             statusMap[code.status as keyof typeof statusMap].text,
-            new Date(code.created_at).toLocaleDateString('ar-EG')
+            new Date(code.createdAt.toDate()).toLocaleDateString('ar-EG')
         ]);
 
         let csvContent = "data:text/csv;charset=utf-8," 
@@ -214,7 +223,7 @@ export default function CodesPage() {
                             تصدير
                             </span>
                         </Button>
-                        <AddCodeDialog onCodeAdded={fetchCodes} />
+                        <AddCodeDialog onCodeAdded={() => {}} />
                     </div>
                 </div>
             </CardHeader>
@@ -239,8 +248,8 @@ export default function CodesPage() {
                                     </TableCell>
                                 </TableRow>
                             ) : codes.map((item) => (
-                                <TableRow key={item.code}>
-                                    <TableCell className="font-mono">{item.code}</TableCell>
+                                <TableRow key={item.id}>
+                                    <TableCell className="font-mono">{item.id}</TableCell>
                                     <TableCell>{userTypeMap[item.type as keyof typeof userTypeMap]}</TableCell>
                                     <TableCell className="hidden sm:table-cell">{item.validity}</TableCell>
                                     <TableCell>
@@ -248,7 +257,7 @@ export default function CodesPage() {
                                             {statusMap[item.status as keyof typeof statusMap].text}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="hidden md:table-cell">{new Date(item.created_at).toLocaleDateString('ar-EG')}</TableCell>
+                                    <TableCell className="hidden md:table-cell">{new Date(item.createdAt.toDate()).toLocaleDateString('ar-EG')}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
@@ -259,11 +268,11 @@ export default function CodesPage() {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
-                                                <DropdownMenuItem onClick={() => handleCopy(item.code)}>
+                                                <DropdownMenuItem onClick={() => handleCopy(item.id)}>
                                                     <Copy className="ml-2 h-4 w-4" />
                                                     نسخ الكود
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(item.code)}>
+                                                <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(item.id)}>
                                                     <Trash2 className="ml-2 h-4 w-4" />
                                                     حذف
                                                 </DropdownMenuItem>
@@ -279,3 +288,4 @@ export default function CodesPage() {
         </Card>
     );
 }
+

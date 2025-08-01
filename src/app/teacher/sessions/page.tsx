@@ -16,7 +16,6 @@ import {
     TableCell,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { db, Session, User } from '@/lib/data';
 import {
   Dialog,
   DialogContent,
@@ -29,36 +28,43 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import Loading from '@/app/loading';
+import { useUserData } from '@/hooks/useUser';
+import { Session } from '@/lib/types';
+import { db } from '@/lib/firebase';
+import { collection, query, where, onSnapshot, orderBy, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
 
-function CreateSessionForm({ onSessionCreated, setOpen, teacherId }: { onSessionCreated: () => void, setOpen: (open: boolean) => void, teacherId: string }) {
+
+function CreateSessionForm({ onSessionCreated, setOpen, teacherId, teacherName, teacherAvatar }: { onSessionCreated: () => void, setOpen: (open: boolean) => void, teacherId: string, teacherName: string, teacherAvatar: string }) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = useState(false);
     const [title, setTitle] = useState('');
     const [sessionLink, setSessionLink] = useState('');
 
-    const handleSessionStart = () => {
+    const handleSessionStart = async () => {
         if (!title || !sessionLink) {
             toast({ title: 'خطأ', description: 'يرجى ملء جميع الحقول.', variant: 'destructive' });
             return;
         }
         setIsLoading(true);
-        // Simulate network delay
-        setTimeout(() => {
-            const result = db.createSession({
+        try {
+            await addDoc(collection(db, 'sessions'), {
                 title,
-                session_link: sessionLink,
-                teacher_id: teacherId,
+                sessionLink,
+                teacherId: teacherId,
+                teacherName: teacherName,
+                teacherAvatar: teacherAvatar,
+                status: 'active',
+                listeners: 0,
+                createdAt: serverTimestamp()
             });
-
-            if (result.error) {
-                toast({ title: 'خطأ', description: 'لم نتمكن من بدء الحلقة.', variant: 'destructive' });
-            } else {
-                toast({ title: 'نجاح', description: 'تم بدء الحلقة بنجاح!', className: 'bg-green-600 text-white' });
-                onSessionCreated();
-                setOpen(false);
-            }
-            setIsLoading(false);
-        }, 1000);
+            toast({ title: 'نجاح', description: 'تم بدء الحلقة بنجاح!', className: 'bg-green-600 text-white' });
+            onSessionCreated();
+            setOpen(false);
+        } catch (error) {
+            console.error("Error creating session: ", error);
+            toast({ title: 'خطأ', description: 'لم نتمكن من بدء الحلقة.', variant: 'destructive' });
+        }
+        setIsLoading(false);
     };
 
     return (
@@ -95,11 +101,15 @@ function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSess
     const [isLoading, setIsLoading] = React.useState(false);
 
     React.useEffect(() => {
-        const timer = setInterval(() => {
-            setElapsedTime(prevTime => prevTime + 1);
-        }, 1000);
+        const startTime = session.createdAt.toMillis();
+        const updateTimer = () => {
+            const now = Date.now();
+            setElapsedTime(Math.floor((now - startTime) / 1000));
+        };
+        const timer = setInterval(updateTimer, 1000);
+        updateTimer();
         return () => clearInterval(timer);
-    }, []);
+    }, [session.createdAt]);
 
     const formatTime = (seconds: number) => {
         const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
@@ -110,10 +120,8 @@ function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSess
     
     const handleEndClick = () => {
         setIsLoading(true);
-        setTimeout(() => {
-            onSessionEnd(session.id);
-            setIsLoading(false);
-        }, 1000);
+        onSessionEnd(session.id);
+        // No need to set loading to false, as component will unmount
     }
 
     return (
@@ -152,37 +160,48 @@ function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSess
 }
 
 export default function TeacherSessionsPage() {
-    const [teacher, setTeacher] = useState<User | null>(null);
+    const { userData: teacher, loading: userLoading } = useUserData();
     const [isDialogOpen, setDialogOpen] = React.useState(false);
     const [allSessions, setAllSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
     
-    const fetchTeacherAndSessions = () => {
-        setIsLoading(true);
-        const currentUser = db.getCurrentUser();
-        if (currentUser && currentUser.type === 'teacher') {
-            setTeacher(currentUser);
-            const sessions = db.getRecentSessions(currentUser.id);
-            setAllSessions(sessions);
-        }
-        setIsLoading(false);
-    };
-
     useEffect(() => {
-        setTimeout(fetchTeacherAndSessions, 300);
-    }, []);
+        if (!teacher) return;
+        
+        setIsLoading(true);
+        const q = query(
+            collection(db, 'sessions'), 
+            where('teacherId', '==', teacher.uid),
+            orderBy('createdAt', 'desc')
+        );
+
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const sessionsData = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}) as Session);
+            setAllSessions(sessionsData);
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
+    }, [teacher]);
 
     const activeSession = allSessions.find(s => s.status === 'active');
 
-    const handleEndSession = (sessionId: string) => {
-        db.endSession(sessionId);
+    const handleEndSession = async (sessionId: string) => {
+        const sessionRef = doc(db, 'sessions', sessionId);
+        await updateDoc(sessionRef, {
+            status: 'ended',
+            endedAt: serverTimestamp()
+        });
         toast({ title: 'تم إنهاء الحلقة بنجاح' });
-        fetchTeacherAndSessions();
     };
     
-    if (isLoading || !teacher) {
+    if (userLoading || isLoading) {
         return <Loading />
+    }
+
+    if (!teacher) {
+        return <div className="text-center p-8">لم يتم العثور على بيانات المعلم.</div>
     }
 
     if (activeSession) {
@@ -225,7 +244,7 @@ export default function TeacherSessionsPage() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>عنوان الحلقة</TableHead>
-                                            <TableHead className="hidden sm:table-cell">تاريخ الرفع</TableHead>
+                                            <TableHead className="hidden sm:table-cell">تاريخ الإنشاء</TableHead>
                                             <TableHead>المستمعون</TableHead>
                                             <TableHead>الحالة</TableHead>
                                         </TableRow>
@@ -234,7 +253,7 @@ export default function TeacherSessionsPage() {
                                         {allSessions.map((session) => (
                                             <TableRow key={session.id}>
                                                 <TableCell className="font-medium">{session.title}</TableCell>
-                                                <TableCell className="hidden sm:table-cell">{new Date(session.date || '').toLocaleDateString('ar-EG')}</TableCell>
+                                                <TableCell className="hidden sm:table-cell">{new Date(session.createdAt.toDate()).toLocaleDateString('ar-EG')}</TableCell>
                                                 <TableCell>{session.listeners || 0}</TableCell>
                                                 <TableCell>
                                                      <Badge variant={session.status === 'active' ? 'default' : 'secondary'}>{session.status === 'active' ? 'نشطة' : 'منتهية'}</Badge>
@@ -250,7 +269,8 @@ export default function TeacherSessionsPage() {
                     </CardContent>
                 </Card>
             </div>
-            {teacher && <CreateSessionForm onSessionCreated={fetchTeacherAndSessions} setOpen={setDialogOpen} teacherId={teacher.id} />}
+            {teacher && <CreateSessionForm onSessionCreated={() => {}} setOpen={setDialogOpen} teacherId={teacher.uid} teacherName={teacher.name} teacherAvatar={teacher.avatarUrl} />}
         </Dialog>
     );
 }
+

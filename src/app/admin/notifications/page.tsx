@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Check, X, Eye, Loader2, ArrowRight } from 'lucide-react';
-import { db, Notification } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import {
     AlertDialog,
@@ -20,13 +19,16 @@ import {
     AlertDialogCancel,
     AlertDialogAction
 } from '@/components/ui/alert-dialog';
+import { Notification } from '@/lib/types';
+import { db } from '@/lib/firebase';
+import { collection, query, onSnapshot, doc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 
 
 function NotificationCard({ notification, onAction }: { notification: Notification, onAction: (id: string, action: 'approve' | 'reject', payload?: any) => void }) {
     const isApprovalRequest = notification.type === 'approval_request';
     const hasPayload = isApprovalRequest && notification.payload;
-    const isAvatarChange = hasPayload && 'avatar_url' in notification.payload.newData;
-    const isDescriptionChange = hasPayload && 'description' in notification.payload.newData;
+    const isAvatarChange = hasPayload && notification.payload.type === 'avatar';
+    const isDescriptionChange = hasPayload && notification.payload.type === 'description';
     const [isRejecting, setIsRejecting] = useState(false);
     const [isApproving, setIsApproving] = useState(false);
 
@@ -48,7 +50,7 @@ function NotificationCard({ notification, onAction }: { notification: Notificati
                 <div className="flex-1">
                     <div className="flex justify-between items-start">
                         <p className="font-semibold text-sm sm:text-base">{notification.sender.name}</p>
-                        <p className="text-xs text-muted-foreground whitespace-nowrap">{notification.time}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">{new Date(notification.createdAt.toDate()).toLocaleTimeString('ar-EG')}</p>
                     </div>
                     <p className="text-sm font-medium text-primary mt-1">{notification.title}</p>
                     
@@ -72,7 +74,7 @@ function NotificationCard({ notification, onAction }: { notification: Notificati
                                 <div className="text-center">
                                     <p className="text-xs font-semibold mb-1">القديمة</p>
                                     <Avatar className="h-16 w-16 border">
-                                        <AvatarImage src={notification.payload.oldData.avatar_url} />
+                                        <AvatarImage src={notification.payload.oldData.avatarUrl} />
                                         <AvatarFallback>??</AvatarFallback>
                                     </Avatar>
                                 </div>
@@ -80,7 +82,7 @@ function NotificationCard({ notification, onAction }: { notification: Notificati
                                 <div className="text-center">
                                      <p className="text-xs font-semibold mb-1">الجديدة</p>
                                     <Avatar className="h-16 w-16 border-2 border-primary">
-                                        <AvatarImage src={notification.payload.newData.avatar_url} />
+                                        <AvatarImage src={notification.payload.newData.avatarUrl} />
                                          <AvatarFallback>??</AvatarFallback>
                                     </Avatar>
                                 </div>
@@ -146,41 +148,62 @@ export default function NotificationsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
     
-    const fetchNotifications = () => {
-        setIsLoading(true);
-        // Simulate network delay
-        setTimeout(() => {
-            setNotifications(db.getNotifications());
-            setIsLoading(false);
-        }, 300);
-    }
-    
     useEffect(() => {
-        fetchNotifications();
+        const q = query(collection(db, "notifications"));
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const notifs = snapshot.docs.map(doc => ({id: doc.id, ...doc.data() } as Notification))
+                                        .sort((a,b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+            setNotifications(notifs);
+            setIsLoading(false);
+        });
+        return () => unsubscribe();
     }, []);
 
-    const handleAction = (id: string, action: 'approve' | 'reject', payload?: any) => {
-        db.updateNotification(id, action, payload);
-        
-        let toastMessage = '';
-        if (action === 'approve') toastMessage = 'تمت الموافقة على الطلب بنجاح.';
-        if (action === 'reject') toastMessage = 'تم رفض الطلب.';
-        
-        if (toastMessage) {
+    const handleAction = async (id: string, action: 'approve' | 'reject', payload?: any) => {
+        if (!payload || !payload.teacherId) return;
+
+        const teacherRef = doc(db, 'users', payload.teacherId);
+
+        try {
+            if (action === 'approve') {
+                let updateData = {};
+                if (payload.type === 'description') {
+                    updateData = { description: payload.newData.description, descriptionStatus: 'approved' };
+                } else if (payload.type === 'avatar') {
+                    updateData = { avatarUrl: payload.newData.avatarUrl };
+                }
+                await updateDoc(teacherRef, updateData);
+            } else { // reject
+                if (payload.type === 'description') {
+                     await updateDoc(teacherRef, { descriptionStatus: 'rejected' });
+                }
+            }
+
+            // Delete the notification
+            await deleteDoc(doc(db, 'notifications', id));
+
             toast({
                 title: 'تم تنفيذ الإجراء',
-                description: toastMessage,
+                description: action === 'approve' ? 'تمت الموافقة على الطلب.' : 'تم رفض الطلب.',
                 className: 'bg-green-600 text-white',
             });
+        } catch (error) {
+            console.error("Error handling action: ", error);
+            toast({ title: "خطأ", description: "لم نتمكن من تنفيذ الإجراء.", variant: "destructive"});
         }
-        
-        fetchNotifications();
     };
 
-    const markAllAsRead = () => {
-        db.markAllNotificationsAsRead();
+    const markAllAsRead = async () => {
+        const batch = writeBatch(db);
+        const unreadNotifs = notifications.filter(n => !n.isRead && n.type !== 'approval_request');
+        if (unreadNotifs.length === 0) return;
+
+        unreadNotifs.forEach(notif => {
+            const notifRef = doc(db, "notifications", notif.id);
+            batch.update(notifRef, { isRead: true });
+        });
+        await batch.commit();
         toast({ title: 'تم تحديد جميع الإشعارات كمقروءة.' });
-        fetchNotifications();
     };
     
     const unreadCount = notifications.filter(n => !n.isRead).length;
@@ -217,3 +240,4 @@ export default function NotificationsPage() {
         </Card>
     );
 }
+

@@ -4,7 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Home,
   Users,
@@ -43,7 +43,12 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { db } from '@/lib/data';
+import { useUserData } from '@/hooks/useUser';
+import Loading from '@/app/loading';
+import { auth, db } from '@/lib/firebase';
+import { signOut } from 'firebase/auth';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+
 
 const menuItems = [
     { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
@@ -61,13 +66,12 @@ const BottomNavItem = ({ href, label, icon: Icon, isActive, hasBadge }: { href: 
     </Link>
 );
 
-const BottomNavBar = ({ items }: { items: { href: string; label: string; icon: React.ElementType; }[] }) => {
+const BottomNavBar = ({ items, hasNotifications }: { items: { href: string; label: string; icon: React.ElementType; }[], hasNotifications: boolean }) => {
     const pathname = usePathname();
     const navItems = [
       { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
       ...items.filter(item => item.href !== '/admin/dashboard' && item.href !== '/admin/settings')
     ];
-    const unreadNotifications = db.getNotifications().filter(n => !n.isRead).length > 0;
     
     return (
         <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t z-50">
@@ -79,7 +83,7 @@ const BottomNavBar = ({ items }: { items: { href: string; label: string; icon: R
                         label={item.label}
                         icon={item.icon}
                         isActive={pathname === item.href}
-                        hasBadge={item.href === '/admin/notifications' && unreadNotifications}
+                        hasBadge={item.href === '/admin/notifications' && hasNotifications}
                     />
                 ))}
             </div>
@@ -92,29 +96,41 @@ function AdminLayoutContent({
 }: {
   children: React.ReactNode;
 }) {
+  const { userData, loading } = useUserData();
+  const router = useRouter();
   const pathname = usePathname();
   const [theme, setTheme] = React.useState('light');
+  const [unreadNotifications, setUnreadNotifications] = React.useState(false);
   const { isMobile, setOpenMobile, toggleSidebar } = useSidebar();
+  
+  React.useEffect(() => {
+    if (!loading && (!userData || userData.type !== 'admin')) {
+        router.push('/auth');
+    }
+  }, [userData, loading, router]);
+  
+  React.useEffect(() => {
+    const q = query(collection(db, "notifications"), where("isRead", "==", false));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      setUnreadNotifications(!querySnapshot.empty);
+    });
+    return () => unsubscribe();
+  }, []);
+
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/auth');
+  }
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(newTheme);
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
-
-  const admin = {
-    name: 'الأدمن الرئيسي',
-    avatarUrl: 'https://placehold.co/100x100.png',
-  };
   
-  const allMenuItems = [
-    ...menuItems,
-  ]
-  
-  const unreadNotifications = db.getNotifications().filter(n => !n.isRead).length > 0;
-
   const getPageTitle = () => {
-      const currentItem = allMenuItems.find(item => item.href === pathname);
+      const currentItem = menuItems.find(item => item.href === pathname);
       return currentItem ? currentItem.label : 'لوحة تحكم الأدمن';
   }
 
@@ -122,6 +138,10 @@ function AdminLayoutContent({
     if (isMobile) {
       setOpenMobile(false);
     }
+  }
+
+  if (loading || !userData || userData.type !== 'admin') {
+    return <Loading />;
   }
 
   return (
@@ -137,7 +157,7 @@ function AdminLayoutContent({
             </SidebarHeader>
             <SidebarContent>
                 <SidebarMenu>
-                    {allMenuItems.map(item => (
+                    {menuItems.map(item => (
                         <SidebarMenuItem key={item.href}>
                             <SidebarMenuButton 
                                 asChild 
@@ -162,8 +182,8 @@ function AdminLayoutContent({
             <SidebarFooter>
                  <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
-                            <Link href="/" onClick={() => db.logout()}>
+                        <SidebarMenuButton onClick={handleLogout} asChild tooltip={{children: "تسجيل الخروج", side: "left"}}>
+                            <Link href="">
                                 <LogOut />
                                 <span className="group-data-[collapsible=icon]:hidden">تسجيل الخروج</span>
                             </Link>
@@ -192,13 +212,13 @@ function AdminLayoutContent({
                         <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                             <Avatar className="h-9 w-9">
-                            <AvatarImage src={admin.avatarUrl} alt={admin.name} data-ai-hint="admin avatar" />
-                            <AvatarFallback>{admin.name.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={userData.avatarUrl} alt={userData.name} data-ai-hint="admin avatar" />
+                            <AvatarFallback>{userData.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
-                            <DropdownMenuLabel>{admin.name}</DropdownMenuLabel>
+                            <DropdownMenuLabel>{userData.name}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem asChild>
                                 <Link href="/admin/settings">
@@ -207,18 +227,16 @@ function AdminLayoutContent({
                                 </Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                               <Link href="/" onClick={() => db.logout()}>
+                            <DropdownMenuItem onClick={handleLogout}>
                                 <LogOut className="mr-2 h-4 w-4" />
                                 <span>تسجيل الخروج</span>
-                               </Link>
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
             </header>
             <main className="flex-1 overflow-auto bg-muted/40 p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
-            <BottomNavBar items={menuItems} />
+            <BottomNavBar items={menuItems} hasNotifications={unreadNotifications} />
         </SidebarInset>
     </>
   );
