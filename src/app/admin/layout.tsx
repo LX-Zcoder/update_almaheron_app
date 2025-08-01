@@ -46,6 +46,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { db } from '@/lib/data';
 
 const menuItems = [
+    { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
     { href: '/admin/users', label: 'المستخدمون', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
     { href: '/admin/notifications', label: 'الإشعارات', icon: Bell },
@@ -62,7 +63,10 @@ const BottomNavItem = ({ href, label, icon: Icon, isActive, hasBadge }: { href: 
 
 const BottomNavBar = ({ items }: { items: { href: string; label: string; icon: React.ElementType; }[] }) => {
     const pathname = usePathname();
-    const navItems = items.filter(item => item.href !== '/admin/settings');
+    const navItems = [
+      { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
+      ...items.filter(item => item.href !== '/admin/dashboard' && item.href !== '/admin/settings')
+    ];
     const unreadNotifications = db.getNotifications().filter(n => !n.isRead).length > 0;
     
     return (

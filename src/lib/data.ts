@@ -311,4 +311,22 @@ export const db = {
         sessionsThisWeek: 3,
         dailyAverage: '25 د'
     }),
+    
+    // -- Dashboard --
+    getDashboardData: () => {
+        const monthlyRegistrations = [
+            { name: 'يناير', students: 12, teachers: 2 },
+            { name: 'فبراير', students: 19, teachers: 5 },
+            { name: 'مارس', students: 3, teachers: 1 },
+            { name: 'أبريل', students: 25, teachers: 7 },
+            { name: 'مايو', students: 15, teachers: 4 },
+            { name: 'يونيو', students: 30, teachers: 8 },
+        ];
+        const userDistribution = [
+            { name: 'الطلاب', value: users.filter(u => u.type === 'student').length },
+            { name: 'المعلمين', value: users.filter(u => u.type === 'teacher').length },
+            { name: 'الأدمن', value: users.filter(u => u.type === 'admin').length },
+        ];
+        return { monthlyRegistrations, userDistribution };
+    }
 };

@@ -106,7 +106,7 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
     
     switch (user.type) {
         case 'admin':
-            router.push('/admin/users');
+            router.push('/admin/dashboard');
             break;
         case 'teacher':
             router.push('/teacher/dashboard');
