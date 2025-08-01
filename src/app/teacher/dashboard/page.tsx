@@ -43,7 +43,7 @@ const statusMap = {
     rejected: { text: 'مرفوض', icon: XCircle, className: 'text-red-600' },
 }
 
-export default function TeacherDashboardPage({ teacher }: { teacher?: User }) {
+export default function TeacherDashboardPage({ teacher }: { teacher: User }) {
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isDialogOpen, setDialogOpen] = useState(false);

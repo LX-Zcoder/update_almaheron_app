@@ -40,11 +40,11 @@ const SettingsListItem = ({ label, value, onClick }: { label: string, value?: st
     </button>
 );
 
-export default function TeacherProfilePage() {
+export default function TeacherProfilePage({ teacher: initialTeacher }: { teacher: User }) {
     const [view, setView] = useState('main'); // 'main', 'personal', 'security'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description', 'password'
     
-    const [teacher, setTeacher] = useState<User | null>(null);
+    const [teacher, setTeacher] = useState<User | null>(initialTeacher);
     const [tempData, setTempData] = useState<Partial<User>>({});
     const [newPassword, setNewPassword] = useState('');
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -53,15 +53,10 @@ export default function TeacherProfilePage() {
     const { toast } = useToast();
     
      useEffect(() => {
-        const fetchUser = async () => {
-            const currentUser = await db.getCurrentUser();
-            if (currentUser && currentUser.type === 'teacher') {
-                setTeacher(currentUser);
-                setAvatarPreview(currentUser.avatar_url);
-            }
-        };
-        fetchUser();
-    }, []);
+        if (teacher) {
+            setAvatarPreview(teacher.avatar_url);
+        }
+    }, [teacher]);
 
     const handleSave = async (field: keyof User | 'password') => {
         if (!teacher) return;
