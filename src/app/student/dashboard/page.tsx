@@ -109,8 +109,8 @@ export default function StudentDashboardPage() {
             
             if (currentUser && currentUser.type === 'student') {
                 setStudent(currentUser);
-                const sessions = db.getRecentSessions();
-                const fetchedStats = db.getStudentStats();
+                const sessions = db.getFollowedTeachersSessions(currentUser.id);
+                const fetchedStats = db.getStudentStats(currentUser.id);
                 setRecentSessions(sessions.filter(s => s.status === 'active'));
                 setStats(fetchedStats);
             }
@@ -195,7 +195,7 @@ export default function StudentDashboardPage() {
                             ))}
                         </div>
                     ) : (
-                        <p className="text-center text-muted-foreground py-4">لا توجد حلقات نشطة حاليًا.</p>
+                        <p className="text-center text-muted-foreground py-4">لا توجد حلقات نشطة حاليًا من المعلمين الذين تتابعهم.</p>
                     )}
                 </CardContent>
             </Card>

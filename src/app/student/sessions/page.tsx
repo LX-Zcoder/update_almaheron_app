@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { db, Session } from '@/lib/data';
+import { db, Session, User } from '@/lib/data';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -66,12 +66,17 @@ const SessionList = ({ sessions, isLoading, noSessionsText }: { sessions: Sessio
 export default function StudentSessionsPage() {
     const [allSessions, setAllSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
 
     useEffect(() => {
         const fetchSessions = () => {
             setIsLoading(true);
-            const sessions = db.getRecentSessions();
-            setAllSessions(sessions);
+            const user = db.getCurrentUser();
+            if (user && user.type === 'student') {
+                setCurrentUser(user);
+                const sessions = db.getFollowedTeachersSessions(user.id);
+                setAllSessions(sessions);
+            }
             setIsLoading(false);
         }
         // Simulate fetch
@@ -85,7 +90,7 @@ export default function StudentSessionsPage() {
         <div className="space-y-4">
              <Card>
                 <CardHeader>
-                    <CardTitle>الحلقات</CardTitle>
+                    <CardTitle>حلقات المعلمين المتابَعين</CardTitle>
                 </CardHeader>
                  <CardContent>
                      <Tabs defaultValue="active">

@@ -1,5 +1,4 @@
 
-
 // This is a mock database for development purposes.
 // It simulates a real database by storing data in memory.
 // It uses localStorage to persist data across browser tabs and sessions.
@@ -44,6 +43,7 @@ export type Notification = {
     isRead: boolean;
     payload?: { // To hold data for approval requests
         type: 'description' | 'avatar',
+        teacherId: string;
         oldData: any,
         newData: any,
     }
@@ -77,27 +77,11 @@ const isBrowser = typeof window !== 'undefined';
 const initialState = {
     users: [
         { id: '1', name: 'الأدمن الرئيسي', email: 'admin@example.com', phone: '01000000000', type: 'admin', status: 'active', created_at: '2023-01-01T10:00:00Z', avatar_url: '/image/logo.png' },
-        { id: '2', name: 'محمد عبدالله', email: 'student@example.com', phone: '01111111111', type: 'student', status: 'active', created_at: '2024-05-15T11:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
-        { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2024-03-20T12:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص في القرآن الكريم وعلومه، حاصل على إجازات متعددة وله خبرة طويلة في تدريس التجويد والقراءات للطلاب من مختلف الأعمار والمستويات.', descriptionStatus: 'approved', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
-        { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2024-04-10T13:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة في علوم القرآن والتفسير، بخبرة تمتد لأكثر من 5 سنوات في التدريس عبر الإنترنت. حاصلة على درجة الماجستير في التفسير وعلوم القرآن. أسلوبها في التدريس يركز على الفهم العميق للآيات وتطبيقها في الحياة اليومية.', descriptionStatus: 'pending', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
-        { id: '5', name: 'علي حسن', email: 'student2@example.com', phone: '01012345678', type: 'student', status: 'active', created_at: '2024-06-01T14:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString() },
-        { id: '6', name: 'زينب محمد', email: 'student3@example.com', phone: '01198765432', type: 'student', status: 'pending', created_at: '2024-06-10T15:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() },
-        { id: '7', name: 'خالد إبراهيم', email: 'teacher3@example.com', phone: '01234567890', type: 'teacher', status: 'pending', created_at: '2024-05-25T16:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتلقين', description: 'معلم لتحفيظ الأطفال.', descriptionStatus: 'rejected', achievements: [], isFollowing: false, subscription_end_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString() },
-        { id: '8', name: 'سارة يوسف', email: 'student4@example.com', phone: '01567890123', type: 'student', status: 'inactive', created_at: '2024-02-15T17:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() },
     ],
-    codes: [
-        { code: 'ACTIVE12', type: 'student', validity: 30, used_by: null, status: 'active', created_at: '2023-01-01' },
-        { code: 'USEDCODE', type: 'teacher', validity: 15, used_by: '3', status: 'used', created_at: '2023-01-02' },
-        { code: 'NEWSTU24', type: 'student', validity: 90, used_by: null, status: 'active', created_at: '2023-05-10' },
-        { code: 'EXPIRED1', type: 'student', validity: 30, used_by: null, status: 'expired', created_at: '2023-03-01' },
-        { code: 'BANNEDCD', type: 'admin', validity: 365, used_by: null, status: 'banned', created_at: '2023-02-01' },
-    ],
-    sessions: [
-        { id: '1', teacher_id: '3', title: 'تسميع سورة البقرة', time: '8:00 م', listeners: 15, date: '2023-10-26', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
-        { id: '2', teacher_id: '3', title: 'شرح أحكام النون الساكنة', time: '9:00 م', listeners: 22, date: '2023-10-27', status: 'ended', session_link: '#', created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString() },
-        { id: '3', teacher_id: '4', title: 'مقدمة في علوم القرآن', time: '7:00 م', listeners: 30, date: '2023-10-28', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
-    ],
+    codes: [],
+    sessions: [],
     notifications: [],
+    following: [], // To store { studentId, teacherId } pairs
     currentUserId: null,
 };
 
@@ -110,12 +94,10 @@ function getState() {
             return JSON.parse(storedState);
         } catch (e) {
             console.error("Failed to parse state from localStorage", e);
-            // If parsing fails, reset to a clean state
             localStorage.setItem('mockDbState', JSON.stringify(initialState));
             return initialState;
         }
     }
-    // If no state is in localStorage, initialize it
     localStorage.setItem('mockDbState', JSON.stringify(initialState));
     return initialState;
 }
@@ -153,7 +135,7 @@ export const db = {
             return { user: null, error: "البريد الإلكتروني مستخدم بالفعل." };
         }
         const newUser: User = {
-            id: String(state.users.length + 1),
+            id: String(Date.now()),
             name: details.name || '',
             email: details.email || '',
             phone: details.phone || '',
@@ -247,10 +229,14 @@ export const db = {
     },
     getStudents: (teacherId: string): User[] => {
         const state = getState();
-        const teacherFollows = teacherId === '3' ? ['2', '5'] : ['8'];
+        const following = state.following || [];
+        const teacherFollowerIds = following
+            .filter((f: { teacherId: string; }) => f.teacherId === teacherId)
+            .map((f: { studentId: string; }) => f.studentId);
+            
         return state.users.filter((u: User) => u.type === 'student').map((s: User) => ({
             ...s,
-            isFollower: teacherFollows.includes(s.id)
+            isFollower: teacherFollowerIds.includes(s.id)
         }));
     },
     
@@ -283,7 +269,7 @@ export const db = {
         if (teacherIndex === -1) throw new Error("Teacher not found");
 
         const teacher = state.users[teacherIndex];
-
+        
         const newNotification: Notification = {
             id: String(Date.now()),
             sender: { id: teacherId, name: teacher.name, avatar: teacher.avatar_url },
@@ -294,22 +280,25 @@ export const db = {
             isRead: false,
             payload: {
                 type: type,
+                teacherId: teacherId,
                 oldData: {},
                 newData: {},
             }
         };
 
         if (type === 'description') {
-            newNotification.payload!.oldData = { description: data.oldDescription };
-            newNotification.payload!.newData = { description: data.description };
+            newNotification.payload.oldData = { description: data.oldDescription };
+            newNotification.payload.newData = { description: data.description };
         } else { // avatar
-            newNotification.payload!.oldData = { avatar_url: data.oldAvatarUrl };
-            newNotification.payload!.newData = { avatar_url: data.avatar_url };
+            newNotification.payload.oldData = { avatar_url: data.oldAvatarUrl };
+            newNotification.payload.newData = { avatar_url: data.avatar_url };
         }
 
-        state.users[teacherIndex].descriptionStatus = 'pending';
-        state.notifications.unshift(newNotification);
+        if (type === 'description') {
+            state.users[teacherIndex].descriptionStatus = 'pending';
+        }
 
+        state.notifications.unshift(newNotification);
         setState(state);
     },
     getNotifications: (): Notification[] => {
@@ -319,26 +308,26 @@ export const db = {
     },
     updateNotification: (id: string, action: 'approve' | 'reject', payload?: any) => {
         const state = getState();
-        const index = state.notifications.findIndex((n: Notification) => n.id === id);
-        if (index > -1) {
-            const teacherId = state.notifications[index].sender.id;
-            const teacher = state.users.find((u: User) => u.id === teacherId);
+        const notifIndex = state.notifications.findIndex((n: Notification) => n.id === id);
+        if (notifIndex > -1) {
+            const teacherId = state.notifications[notifIndex].sender.id;
+            const teacherIndex = state.users.findIndex((u: User) => u.id === teacherId);
 
-            if (teacher) {
+            if (teacherIndex > -1) {
                 if (action === 'approve' && payload) {
                     if (payload.type === 'description') {
-                        teacher.description = payload.newData.description;
+                        state.users[teacherIndex].description = payload.newData.description;
+                        state.users[teacherIndex].descriptionStatus = 'approved';
                     } else if (payload.type === 'avatar') {
-                        teacher.avatar_url = payload.newData.avatar_url;
+                        state.users[teacherIndex].avatar_url = payload.newData.avatar_url;
                     }
-                    teacher.descriptionStatus = 'approved';
                 } else if (action === 'reject') {
-                    teacher.descriptionStatus = 'rejected';
+                    if (payload.type === 'description') {
+                        state.users[teacherIndex].descriptionStatus = 'rejected';
+                    }
                 }
-                const teacherIndex = state.users.findIndex((u: User) => u.id === teacherId);
-                state.users[teacherIndex] = teacher;
             }
-            state.notifications.splice(index, 1);
+            state.notifications.splice(notifIndex, 1);
             setState(state);
         }
     },
@@ -352,7 +341,6 @@ export const db = {
         setState(state);
     },
 
-
     // --- Sessions ---
     getRecentSessions: (teacherId?: string): Session[] => {
         const state = getState();
@@ -362,10 +350,24 @@ export const db = {
             teacher: state.users.find((u: User) => u.id === s.teacher_id)
         })).sort((a: Session, b: Session) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5);
     },
+    getFollowedTeachersSessions: (studentId: string): Session[] => {
+        const state = getState();
+        const followedTeacherIds = state.following
+            .filter((f: { studentId: string; }) => f.studentId === studentId)
+            .map((f: { teacherId: any; }) => f.teacherId);
+        
+        return state.sessions
+            .filter((s: Session) => followedTeacherIds.includes(s.teacher_id))
+            .map((s: Session) => ({
+                ...s,
+                teacher: state.users.find((u: User) => u.id === s.teacher_id)
+            }))
+            .sort((a: Session, b: Session) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    },
     createSession: (session: Partial<Session> & { teacher_id: string }) => {
         const state = getState();
         const newSession: Session = {
-            id: String(state.sessions.length + 1),
+            id: String(Date.now()),
             title: session.title || 'حلقة جديدة',
             teacher_id: session.teacher_id,
             status: 'active',
@@ -388,29 +390,38 @@ export const db = {
         }
     },
 
-
     // --- Teachers ---
-    getTeachers: (): Teacher[] => {
+    getTeachers: (studentId: string): Teacher[] => {
         const state = getState();
+        const following = state.following || [];
+        const followedTeacherIds = following
+            .filter((f: { studentId: string; }) => f.studentId === studentId)
+            .map((f: { teacherId: any; }) => f.teacherId);
+
         return state.users.filter((u: User) => u.type === 'teacher').map((u: User) => ({
             ...u,
             type: 'teacher',
             specialty: (u as any).specialty || 'تجويد وقراءات',
             description: (u as any).description || 'معلم متخصص.',
             achievements: (u as any).achievements || ['إجازة في القراءات العشر'],
-            isFollowing: (u as any).isFollowing ?? Math.random() > 0.5,
+            isFollowing: followedTeacherIds.includes(u.id),
         }));
     },
     getTeacherById: (id: string): Teacher | undefined => {
-        const user = getState().users.find((u: User) => u.id === id && u.type === 'teacher');
+        const state = getState();
+        const user = state.users.find((u: User) => u.id === id && u.type === 'teacher');
         if (!user) return undefined;
+        
+        const currentUser = db.getCurrentUser();
+        const isFollowing = currentUser ? state.following.some((f: { studentId: string; teacherId: string; }) => f.studentId === currentUser.id && f.teacherId === id) : false;
+
         return {
             ...user,
             type: 'teacher',
             specialty: (user as any).specialty || 'تجويد وقراءات',
             description: (user as any).description || 'معلم متخصص في القرآن الكريم وعلومه، حاصل على إجازات متعددة وله خبرة طويلة في تدريس التجويد والقراءات للطلاب من مختلف الأعمار والمستويات. يهدف إلى تبسيط العلوم الشرعية وجعلها في متناول الجميع.',
             achievements: (user as any).achievements || ['إجازة في القراءات العشر من طريق الشاطبية والدرة.', 'خبرة 10 سنوات في التدريس عبر الإنترنت.', 'أكثر من 50 طالباً خاتماً على يديه.'],
-            isFollowing: (user as any).isFollowing ?? Math.random() > 0.5,
+            isFollowing: isFollowing,
         };
     },
     getTeacherStats: (teacherId: string) => {
@@ -418,7 +429,7 @@ export const db = {
         const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
         const sessionsThisWeek = state.sessions.filter((s: Session) => s.teacher_id === teacherId && s.date && new Date(s.date) >= weekAgo).length;
         const totalSessions = state.sessions.filter((s: Session) => s.teacher_id === teacherId).length;
-        const followers = db.getStudents(teacherId).filter(s => s.isFollower).length;
+        const followers = (state.following || []).filter((f: { teacherId: string; }) => f.teacherId === teacherId).length;
 
         return {
             followers,
@@ -428,9 +439,37 @@ export const db = {
     },
 
     // --- Student ---
-    getStudentStats: () => ({
-        followedTeachers: 5,
-        sessionsThisWeek: 3,
-        dailyAverage: '25 د'
-    }),
+    getStudentStats: (studentId: string) => {
+        const state = getState();
+        const followedTeacherIds = (state.following || [])
+            .filter((f: { studentId: string; }) => f.studentId === studentId)
+            .map((f: { teacherId: any; }) => f.teacherId);
+
+        const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+        const sessionsThisWeek = state.sessions.filter((s: Session) => 
+            followedTeacherIds.includes(s.teacher_id) && 
+            s.date && 
+            new Date(s.date) >= weekAgo
+        ).length;
+
+        return {
+            followedTeachers: followedTeacherIds.length,
+            sessionsThisWeek,
+            dailyAverage: '0 د' // Placeholder
+        };
+    },
+    toggleFollowTeacher: (studentId: string, teacherId: string) => {
+        const state = getState();
+        if (!state.following) state.following = [];
+        const followIndex = state.following.findIndex((f: { studentId: string; teacherId: string; }) => f.studentId === studentId && f.teacherId === teacherId);
+
+        if (followIndex > -1) {
+            // Unfollow
+            state.following.splice(followIndex, 1);
+        } else {
+            // Follow
+            state.following.push({ studentId, teacherId });
+        }
+        setState(state);
+    },
 };
