@@ -41,23 +41,30 @@ function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest 
     )
 }
 
-export default function TeacherProfilePage({ teacher: initialTeacher }: { teacher: User }) {
+export default function TeacherProfilePage() {
     const [view, setView] = useState('main'); // 'main', 'personal', 'security'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description', 'password'
     
-    const [teacher, setTeacher] = useState<User | null>(initialTeacher);
+    const [teacher, setTeacher] = useState<User | null>(null);
     const [tempData, setTempData] = useState<Partial<User>>({});
     const [newPassword, setNewPassword] = useState('');
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
     const [isLoading, setIsLoading] = useState(false);
+    const [pageIsLoading, setPageIsLoading] = useState(true);
     const { toast } = useToast();
     
      useEffect(() => {
-        if (teacher) {
-            setAvatarPreview(teacher.avatar_url);
-        }
-    }, [teacher]);
+        const fetchUser = () => {
+            const currentUser = db.getCurrentUser();
+            if (currentUser && currentUser.type === 'teacher') {
+                setTeacher(currentUser);
+                setAvatarPreview(currentUser.avatar_url);
+            }
+            setPageIsLoading(false);
+        };
+        fetchUser();
+    }, []);
 
     const handleSave = async (field: keyof User | 'password') => {
         if (!teacher) return;
@@ -118,7 +125,7 @@ export default function TeacherProfilePage({ teacher: initialTeacher }: { teache
         }
     };
 
-    if (!teacher) return <Loading />;
+    if (pageIsLoading || !teacher) return <Loading />;
 
     const renderMainView = () => (
         <Card>

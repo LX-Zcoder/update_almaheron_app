@@ -43,24 +43,28 @@ const statusMap = {
     rejected: { text: 'مرفوض', icon: XCircle, className: 'text-red-600' },
 }
 
-export default function TeacherDashboardPage({ teacher }: { teacher: User }) {
+export default function TeacherDashboardPage() {
+    const [teacher, setTeacher] = useState<User | null>(null);
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isDialogOpen, setDialogOpen] = useState(false);
 
     useEffect(() => {
         const fetchDashboardData = () => {
-            if (!teacher) return;
             setIsLoading(true);
-            const sessions = db.getRecentSessions(teacher.id);
-            setRecentSessions(sessions);
+            const currentUser = db.getCurrentUser();
+            if (currentUser && currentUser.type === 'teacher') {
+                setTeacher(currentUser);
+                const sessions = db.getRecentSessions(currentUser.id);
+                setRecentSessions(sessions);
+            }
             setIsLoading(false);
         };
         // Simulate fetch
         setTimeout(fetchDashboardData, 300);
-    }, [teacher]);
+    }, []);
 
-    if (!teacher) {
+    if (isLoading || !teacher) {
         return <Loading />
     }
 
