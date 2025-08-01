@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import Loading from '@/app/loading';
 
 function CreateSessionForm({ onSessionCreated, setOpen, teacherId }: { onSessionCreated: () => void, setOpen: (open: boolean) => void, teacherId: string }) {
     const { toast } = useToast();
@@ -150,34 +151,39 @@ function ActiveSessionCard({ session, onSessionEnd }: { session: Session, onSess
     );
 }
 
-export default function TeacherSessionsPage({ teacher }: { teacher: User }) {
+export default function TeacherSessionsPage() {
+    const [teacher, setTeacher] = useState<User | null>(null);
     const [isDialogOpen, setDialogOpen] = React.useState(false);
     const [allSessions, setAllSessions] = useState<Session[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
     
-    const fetchSessions = () => {
+    const fetchTeacherAndSessions = () => {
         setIsLoading(true);
-        setTimeout(() => {
-            const sessions = db.getRecentSessions(teacher.id);
+        const currentUser = db.getCurrentUser();
+        if (currentUser && currentUser.type === 'teacher') {
+            setTeacher(currentUser);
+            const sessions = db.getRecentSessions(currentUser.id);
             setAllSessions(sessions);
-            setIsLoading(false);
-        }, 500);
+        }
+        setIsLoading(false);
     };
 
     useEffect(() => {
-        if (teacher) {
-            fetchSessions();
-        }
-    }, [teacher]);
+        setTimeout(fetchTeacherAndSessions, 300);
+    }, []);
 
     const activeSession = allSessions.find(s => s.status === 'active');
 
     const handleEndSession = (sessionId: string) => {
         db.endSession(sessionId);
         toast({ title: 'تم إنهاء الحلقة بنجاح' });
-        fetchSessions();
+        fetchTeacherAndSessions();
     };
+    
+    if (isLoading || !teacher) {
+        return <Loading />
+    }
 
     if (activeSession) {
         return <ActiveSessionCard session={activeSession} onSessionEnd={handleEndSession} />;
@@ -244,7 +250,7 @@ export default function TeacherSessionsPage({ teacher }: { teacher: User }) {
                     </CardContent>
                 </Card>
             </div>
-            {teacher && <CreateSessionForm onSessionCreated={fetchSessions} setOpen={setDialogOpen} teacherId={teacher.id} />}
+            {teacher && <CreateSessionForm onSessionCreated={fetchTeacherAndSessions} setOpen={setDialogOpen} teacherId={teacher.id} />}
         </Dialog>
     );
 }

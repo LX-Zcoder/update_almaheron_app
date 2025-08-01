@@ -27,16 +27,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 
-const teacherData = {
-    descriptionStatus: 'approved' as 'approved' | 'pending' | 'rejected',
-};
-
-const stats = [
-    { title: 'عدد المتابعين', value: '250', icon: Users, change: '+20 هذا الشهر' },
-    { title: 'الحلقات هذا الأسبوع', value: '5', icon: BookCopy, change: '-2 عن الأسبوع الماضي' },
-    { title: 'إجمالي الحلقات', value: '112', icon: BarChart3, change: '' },
-];
-
 const statusMap = {
     approved: { text: 'معتمد', icon: CheckCircle, className: 'text-green-600' },
     pending: { text: 'في انتظار الموافقة', icon: Clock, className: 'text-yellow-600' },
@@ -46,6 +36,7 @@ const statusMap = {
 export default function TeacherDashboardPage() {
     const [teacher, setTeacher] = useState<User | null>(null);
     const [recentSessions, setRecentSessions] = useState<Session[]>([]);
+    const [stats, setStats] = useState<{followers: number, sessionsThisWeek: number, totalSessions: number} | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isDialogOpen, setDialogOpen] = useState(false);
 
@@ -57,6 +48,8 @@ export default function TeacherDashboardPage() {
                 setTeacher(currentUser);
                 const sessions = db.getRecentSessions(currentUser.id);
                 setRecentSessions(sessions);
+                const teacherStats = db.getTeacherStats(currentUser.id);
+                setStats(teacherStats);
             }
             setIsLoading(false);
         };
@@ -68,7 +61,13 @@ export default function TeacherDashboardPage() {
         return <Loading />
     }
 
-    const statusInfo = statusMap[teacherData.descriptionStatus];
+    const statusInfo = statusMap[teacher.descriptionStatus || 'pending'];
+    const statCards = [
+        { title: 'عدد المتابعين', value: stats?.followers ?? 0, icon: Users },
+        { title: 'الحلقات هذا الأسبوع', value: stats?.sessionsThisWeek ?? 0, icon: BookCopy },
+        { title: 'إجمالي الحلقات', value: stats?.totalSessions ?? 0, icon: BarChart3 },
+    ];
+
 
     return (
         <div className="space-y-4 md:space-y-6">
@@ -88,7 +87,9 @@ export default function TeacherDashboardPage() {
                                 <DialogHeader>
                                     <DialogTitle>حالة وصف الملف الشخصي</DialogTitle>
                                     <DialogDescription>
-                                        {statusInfo.text}. {teacherData.descriptionStatus === 'rejected' && 'يرجى مراجعة الوصف وتعديله ثم إرساله مرة أخرى للموافقة.'}
+                                        {statusInfo.text}. {teacher.descriptionStatus === 'rejected' && 'يرجى مراجعة الوصف وتعديله ثم إرساله مرة أخرى للموافقة.'}
+                                        {teacher.descriptionStatus === 'pending' && 'وصفك قيد المراجعة من قبل الإدارة.'}
+                                        {teacher.descriptionStatus === 'approved' && 'وصفك معتمد ويظهر للطلاب.'}
                                     </DialogDescription>
                                 </DialogHeader>
                                 <DialogFooter>
@@ -101,7 +102,7 @@ export default function TeacherDashboardPage() {
             </Card>
 
              <div className="grid gap-4 sm:grid-cols-3">
-                {stats.map(stat => (
+                {statCards.map(stat => (
                     <Card key={stat.title}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
@@ -109,7 +110,6 @@ export default function TeacherDashboardPage() {
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{stat.value}</div>
-                            {stat.change && <p className="text-xs text-muted-foreground">{stat.change}</p>}
                         </CardContent>
                     </Card>
                 ))}

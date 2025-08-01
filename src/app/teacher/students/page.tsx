@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { db, User } from '@/lib/data';
 import { Skeleton } from '@/components/ui/skeleton';
+import Loading from '@/app/loading';
 
 const StudentList = ({ students, isLoading }: { students: User[], isLoading: boolean }) => {
     if (isLoading) {
@@ -54,25 +55,34 @@ const StudentList = ({ students, isLoading }: { students: User[], isLoading: boo
 };
 
 export default function TeacherStudentsPage() {
+    const [teacher, setTeacher] = useState<User | null>(null);
     const [studentList, setStudentList] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
 
     useEffect(() => {
-        const fetchStudents = () => {
+        const fetchTeacherAndStudents = () => {
             setIsLoading(true);
-            const students = db.getStudents();
-            setStudentList(students);
+            const currentUser = db.getCurrentUser();
+            if (currentUser && currentUser.type === 'teacher') {
+                setTeacher(currentUser);
+                const students = db.getStudents(currentUser.id);
+                setStudentList(students);
+            }
             setIsLoading(false);
         }
         // Simulate fetch
-        setTimeout(fetchStudents, 300);
+        setTimeout(fetchTeacherAndStudents, 300);
     }, []);
 
     const filteredStudents = studentList.filter(student => {
         return student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                student.email.toLowerCase().includes(searchTerm.toLowerCase());
     });
+
+    if (isLoading || !teacher) {
+        return <Loading />;
+    }
 
     return (
         <div className="space-y-4">

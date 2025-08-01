@@ -13,8 +13,8 @@ import { useToast } from '@/hooks/use-toast';
 import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
 
-const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
-    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50">
+const SettingsListItem = ({ label, value, onClick, disabled = false }: { label: string, value?: string, onClick: () => void, disabled?: boolean }) => (
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed" disabled={disabled}>
         <div>
             <p className="font-semibold">{label}</p>
             {value && <p className="text-sm text-muted-foreground">{value}</p>}
@@ -96,32 +96,43 @@ export default function TeacherProfilePage() {
             const reader = new FileReader();
             reader.onloadend = () => {
                 setAvatarPreview(reader.result as string);
-                // In a real app, upload the file and get a URL. For now, we use the data URL.
                 setTempData(prev => ({...prev, avatar_url: reader.result as string}));
             };
             reader.readAsDataURL(file);
         }
     };
     
-    const handleChangeRequest = async (field: keyof User) => {
+    const handleChangeRequest = async (field: keyof User | 'description' | 'avatar_url') => {
         if (!teacher) return;
         setIsLoading(true);
-        // Simulate sending request, in a real app this would update a 'pending_changes' field or similar
-        await new Promise(res => setTimeout(res, 1000));
         
-        toast({
-            title: "تم إرسال طلب التغيير بنجاح",
-            description: "طلبك قيد المراجعة من قبل الإدارة.",
-            className: "bg-blue-600 border-blue-600 text-white",
-        })
+        let updatePayload: Partial<User> = {};
+        if (field === 'description') {
+            updatePayload = { description: tempData.description, descriptionStatus: 'pending' };
+        } else if (field === 'avatar_url') {
+            updatePayload = { avatar_url: avatarPreview || teacher.avatar_url, descriptionStatus: 'pending' };
+        }
+
+        try {
+            await db.updateUser({ id: teacher.id, ...updatePayload });
+            setTeacher(prev => prev ? { ...prev, ...updatePayload } : null);
+             toast({
+                title: "تم إرسال طلب التغيير بنجاح",
+                description: "طلبك قيد المراجعة من قبل الإدارة.",
+                className: "bg-blue-600 border-blue-600 text-white",
+            })
+        } catch (e) {
+            toast({ title: "حدث خطأ", variant: 'destructive' });
+        }
+       
         setIsLoading(false);
         setEditingField(null);
     };
 
-    const handleEditClick = (field: keyof User | 'password') => {
+    const handleEditClick = (field: keyof User | 'password' | 'description') => {
         setEditingField(field);
         if (field !== 'password' && teacher) {
-            setTempData({ [field]: teacher[field] });
+            setTempData({ [field]: teacher[field as keyof User] });
         }
     };
 
@@ -154,19 +165,24 @@ export default function TeacherProfilePage() {
     const renderPersonalInfoView = () => {
         if (editingField) {
             let title, fieldComponent, isChangeReq = false;
+            let onSaveHandler: () => void = () => {};
+
             switch(editingField) {
                 case 'name':
                     title = 'تعديل الاسم الكامل';
                     fieldComponent = <Input defaultValue={tempData.name} onChange={(e) => setTempData(p => ({...p, name: e.target.value}))} />;
+                    onSaveHandler = () => handleSave('name');
                     break;
                 case 'phone':
                      title = 'تعديل رقم الهاتف';
                     fieldComponent = <Input type="tel" defaultValue={tempData.phone} onChange={(e) => setTempData(p => ({...p, phone: e.target.value}))} />;
+                    onSaveHandler = () => handleSave('phone');
                     break;
                 case 'description': // Assuming description is a field on teacher user
                      title = 'تعديل الوصف المهني';
-                    fieldComponent = <Textarea rows={6} defaultValue={(tempData as any).description} onChange={(e) => setTempData(p => ({...p, description: e.target.value}))} />;
+                    fieldComponent = <Textarea rows={6} defaultValue={(teacher as any).description} onChange={(e) => setTempData(p => ({...p, description: e.target.value}))} />;
                     isChangeReq = true;
+                    onSaveHandler = () => handleChangeRequest('description');
                     break;
             }
             return (
@@ -175,7 +191,7 @@ export default function TeacherProfilePage() {
                      <CardContent>
                          <EditableFieldView 
                             title={title || ''}
-                            onSave={() => isChangeReq ? handleChangeRequest(editingField as keyof User) : handleSave(editingField as keyof User)}
+                            onSave={onSaveHandler}
                             onCancel={() => setEditingField(null)}
                             isChangeRequest={isChangeReq}
                             isLoading={isLoading}
@@ -205,13 +221,17 @@ export default function TeacherProfilePage() {
                             </Button>
                             <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                         </div>
-                        <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar_url')}>إرسال طلب تغيير الصورة</Button>
+                        {tempData.avatar_url && (
+                             <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar_url')}>
+                                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إرسال طلب تغيير الصورة'}
+                             </Button>
+                        )}
                     </div>
                     <div className="divide-y">
                         <SettingsListItem label="الاسم الكامل" value={teacher.name} onClick={() => handleEditClick('name')} />
-                        <SettingsListItem label="البريد الإلكتروني" value={teacher.email} onClick={() => toast({title: "لا يمكن تغيير البريد الإلكتروني حاليًا.", variant: "default"})} />
+                        <SettingsListItem label="البريد الإلكتروني" value={teacher.email} disabled={true} onClick={() => toast({title: "لا يمكن تغيير البريد الإلكتروني حاليًا.", variant: "default"})} />
                         <SettingsListItem label="رقم الهاتف" value={teacher.phone} onClick={() => handleEditClick('phone')} />
-                        <SettingsListItem label="الوصف المهني" value="انقر للتعديل" onClick={() => handleEditClick('description' as any)} />
+                        <SettingsListItem label="الوصف المهني" value="انقر للتعديل" onClick={() => handleEditClick('description')} />
                     </div>
                 </CardContent>
             </Card>
