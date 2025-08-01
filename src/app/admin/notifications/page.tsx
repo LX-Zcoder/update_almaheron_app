@@ -26,14 +26,14 @@ function NotificationList({ notifications, onAction, isLoading }: { notification
 
 function NotificationCard({ notification, onAction }: { notification: Notification, onAction: (id: string, action: 'approve' | 'reject' | 'read') => void }) {
     return (
-        <div className={`p-4 rounded-lg flex items-start gap-4 transition-colors ${!notification.isRead ? 'bg-primary/5' : 'bg-transparent hover:bg-muted/50'}`}>
-            <Avatar className="h-12 w-12 border">
+        <div className={`p-2 sm:p-4 rounded-lg flex items-start gap-2 sm:gap-4 transition-colors ${!notification.isRead ? 'bg-primary/5' : 'bg-transparent hover:bg-muted/50'}`}>
+            <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border">
                 <AvatarImage src={notification.sender.avatar} alt={notification.sender.name} data-ai-hint="sender avatar" />
                 <AvatarFallback>{notification.sender.name.charAt(0)}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
                 <div className="flex justify-between items-start">
-                    <p className="font-semibold">{notification.sender.name}</p>
+                    <p className="font-semibold text-sm sm:text-base">{notification.sender.name}</p>
                     <p className="text-xs text-muted-foreground whitespace-nowrap">{notification.time}</p>
                 </div>
                 <p className="text-sm font-medium text-primary mt-1">{notification.title}</p>
@@ -104,6 +104,7 @@ export default function NotificationsPage() {
     };
     
     const unreadCount = notifications.filter(n => !n.isRead).length;
+    const approvalRequestsCount = notifications.filter(n => n.type === 'approval_request').length;
 
     return (
         <Card>
@@ -114,10 +115,10 @@ export default function NotificationsPage() {
             <CardContent>
                 <Tabs defaultValue="all">
                     <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
-                        <TabsList className="w-full sm:w-auto">
+                        <TabsList className="w-full sm:w-auto grid grid-cols-3">
                             <TabsTrigger value="all" className="flex-1">الكل ({notifications.length})</TabsTrigger>
                             <TabsTrigger value="unread" className="flex-1">غير المقروءة ({unreadCount})</TabsTrigger>
-                            <TabsTrigger value="requests" className="flex-1">طلبات الموافقة ({notifications.filter(n => n.type === 'approval_request').length})</TabsTrigger>
+                            <TabsTrigger value="requests" className="flex-1">الطلبات ({approvalRequestsCount})</TabsTrigger>
                         </TabsList>
                          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={markAllAsRead} disabled={unreadCount === 0}>تحديد الكل كمقروء</Button>
                     </div>
