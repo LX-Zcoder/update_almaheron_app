@@ -20,6 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { auth } from '@/lib/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email({ message: "البريد الإلكتروني المدخل غير صحيح." }),
@@ -39,14 +41,18 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(values: z.infer<typeof forgotPasswordSchema>) {
     setIsSubmitting(true);
-    // In a mock environment, we just pretend to send an email.
-    await new Promise(res => setTimeout(res, 1000));
-    
-    // Here you would check if the email exists in your mock DB.
-    // For simplicity, we'll just assume it always works.
-    
-    setIsSubmitted(true);
-    setIsSubmitting(false);
+    try {
+      await sendPasswordResetEmail(auth, values.email);
+      setIsSubmitted(true);
+    } catch(error: any) {
+       toast({
+        title: "خطأ",
+        description: "لا يوجد مستخدم بهذا البريد الإلكتروني.",
+        variant: "destructive",
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   if (isSubmitted) {

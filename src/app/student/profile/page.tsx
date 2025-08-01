@@ -10,25 +10,28 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Camera, Loader2 } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { db, User } from '@/lib/data';
+import { db, storage } from '@/lib/firebase';
+import { User } from '@/lib/types';
 import Loading from '@/app/loading';
+import { useUserData } from '@/hooks/useUser';
+import { doc, updateDoc } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 
 export default function StudentProfilePage() {
+    const { userData, loading: userLoading } = useUserData();
     const { toast } = useToast();
+    
     const [studentData, setStudentData] = useState<User | null>(null);
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
-        const fetchUser = () => {
-            const currentUser = db.getCurrentUser();
-            if (currentUser && currentUser.type === 'student') {
-                setStudentData(currentUser);
-                setAvatarPreview(currentUser.avatar_url);
-            }
-        };
-        fetchUser();
-    }, []);
+        if (userData) {
+            setStudentData(userData);
+            setAvatarPreview(userData.avatarUrl);
+        }
+    }, [userData]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!studentData) return;
@@ -37,43 +40,50 @@ export default function StudentProfilePage() {
     };
 
     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (!studentData) return;
         const file = e.target.files?.[0];
         if (file) {
+            setAvatarFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
-                const newAvatarUrl = reader.result as string;
-                setAvatarPreview(newAvatarUrl);
-                setStudentData(prev => prev ? { ...prev, avatar_url: newAvatarUrl } : null);
+                setAvatarPreview(reader.result as string);
             };
             reader.readAsDataURL(file);
         }
     };
     
-    const handleSaveChanges = () => {
-        if (studentData) {
-            setIsLoading(true);
-            // Simulate network delay
-            setTimeout(() => {
-                db.updateUser({
-                    id: studentData.id,
-                    name: studentData.name,
-                    phone: studentData.phone,
-                    avatar_url: avatarPreview || studentData.avatar_url,
-                });
-                if (studentData.email !== db.getCurrentUser()?.email) {
-                    db.updateAuthUser({ email: studentData.email });
-                }
-                toast({
-                    title: "تم حفظ التغييرات بنجاح!",
-                    className: "bg-green-600 border-green-600 text-white",
-                });
-                setIsLoading(false);
-            }, 1000);
+    const handleSaveChanges = async () => {
+        if (!studentData || !userData) return;
+
+        setIsLoading(true);
+        try {
+            let newAvatarUrl = userData.avatarUrl;
+            if (avatarFile && avatarPreview) {
+                const storageRef = ref(storage, `avatars/${userData.uid}/profile.jpg`);
+                await uploadString(storageRef, avatarPreview, 'data_url');
+                newAvatarUrl = await getDownloadURL(storageRef);
+            }
+
+            const userRef = doc(db, 'users', userData.uid);
+            await updateDoc(userRef, {
+                name: studentData.name,
+                phone: studentData.phone,
+                avatarUrl: newAvatarUrl,
+            });
+
+            toast({
+                title: "تم حفظ التغييرات بنجاح!",
+                className: "bg-green-600 border-green-600 text-white",
+            });
+        } catch (error) {
+            console.error("Error saving profile: ", error);
+            toast({ title: "خطأ", description: "لم نتمكن من حفظ التغييرات", variant: "destructive" });
+        } finally {
+            setIsLoading(false);
+            setAvatarFile(null);
         }
     };
 
-    if (!studentData) {
+    if (userLoading || !studentData) {
         return <Loading />;
     }
 
@@ -112,7 +122,8 @@ export default function StudentProfilePage() {
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="email">البريد الإلكتروني</Label>
-                            <Input id="email" type="email" value={studentData.email} onChange={handleInputChange} />
+                            <Input id="email" type="email" value={studentData.email} disabled />
+                             <p className="text-xs text-muted-foreground">لا يمكن تغيير البريد الإلكتروني.</p>
                         </div>
                          <div className="space-y-2">
                             <Label htmlFor="phone">رقم الهاتف</Label>

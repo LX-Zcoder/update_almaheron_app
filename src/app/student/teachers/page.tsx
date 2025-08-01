@@ -48,31 +48,37 @@ const TeacherList = ({ teachers, isLoading, onFollowToggle, student, followingIn
             {teachers.map((teacher, index) => (
                 <div key={teacher.uid}>
                     <div className="flex items-center justify-between gap-4 p-3 hover:bg-muted/50 transition-colors">
+                        <Link href={`/student/teachers/${teacher.uid}`} className="flex flex-1 items-center gap-4 text-right">
+                             <Avatar className="h-12 w-12">
+                                <AvatarImage src={teacher.avatarUrl} alt={teacher.name} data-ai-hint="teacher avatar" />
+                                <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <h3 className="font-semibold">{teacher.name}</h3>
+                                <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
+                            </div>
+                        </Link>
                         <Button 
                             variant={isFollowing(teacher.uid) ? "secondary" : "default"} 
                             size="sm"
                             onClick={(e) => handleFollowClick(e, teacher.uid)}
                             disabled={followingInProgress === teacher.uid}
+                            className="w-28"
                         >
                             {followingInProgress === teacher.uid ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             ) : isFollowing(teacher.uid) ? (
-                                <Check className="ml-1 h-4 w-4" />
+                                <>
+                                    <Check className="ml-1 h-4 w-4" />
+                                    <span>تتابعه</span>
+                                </>
                             ) : (
-                                <Plus className="ml-1 h-4 w-4" />
+                                <>
+                                    <Plus className="ml-1 h-4 w-4" />
+                                    <span>متابعة</span>
+                                </>
                             )}
-                            {isFollowing(teacher.uid) ? 'تتابعه' : 'متابعة'}
                         </Button>
-                        <Link href={`/student/teachers/${teacher.uid}`} className="flex flex-1 items-center gap-4 justify-end text-right">
-                            <div>
-                                <h3 className="font-semibold">{teacher.name}</h3>
-                                <p className="text-sm text-muted-foreground">{teacher.specialty}</p>
-                            </div>
-                            <Avatar className="h-12 w-12">
-                                <AvatarImage src={teacher.avatarUrl} alt={teacher.name} data-ai-hint="teacher avatar" />
-                                <AvatarFallback className="text-xl">{teacher.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                        </Link>
                     </div>
                     {index < teachers.length - 1 && <Separator />}
                 </div>
@@ -129,14 +135,14 @@ export default function TeachersPage() {
 
     const filteredTeachers = teacherList.filter(teacher => {
         const matchesSearch = teacher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                              teacher.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
+                              (teacher.specialty || '').toLowerCase().includes(searchTerm.toLowerCase());
 
         const isFollowing = student?.followedTeachers?.includes(teacher.uid);
 
         const matchesTab = 
             activeTab === 'all' ||
             (activeTab === 'following' && isFollowing) ||
-            (activeTab === 'not-following' && !isFollowing);
+            (activeTab === 'explore' && !isFollowing);
 
         return matchesSearch && matchesTab;
     });
@@ -156,7 +162,7 @@ export default function TeachersPage() {
                 <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="all">الكل</TabsTrigger>
                     <TabsTrigger value="following">المتابعون</TabsTrigger>
-                    <TabsTrigger value="not-following">استكشاف</TabsTrigger>
+                    <TabsTrigger value="explore">استكشاف</TabsTrigger>
                 </TabsList>
                 <Card className="mt-4">
                     <CardContent className="p-0">
@@ -173,3 +179,5 @@ export default function TeachersPage() {
         </div>
     )
 }
+
+    

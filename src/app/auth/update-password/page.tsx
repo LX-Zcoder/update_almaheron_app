@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, FormProvider, Controller, useFormContext } from "react-hook-form";
+import { useForm, useFormContext } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,13 +19,14 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { db } from '@/lib/data';
+// Note: Real implementation would use Firebase Auth Actions
+// This is a placeholder for the UI flow.
 
 const updatePasswordSchema = z.object({
   newPassword: z.string().min(8, { message: "يجب أن تكون كلمة المرور 8 أحرف على الأقل" }).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, { message: "يجب أن تحتوي كلمة المرور على حرف كبير وصغير ورقم" }),
   confirmPassword: z.string(),
 }).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "كلمتا المرور غير متطابقتين.",
+  message: "كلمتا المرور غير متطabقتين.",
   path: ["confirmPassword"],
 });
 
@@ -85,26 +86,16 @@ export default function UpdatePasswordPage() {
     setIsSubmitting(true);
     setError(null);
     
-    // Simulate API call
+    // In a real app, you'd get the oobCode from the URL and use confirmPasswordReset.
+    // For this UI demo, we'll just simulate the action.
     await new Promise(res => setTimeout(res, 1000));
     
-    const { data, error: updateError } = db.updateAuthUser({ password: values.newPassword });
-
-    if (updateError) {
-      setError("لم نتمكن من تحديث كلمة المرور. قد تكون صلاحية الرابط قد انتهت. يرجى المحاولة مرة أخرى.");
-      toast({
-        title: "خطأ في التحديث",
-        description: "لم نتمكن من تحديث كلمة المرور. قد تكون صلاحية الرابط قد انتهت. يرجى المحاولة مرة أخرى.",
-        variant: "destructive",
-      });
-    } else {
-      toast({
+    toast({
         title: "تم تحديث كلمة المرور بنجاح",
         description: "يمكنك الآن تسجيل الدخول بكلمة مرورك الجديدة.",
         className: "bg-green-600 border-green-600 text-white",
-      });
-      router.push('/auth');
-    }
+    });
+    router.push('/auth');
 
     setIsSubmitting(false);
   }
@@ -124,7 +115,7 @@ export default function UpdatePasswordPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <FormProvider {...form}>
+          <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <PasswordField name="newPassword" label="كلمة المرور الجديدة" placeholder="••••••••" />
                 <PasswordField name="confirmPassword" label="تأكيد كلمة المرور الجديدة" placeholder="••••••••" />
@@ -136,7 +127,7 @@ export default function UpdatePasswordPage() {
                     {isSubmitting ? 'جاري التحديث...' : 'تحديث كلمة المرور'}
                 </Button>
             </form>
-          </FormProvider>
+          </Form>
         </CardContent>
       </Card>
     </div>

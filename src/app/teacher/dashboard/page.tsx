@@ -28,7 +28,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { useUserData } from '@/hooks/useUser';
-import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, orderBy, limit, doc } from 'firebase/firestore';
 
 
 const statusMap = {
@@ -47,12 +47,7 @@ export default function TeacherDashboardPage() {
     useEffect(() => {
         if (!teacher) return;
         
-        // Fetch stats
-        const unsubStats = onSnapshot(doc(db, "users", teacher.uid), (doc) => {
-            const data = doc.data();
-            // In a real app, followers might be a subcollection count or a field.
-            // For now, we'll assume it's not available in real-time this way.
-        });
+        const unsubscribers: (()=>void)[] = [];
 
         // Fetch recent sessions
         const sessionsQuery = query(
@@ -65,19 +60,20 @@ export default function TeacherDashboardPage() {
             const sessionsData = snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}) as Session);
             setRecentSessions(sessionsData);
         });
+        unsubscribers.push(unsubSessions);
 
         // Fetch user count for stats (as a proxy for followers)
          const usersQuery = query(collection(db, 'users'), where('followedTeachers', 'array-contains', teacher.uid));
          const unsubFollowers = onSnapshot(usersQuery, (snapshot) => {
              setStats(prev => ({...prev!, followers: snapshot.size}));
          });
+        unsubscribers.push(unsubFollowers);
+
 
         setIsLoading(false);
 
         return () => {
-            unsubStats();
-            unsubSessions();
-            unsubFollowers();
+            unsubscribers.forEach(unsub => unsub());
         }
 
     }, [teacher]);

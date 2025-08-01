@@ -72,4 +72,3 @@ echo -e "\n\n${GREEN}--- Setup Complete! ---${NC}"
 echo -e "Your development environment is ready."
 echo -e "Make sure you have filled in your Firebase project details in the ${YELLOW}.env.local${NC} file."
 echo -e "To start the development server, run: ${YELLOW}npm run dev${NC}"
-

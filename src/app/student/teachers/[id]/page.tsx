@@ -3,7 +3,10 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { db, Teacher } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { User } from '@/lib/types';
+import { useUserData } from '@/hooks/useUser';
+import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +19,8 @@ export default function TeacherProfilePage() {
     const params = useParams();
     const teacherId = params.id as string;
     
-    const [teacher, setTeacher] = useState<Teacher | undefined | null>(null);
+    const [teacher, setTeacher] = useState<User | null>(null);
+    const { userData: student, loading: studentLoading } = useUserData();
     const [isFollowing, setIsFollowing] = useState(false);
     const [isFollowLoading, setIsFollowLoading] = useState(false);
     const { toast } = useToast();
@@ -24,29 +28,56 @@ export default function TeacherProfilePage() {
     useEffect(() => {
         if (!teacherId) return;
         const fetchTeacher = async () => {
-            const fetchedTeacher = await db.getTeacherById(teacherId);
-            setTeacher(fetchedTeacher);
-            if (fetchedTeacher) {
-                setIsFollowing(fetchedTeacher.isFollowing);
+            const docRef = doc(db, 'users', teacherId);
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                setTeacher({ uid: docSnap.id, ...docSnap.data() } as User);
+            } else {
+                setTeacher(null); // Teacher not found
             }
         }
         fetchTeacher();
     }, [teacherId]);
 
+    useEffect(() => {
+        if (student && teacher) {
+            setIsFollowing(student.followedTeachers?.includes(teacher.uid) || false);
+        }
+    }, [student, teacher]);
+
 
     const handleFollowToggle = async () => {
+        if (!student || !teacher) return;
         setIsFollowLoading(true);
-        // In a real app, this would be an API call to follow/unfollow
-        await new Promise(res => setTimeout(res, 500));
-        setIsFollowing(!isFollowing);
-        toast({
-            title: isFollowing ? 'تم إلغاء المتابعة' : 'تمت المتابعة بنجاح!',
-            className: isFollowing ? '' : 'bg-green-600 text-white',
-        });
-        setIsFollowLoading(false);
+        
+        const studentRef = doc(db, 'users', student.uid);
+
+        try {
+            if (isFollowing) {
+                await updateDoc(studentRef, {
+                    followedTeachers: arrayRemove(teacher.uid)
+                });
+                toast({ title: 'تم إلغاء المتابعة' });
+                setIsFollowing(false);
+            } else {
+                await updateDoc(studentRef, {
+                    followedTeachers: arrayUnion(teacher.uid)
+                });
+                toast({ title: 'تمت المتابعة بنجاح!', className: 'bg-green-600 text-white' });
+                setIsFollowing(true);
+            }
+        } catch (error) {
+            toast({
+                title: 'خطأ',
+                description: 'حدث خطأ أثناء تنفيذ العملية.',
+                variant: 'destructive',
+            });
+        } finally {
+            setIsFollowLoading(false);
+        }
     };
 
-    if (teacher === null) {
+    if (studentLoading || teacher === null) {
         return <Loading />
     }
 
@@ -65,7 +96,7 @@ export default function TeacherProfilePage() {
             
             <div className="flex flex-col items-center text-center space-y-4">
                 <Avatar className="w-32 h-32 border-4 border-primary shadow-lg">
-                    <AvatarImage src={teacher.avatar} alt={teacher.name} data-ai-hint="teacher avatar" />
+                    <AvatarImage src={teacher.avatarUrl} alt={teacher.name} data-ai-hint="teacher avatar" />
                     <AvatarFallback className="text-5xl">{teacher.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -73,22 +104,15 @@ export default function TeacherProfilePage() {
                     <p className="text-lg text-muted-foreground">{teacher.specialty}</p>
                 </div>
                  
-                 {isFollowing ? (
-                     <Button 
-                        variant="secondary" 
-                        className="w-40"
-                        onClick={handleFollowToggle}
-                        disabled={isFollowLoading}
-                    >
-                        {isFollowLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="ml-2 h-4 w-4" />}
-                        تتابعه
-                    </Button>
-                 ) : (
-                    <Button variant="default" className="w-40" onClick={handleFollowToggle} disabled={isFollowLoading}>
-                        {isFollowLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="ml-2 h-4 w-4" />}
-                        متابعة
-                    </Button>
-                 )}
+                 <Button 
+                    variant={isFollowing ? "secondary" : "default"} 
+                    className="w-40"
+                    onClick={handleFollowToggle}
+                    disabled={isFollowLoading}
+                >
+                    {isFollowLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : (isFollowing ? <Check className="ml-2 h-4 w-4" /> : <Plus className="ml-2 h-4 w-4" />)}
+                    {isFollowing ? 'تتابعه' : 'متابعة'}
+                </Button>
 
             </div>
 
@@ -109,7 +133,7 @@ export default function TeacherProfilePage() {
                 </CardHeader>
                 <CardContent>
                     <ul className="space-y-3">
-                        {teacher.achievements.map((achievement, index) => (
+                        {teacher.achievements?.map((achievement, index) => (
                             <li key={index} className="flex items-start gap-3">
                                 <Star className="h-5 w-5 text-yellow-500 mt-1 flex-shrink-0" />
                                 <span className="text-muted-foreground">{achievement}</span>
@@ -121,3 +145,5 @@ export default function TeacherProfilePage() {
         </div>
     );
 }
+
+    

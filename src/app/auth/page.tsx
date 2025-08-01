@@ -25,17 +25,17 @@ import {
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { auth, db, storage } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import Loading from '@/app/loading';
 import { UserRole } from '@/lib/types';
+
 
 // Schemas remain the same as they validate form input
 const loginSchema = z.object({
@@ -44,13 +44,13 @@ const loginSchema = z.object({
 });
 
 const registerSchema = z.object({
+  code: z.string().min(8, { message: "كود الدعوة مطلوب" }),
   profileImage: z.any().optional(),
   fullName: z.string().min(3, { message: "يجب أن يكون الاسم 3 أحرف على الأقل" }).max(50, { message: "يجب أن يكون الاسم 50 حرفًا على الأكثر" }),
   phoneNumber: z.string().regex(/^01[0-9]{9}$/, { message: "رقم الهاتف غير صحيح" }),
   email: z.string().email({ message: "البريد الإلكتروني غير صحيح" }),
   password: z.string().min(8, { message: "يجب أن تكون كلمة المرور 8 أحرف على الأقل" }).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, { message: "يجب أن تحتوي كلمة المرور على حرف كبير وصغير ورقم" }),
   gender: z.enum(["male", "female"], { required_error: "الجنس مطلوب" }),
-  userType: z.enum(["student", "teacher"], { required_error: "نوع المستخدم مطلوب" }),
 }).refine(data => data.profileImage, {
     message: "صورة البروفايل مطلوبة.",
     path: ["profileImage"],
@@ -168,29 +168,29 @@ function LoginForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) {
         <CardTitle>تسجيل الدخول</CardTitle>
       </CardHeader>
       <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>البريد الإلكتروني</FormLabel>
-                  <FormControl>
-                    <Input placeholder="example@email.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <PasswordField name="password" label="كلمة المرور" placeholder="••••••••" />
-            
-            <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
-              {isSubmitting ? 'جاري التحقق...' : 'تسجيل الدخول'}
-            </Button>
-          </form>
-        </Form>
+        <FormProvider {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>البريد الإلكتروني</FormLabel>
+                    <FormControl>
+                        <Input placeholder="example@email.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <PasswordField name="password" label="كلمة المرور" placeholder="••••••••" />
+                
+                <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
+                {isSubmitting ? 'جاري التحقق...' : 'تسجيل الدخول'}
+                </Button>
+            </form>
+        </FormProvider>
         <div className="mt-4 text-center">
           <Link href="/auth/forgot-password" className="text-sm text-primary hover:underline">
             نسيت كلمة المرور؟
@@ -215,6 +215,7 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
+        code: "",
         fullName: "",
         phoneNumber: "",
         email: "",
@@ -229,31 +230,46 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
     setIsLoading(true);
     
     try {
-        // 1. Create user in Firebase Auth
+        // 1. Verify invitation code
+        const codeQuery = query(collection(db, 'codes'), where('id', '==', values.code), where('status', '==', 'active'));
+        const codeSnapshot = await getDocs(codeQuery);
+
+        if (codeSnapshot.empty) {
+            toast({ title: "خطأ", description: "كود الدعوة غير صحيح أو مستخدم.", variant: "destructive" });
+            setIsLoading(false);
+            return;
+        }
+        
+        const codeDoc = codeSnapshot.docs[0];
+        const codeData = codeDoc.data();
+        const userType = codeData.type;
+
+        // 2. Create user in Firebase Auth
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
-        // 2. Upload profile image to Firebase Storage
+        // 3. Upload profile image to Firebase Storage
         const storageRef = ref(storage, `avatars/${user.uid}/profile.jpg`);
         await uploadString(storageRef, preview!, 'data_url');
         const avatarUrl = await getDownloadURL(storageRef);
         
-        // 3. Create user document in Firestore
+        // 4. Create user document in Firestore
         const userDocRef = doc(db, 'users', user.uid);
         await setDoc(userDocRef, {
             name: values.fullName,
             email: values.email,
             phone: values.phoneNumber,
-            type: values.userType,
+            type: userType,
             avatarUrl: avatarUrl,
             gender: values.gender,
             status: 'active',
             createdAt: serverTimestamp(),
             // Add other fields based on user type
-            ...(values.userType === 'student' && {
-                subscriptionEndDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+            ...(userType === 'student' && {
+                subscriptionEndDate: serverTimestamp(), // Placeholder, needs logic
+                followedTeachers: []
             }),
-            ...(values.userType === 'teacher' && {
+            ...(userType === 'teacher' && {
                 description: 'مدرس جديد، في انتظار تحديث الوصف.',
                 specialty: 'تجويد وقراءات',
                 achievements: ['حاصل على شهادات متعددة'],
@@ -261,14 +277,17 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
             })
         });
 
+        // 5. Mark code as used
+        await setDoc(doc(db, 'codes', codeDoc.id), { status: 'used', usedBy: user.uid }, { merge: true });
+
         toast({
             title: "تم إنشاء الحساب بنجاح!",
             description: "جاري توجيهك إلى لوحة التحكم...",
             className: "bg-green-600 border-green-600 text-white",
         });
 
-        // 4. Redirect user
-        switch (values.userType) {
+        // 6. Redirect user
+        switch (userType) {
             case 'student':
                 router.push('/student/dashboard');
                 break;
@@ -287,10 +306,6 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
         });
         setIsLoading(false);
     }
-  }
-  
-  if (isLoading) {
-    return <Loading />;
   }
   
   function PasswordField({ name, label, placeholder }: { name: "password", label: string, placeholder: string }) {
@@ -331,10 +346,12 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>إنشاء حساب جديد</CardTitle>
+        <CardDescription>أنت على بعد خطوات قليلة من الانضمام لمجتمع الماهرون.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Form {...form}>
+        <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            
             <FormField
               control={form.control}
               name="profileImage"
@@ -342,13 +359,13 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 <FormItem className="flex flex-col items-center">
                    <FormControl>
                     <div className="relative">
-                      <Avatar className="w-32 h-32 border-2 border-muted">
+                      <Avatar className="w-24 h-24 border-2 border-muted">
                         <AvatarImage src={preview || ''} alt="Profile Preview" />
                         <AvatarFallback>
-                          <Camera className="w-12 h-12 text-muted-foreground" />
+                          <Camera className="w-10 h-10 text-muted-foreground" />
                         </AvatarFallback>
                       </Avatar>
-                      <label htmlFor="profileImageInput" className="absolute bottom-1 right-1 bg-primary text-primary-foreground p-2 rounded-full cursor-pointer hover:bg-primary/90">
+                      <label htmlFor="profileImageInput" className="absolute bottom-0 right-0 bg-primary text-primary-foreground p-2 rounded-full cursor-pointer hover:bg-primary/90">
                          <Camera className="w-4 h-4" />
                       </label>
                       <input
@@ -374,6 +391,19 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 </FormItem>
               )}
             />
+             <FormField
+                control={form.control}
+                name="code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>كود الدعوة</FormLabel>
+                    <FormControl>
+                      <Input placeholder="أدخل كود الدعوة" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             
             <FormField
               control={form.control}
@@ -449,35 +479,13 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
                 </FormItem>
               )}
             />
-
-            <FormField
-              control={form.control}
-              name="userType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>أنا أسجل كـ</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="اختر نوع المستخدم" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="student">طالب</SelectItem>
-                      <SelectItem value="teacher">معلم</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             
             <Button type="submit" className="w-full h-12 text-lg" style={{backgroundColor: '#1E3A8A'}} disabled={isLoading}>
                 {isLoading && <Loader2 className="ml-2 h-5 w-5 animate-spin" />}
                 {isLoading ? 'جاري إنشاء الحساب...' : 'إنشاء حساب'}
             </Button>
           </form>
-        </Form>
+        </FormProvider>
         <div className="mt-4 text-center">
             <p className="mt-2 text-sm">
                 لديك حساب بالفعل؟{' '}
@@ -490,3 +498,5 @@ function RegisterForm({ setIsLogin }: { setIsLogin: (value: boolean) => void }) 
     </Card>
   );
 }
+
+    
