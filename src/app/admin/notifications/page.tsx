@@ -104,7 +104,6 @@ export default function NotificationsPage() {
     };
     
     const unreadCount = notifications.filter(n => !n.isRead).length;
-    const approvalRequestsCount = notifications.filter(n => n.type === 'approval_request').length;
 
     return (
         <Card>
@@ -116,9 +115,9 @@ export default function NotificationsPage() {
                 <Tabs defaultValue="all">
                     <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
                         <TabsList className="w-full sm:w-auto grid grid-cols-3">
-                            <TabsTrigger value="all" className="flex-1">الكل ({notifications.length})</TabsTrigger>
-                            <TabsTrigger value="unread" className="flex-1">غير المقروءة ({unreadCount})</TabsTrigger>
-                            <TabsTrigger value="requests" className="flex-1">الطلبات ({approvalRequestsCount})</TabsTrigger>
+                            <TabsTrigger value="all" className="flex-1">الكل</TabsTrigger>
+                            <TabsTrigger value="unread" className="flex-1">غير المقروءة</TabsTrigger>
+                            <TabsTrigger value="requests" className="flex-1">الطلبات</TabsTrigger>
                         </TabsList>
                          <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={markAllAsRead} disabled={unreadCount === 0}>تحديد الكل كمقروء</Button>
                     </div>
@@ -137,4 +136,3 @@ export default function NotificationsPage() {
         </Card>
     );
 }
-

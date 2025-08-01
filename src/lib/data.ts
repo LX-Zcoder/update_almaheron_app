@@ -91,11 +91,7 @@ let sessions: Session[] = [
     { id: '3', teacher_id: '4', title: 'مقدمة في علوم القرآن', time: '7:00 م', listeners: 30, date: '2023-10-28', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
 ];
 
-let notifications: Notification[] = [
-    { id: '1', sender: { id: '3', name: 'أحمد علي', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ 5 دقائق', type: 'approval_request', title: 'طلب موافقة على الوصف', details: 'طلب المعلم أحمد علي الموافقة على تحديث وصفه الشخصي.', isRead: false },
-    { id: '2', sender: { id: '4', name: 'فاطمة الزهراء', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ ساعة', type: 'approval_request', title: 'طلب موافقة على صورة الملف الشخصي', details: 'طلبت المعلمة فاطمة الزهراء الموافقة على تغيير صورتها الشخصية.', isRead: false },
-    { id: '3', sender: { id: '6', name: 'زينب محمد', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ ساعتين', type: 'new_registration', title: 'تسجيل طالب جديد', details: 'قام الطالب الجديد "زينب محمد" بالتسجيل في المنصة.', isRead: true },
-];
+let notifications: Notification[] = [];
 
 
 let currentUserId: string | null = null; 
