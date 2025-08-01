@@ -16,6 +16,7 @@ import {
   User as UserIcon,
   BookOpen,
   PanelLeft,
+  Bell,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -45,21 +46,25 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { db } from '@/lib/data';
 
 const menuItems = [
-    { href: '/admin/users', label: 'الرئيسية', icon: Users },
+    { href: '/admin/users', label: 'المستخدمون', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
+    { href: '/admin/notifications', label: 'الإشعارات', icon: Bell },
     { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
 ];
 
-const BottomNavItem = ({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: React.ElementType; isActive: boolean; }) => (
-    <Link href={href} className={`flex flex-col items-center justify-center gap-1 p-2 rounded-md text-xs w-full h-full ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
+const BottomNavItem = ({ href, label, icon: Icon, isActive, hasBadge }: { href: string; label: string; icon: React.ElementType; isActive: boolean; hasBadge?: boolean }) => (
+    <Link href={href} className={`relative flex flex-col items-center justify-center gap-1 p-2 rounded-md text-xs w-full h-full ${isActive ? 'text-primary' : 'text-muted-foreground'}`}>
         <Icon className="h-5 w-5 mb-0.5" />
         <span>{label}</span>
+        {hasBadge && <span className="absolute top-2 right-1/2 translate-x-3 w-2 h-2 rounded-full bg-primary"></span>}
     </Link>
 );
 
 const BottomNavBar = ({ items }: { items: { href: string; label: string; icon: React.ElementType; }[] }) => {
     const pathname = usePathname();
     const navItems = items.filter(item => item.href !== '/admin/settings');
+    const unreadNotifications = db.getNotifications().filter(n => !n.isRead).length > 0;
+    
     return (
         <div className="md:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t z-50">
             <div className="flex justify-around items-center h-16">
@@ -70,6 +75,7 @@ const BottomNavBar = ({ items }: { items: { href: string; label: string; icon: R
                         label={item.label}
                         icon={item.icon}
                         isActive={pathname === item.href}
+                        hasBadge={item.href === '/admin/notifications' && unreadNotifications}
                     />
                 ))}
             </div>
@@ -100,6 +106,8 @@ function AdminLayoutContent({
   const allMenuItems = [
     ...menuItems,
   ]
+  
+  const unreadNotifications = db.getNotifications().filter(n => !n.isRead).length > 0;
 
   const getPageTitle = () => {
       const currentItem = allMenuItems.find(item => item.href === pathname);
@@ -138,6 +146,9 @@ function AdminLayoutContent({
                                 <Link href={item.href} onClick={handleLinkClick}>
                                     <item.icon />
                                     <span>{item.label}</span>
+                                     {item.href === '/admin/notifications' && unreadNotifications && (
+                                        <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-sidebar-primary-foreground group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:right-1"></span>
+                                    )}
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

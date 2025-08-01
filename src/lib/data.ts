@@ -33,7 +33,7 @@ export type Code = {
 
 export type Notification = {
     id: string;
-    sender: { name: string; avatar: string };
+    sender: { id: string, name: string; avatar: string };
     time: string;
     type: 'approval_request' | 'new_registration' | 'general';
     title: string;
@@ -88,6 +88,12 @@ let sessions: Session[] = [
     { id: '1', teacher_id: '3', title: 'تسميع سورة البقرة', time: '8:00 م', listeners: 15, date: '2023-10-26', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
     { id: '2', teacher_id: '3', title: 'شرح أحكام النون الساكنة', time: '9:00 م', listeners: 22, date: '2023-10-27', status: 'active', session_link: '#', created_at: new Date().toISOString() },
     { id: '3', teacher_id: '4', title: 'مقدمة في علوم القرآن', time: '7:00 م', listeners: 30, date: '2023-10-28', status: 'ended', session_link: '#', created_at: new Date().toISOString() },
+];
+
+let notifications: Notification[] = [
+    { id: '1', sender: { id: '3', name: 'أحمد علي', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ 5 دقائق', type: 'approval_request', title: 'طلب موافقة على الوصف', details: 'طلب المعلم أحمد علي الموافقة على تحديث وصفه الشخصي.', isRead: false },
+    { id: '2', sender: { id: '4', name: 'فاطمة الزهراء', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ ساعة', type: 'approval_request', title: 'طلب موافقة على صورة الملف الشخصي', details: 'طلبت المعلمة فاطمة الزهراء الموافقة على تغيير صورتها الشخصية.', isRead: false },
+    { id: '3', sender: { id: '6', name: 'زينب محمد', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ ساعتين', type: 'new_registration', title: 'تسجيل طالب جديد', details: 'قام الطالب الجديد "زينب محمد" بالتسجيل في المنصة.', isRead: true },
 ];
 
 
@@ -224,10 +230,25 @@ export const db = {
     },
 
     // --- Notifications ---
-    getNotifications: (): Notification[] => [
-        { id: '1', sender: { name: 'أحمد علي', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ 5 دقائق', type: 'approval_request', title: 'طلب موافقة على الوصف', details: 'طلب المعلم أحمد علي الموافقة على تحديث وصفه الشخصي.', isRead: false },
-        { id: '2', sender: { name: 'فاطمة الزهراء', avatar: 'https://placehold.co/100x100.png' }, time: 'منذ ساعتين', type: 'new_registration', title: 'تسجيل طالب جديد', details: 'قام الطالب الجديد "خالد" بالتسجيل في المنصة.', isRead: true },
-    ],
+    getNotifications: (): Notification[] => {
+        return notifications.sort((a, b) => Number(b.id) - Number(a.id));
+    },
+    updateNotification: (id: string, action: 'approve' | 'reject' | 'read') => {
+        const index = notifications.findIndex(n => n.id === id);
+        if (index > -1) {
+            // In a real app, you'd update the teacher's profile or description status
+            // Here, we just remove the notification for simplicity after action
+            if (action === 'approve' || action === 'reject') {
+                notifications.splice(index, 1);
+            } else {
+                notifications[index].isRead = true;
+            }
+        }
+    },
+    markAllNotificationsAsRead: () => {
+        notifications.forEach(n => n.isRead = true);
+    },
+
 
     // --- Sessions ---
     getRecentSessions: (teacherId?: string): Session[] => {

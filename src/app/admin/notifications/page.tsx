@@ -1,60 +1,30 @@
 
 'use client'
 
+import React, { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Check, X, Eye } from 'lucide-react';
+import { Check, X, Eye, Loader2 } from 'lucide-react';
 import { db, Notification } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
 
-const allNotifications = db.getNotifications();
-
-export default function NotificationsPage() {
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>مركز الإشعارات</CardTitle>
-                <CardDescription>عرض جميع الإشعارات والطلبات الواردة.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Tabs defaultValue="all">
-                    <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
-                        <TabsList className="w-full sm:w-auto">
-                            <TabsTrigger value="all" className="flex-1">الكل</TabsTrigger>
-                            <TabsTrigger value="unread" className="flex-1">غير المقروءة</TabsTrigger>
-                            <TabsTrigger value="requests" className="flex-1">طلبات الموافقة</TabsTrigger>
-                        </TabsList>
-                         <Button variant="outline" size="sm" className="w-full sm:w-auto">تحديد الكل كمقروء</Button>
-                    </div>
-
-                    <TabsContent value="all">
-                        <NotificationList notifications={allNotifications} />
-                    </TabsContent>
-                    <TabsContent value="unread">
-                        <NotificationList notifications={allNotifications.filter(n => !n.isRead)} />
-                    </TabsContent>
-                    <TabsContent value="requests">
-                         <NotificationList notifications={allNotifications.filter(n => n.type === 'approval_request')} />
-                    </TabsContent>
-                </Tabs>
-            </CardContent>
-        </Card>
-    );
-}
-
-
-function NotificationList({ notifications }: { notifications: Notification[]}) {
+function NotificationList({ notifications, onAction, isLoading }: { notifications: Notification[], onAction: (id: string, action: 'approve' | 'reject' | 'read') => void, isLoading: boolean }) {
+    if (isLoading) {
+        return <div className="text-center p-8"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></div>;
+    }
+    
     return (
         <div className="space-y-4">
             {notifications.length > 0 ? notifications.map(notification => (
-                <NotificationCard key={notification.id} notification={notification} />
+                <NotificationCard key={notification.id} notification={notification} onAction={onAction} />
             )) : <p className="text-center text-muted-foreground py-8">لا توجد إشعارات لعرضها.</p>}
         </div>
     )
 }
 
-function NotificationCard({ notification }: { notification: Notification}) {
+function NotificationCard({ notification, onAction }: { notification: Notification, onAction: (id: string, action: 'approve' | 'reject' | 'read') => void }) {
     return (
         <div className={`p-4 rounded-lg flex items-start gap-4 transition-colors ${!notification.isRead ? 'bg-primary/5' : 'bg-transparent hover:bg-muted/50'}`}>
             <Avatar className="h-12 w-12 border">
@@ -70,11 +40,11 @@ function NotificationCard({ notification }: { notification: Notification}) {
                 <p className="text-sm text-muted-foreground mt-1">{notification.details}</p>
                 {notification.type === 'approval_request' && (
                      <div className="flex flex-col sm:flex-row gap-2 mt-3">
-                        <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
+                        <Button size="sm" variant="default" className="bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto" onClick={() => onAction(notification.id, 'approve')}>
                             <Check className="ml-1 h-4 w-4" />
                             موافقة
                         </Button>
-                         <Button size="sm" variant="destructive" className="w-full sm:w-auto">
+                         <Button size="sm" variant="destructive" className="w-full sm:w-auto" onClick={() => onAction(notification.id, 'reject')}>
                             <X className="ml-1 h-4 w-4" />
                             رفض
                         </Button>
@@ -89,3 +59,81 @@ function NotificationCard({ notification }: { notification: Notification}) {
         </div>
     )
 }
+
+
+export default function NotificationsPage() {
+    const [notifications, setNotifications] = useState<Notification[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const { toast } = useToast();
+    
+    const fetchNotifications = () => {
+        setIsLoading(true);
+        // Simulate network delay
+        setTimeout(() => {
+            setNotifications(db.getNotifications());
+            setIsLoading(false);
+        }, 300);
+    }
+    
+    useEffect(() => {
+        fetchNotifications();
+    }, []);
+
+    const handleAction = (id: string, action: 'approve' | 'reject' | 'read') => {
+        db.updateNotification(id, action);
+        
+        let toastMessage = '';
+        if (action === 'approve') toastMessage = 'تمت الموافقة على الطلب بنجاح.';
+        if (action === 'reject') toastMessage = 'تم رفض الطلب.';
+        
+        if (toastMessage) {
+            toast({
+                title: 'تم تنفيذ الإجراء',
+                description: toastMessage,
+                className: 'bg-green-600 text-white',
+            });
+        }
+        
+        fetchNotifications();
+    };
+
+    const markAllAsRead = () => {
+        db.markAllNotificationsAsRead();
+        toast({ title: 'تم تحديد جميع الإشعارات كمقروءة.' });
+        fetchNotifications();
+    };
+    
+    const unreadCount = notifications.filter(n => !n.isRead).length;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>مركز الإشعارات</CardTitle>
+                <CardDescription>عرض جميع الإشعارات والطلبات الواردة.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Tabs defaultValue="all">
+                    <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                        <TabsList className="w-full sm:w-auto">
+                            <TabsTrigger value="all" className="flex-1">الكل ({notifications.length})</TabsTrigger>
+                            <TabsTrigger value="unread" className="flex-1">غير المقروءة ({unreadCount})</TabsTrigger>
+                            <TabsTrigger value="requests" className="flex-1">طلبات الموافقة ({notifications.filter(n => n.type === 'approval_request').length})</TabsTrigger>
+                        </TabsList>
+                         <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={markAllAsRead} disabled={unreadCount === 0}>تحديد الكل كمقروء</Button>
+                    </div>
+
+                    <TabsContent value="all">
+                        <NotificationList notifications={notifications} onAction={handleAction} isLoading={isLoading} />
+                    </TabsContent>
+                    <TabsContent value="unread">
+                        <NotificationList notifications={notifications.filter(n => !n.isRead)} onAction={handleAction} isLoading={isLoading} />
+                    </TabsContent>
+                    <TabsContent value="requests">
+                         <NotificationList notifications={notifications.filter(n => n.type === 'approval_request')} onAction={handleAction} isLoading={isLoading} />
+                    </TabsContent>
+                </Tabs>
+            </CardContent>
+        </Card>
+    );
+}
+
