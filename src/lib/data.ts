@@ -1,6 +1,5 @@
 
 
-
 // This is a mock database for development purposes.
 // It simulates a real database by storing data in memory.
 
@@ -42,6 +41,11 @@ export type Notification = {
     title: string;
     details: string;
     isRead: boolean;
+    payload?: { // To hold data for approval requests
+        type: 'description' | 'avatar',
+        oldData: any,
+        newData: any,
+    }
 };
 
 export type Session = {
@@ -71,8 +75,8 @@ export type Teacher = User & {
 let users: User[] = [
     { id: '1', name: 'الأدمن الرئيسي', email: 'admin@example.com', phone: '01000000000', type: 'admin', status: 'active', created_at: '2023-01-01T10:00:00Z', avatar_url: '/image/logo.png' },
     { id: '2', name: 'محمد عبدالله', email: 'student@example.com', phone: '01111111111', type: 'student', status: 'active', created_at: '2024-05-15T11:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2024-03-20T12:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص...', descriptionStatus: 'approved', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
-    { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2024-04-10T13:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة...', descriptionStatus: 'pending', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '3', name: 'أحمد علي', email: 'teacher@example.com', phone: '01222222222', type: 'teacher', status: 'active', created_at: '2024-03-20T12:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تجويد وقراءات', description: 'معلم متخصص في القرآن الكريم وعلومه، حاصل على إجازات متعددة وله خبرة طويلة في تدريس التجويد والقراءات للطلاب من مختلف الأعمار والمستويات.', descriptionStatus: 'approved', achievements: ['إجازة في القراءات'], isFollowing: true, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
+    { id: '4', name: 'فاطمة الزهراء', email: 'teacher2@example.com', phone: '01555555555', type: 'teacher', status: 'active', created_at: '2024-04-10T13:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تفسير وعلوم قرآن', description: 'معلمة متخصصة في علوم القرآن والتفسير، بخبرة تمتد لأكثر من 5 سنوات في التدريس عبر الإنترنت. حاصلة على درجة الماجستير في التفسير وعلوم القرآن. أسلوبها في التدريس يركز على الفهم العميق للآيات وتطبيقها في الحياة اليومية.', descriptionStatus: 'pending', achievements: ['دكتوراة في التفسير'], isFollowing: false, subscription_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()  },
     { id: '5', name: 'علي حسن', email: 'student2@example.com', phone: '01012345678', type: 'student', status: 'active', created_at: '2024-06-01T14:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString() },
     { id: '6', name: 'زينب محمد', email: 'student3@example.com', phone: '01198765432', type: 'student', status: 'pending', created_at: '2024-06-10T15:00:00Z', avatar_url: 'https://placehold.co/100x100.png', subscription_end_date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString() },
     { id: '7', name: 'خالد إبراهيم', email: 'teacher3@example.com', phone: '01234567890', type: 'teacher', status: 'pending', created_at: '2024-05-25T16:00:00Z', avatar_url: 'https://placehold.co/100x100.png', specialty: 'تحفيظ وتلقين', description: 'معلم لتحفيظ الأطفال.', descriptionStatus: 'rejected', achievements: [], isFollowing: false, subscription_end_date: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString() },
@@ -228,24 +232,74 @@ export const db = {
         codes = codes.filter(c => c.code !== code);
     },
 
-    // --- Notifications ---
+    // --- Notifications & Approvals ---
+    createChangeRequest: (teacherId: string, type: 'avatar' | 'description', data: any) => {
+        const teacher = users.find(u => u.id === teacherId);
+        if (!teacher) return;
+        
+        const newNotification: Notification = {
+            id: String(Date.now()),
+            sender: { id: teacherId, name: teacher.name, avatar: teacher.avatar_url },
+            time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+            type: 'approval_request',
+            title: `طلب تحديث ${type === 'avatar' ? 'الصورة الشخصية' : 'الوصف'}`,
+            details: '',
+            isRead: false,
+            payload: {
+                type: type,
+                oldData: {
+                    description: teacher.description,
+                    avatar_url: teacher.avatar_url,
+                },
+                newData: {
+                    description: data.description,
+                    avatar_url: data.avatar_url,
+                }
+            }
+        };
+
+        if (type === 'description') {
+            newNotification.payload!.newData.description = data.description;
+        } else {
+            newNotification.payload!.newData.avatar_url = data.avatar_url;
+        }
+
+        notifications.unshift(newNotification);
+
+        // Set teacher's profile to pending
+        teacher.descriptionStatus = 'pending';
+    },
     getNotifications: (): Notification[] => {
         return notifications.sort((a, b) => Number(b.id) - Number(a.id));
     },
-    updateNotification: (id: string, action: 'approve' | 'reject' | 'read') => {
+    updateNotification: (id: string, action: 'approve' | 'reject', payload?: any) => {
         const index = notifications.findIndex(n => n.id === id);
         if (index > -1) {
-            // In a real app, you'd update the teacher's profile or description status
-            // Here, we just remove the notification for simplicity after action
-            if (action === 'approve' || action === 'reject') {
-                notifications.splice(index, 1);
-            } else {
-                notifications[index].isRead = true;
+            const teacherId = notifications[index].sender.id;
+            const teacher = users.find(u => u.id === teacherId);
+
+            if (teacher) {
+                if (action === 'approve') {
+                    if (payload.type === 'description') {
+                        teacher.description = payload.newData.description;
+                        teacher.descriptionStatus = 'approved';
+                    } else if (payload.type === 'avatar') {
+                        teacher.avatar_url = payload.newData.avatar_url;
+                        teacher.descriptionStatus = 'approved'; // Assuming avatar approval also means profile is fine
+                    }
+                } else if (action === 'reject') {
+                    teacher.descriptionStatus = 'rejected';
+                }
             }
+            notifications.splice(index, 1);
         }
     },
     markAllNotificationsAsRead: () => {
-        notifications.forEach(n => n.isRead = true);
+        notifications.forEach(n => {
+             if (n.type !== 'approval_request') {
+                n.isRead = true;
+            }
+        });
     },
 
 
@@ -305,7 +359,7 @@ export const db = {
     },
     getTeacherStats: (teacherId: string) => {
         const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-        const sessionsThisWeek = sessions.filter(s => s.teacher_id === teacherId && new Date(s.created_at) >= weekAgo).length;
+        const sessionsThisWeek = sessions.filter(s => s.teacher_id === teacherId && s.date && new Date(s.date) >= weekAgo).length;
         const totalSessions = sessions.filter(s => s.teacher_id === teacherId).length;
         const followers = db.getStudents(teacherId).filter(s => s.isFollower).length;
 

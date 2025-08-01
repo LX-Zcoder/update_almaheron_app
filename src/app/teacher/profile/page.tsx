@@ -56,6 +56,7 @@ export default function TeacherProfilePage() {
     
      useEffect(() => {
         const fetchUser = () => {
+            setPageIsLoading(true);
             const currentUser = db.getCurrentUser();
             if (currentUser && currentUser.type === 'teacher') {
                 setTeacher(currentUser);
@@ -102,20 +103,30 @@ export default function TeacherProfilePage() {
         }
     };
     
-    const handleChangeRequest = async (field: keyof User | 'description' | 'avatar_url') => {
+    const handleChangeRequest = async (field: 'description' | 'avatar_url') => {
         if (!teacher) return;
         setIsLoading(true);
         
-        let updatePayload: Partial<User> = {};
+        let updateData;
+        let changeType;
+
         if (field === 'description') {
-            updatePayload = { description: tempData.description, descriptionStatus: 'pending' };
-        } else if (field === 'avatar_url') {
-            updatePayload = { avatar_url: avatarPreview || teacher.avatar_url, descriptionStatus: 'pending' };
+            updateData = { 
+                description: tempData.description,
+                oldDescription: teacher.description 
+            };
+            changeType = 'description';
+        } else { // avatar_url
+            updateData = { 
+                avatar_url: avatarPreview,
+                oldAvatarUrl: teacher.avatar_url
+            };
+            changeType = 'avatar';
         }
 
         try {
-            await db.updateUser({ id: teacher.id, ...updatePayload });
-            setTeacher(prev => prev ? { ...prev, ...updatePayload } : null);
+            db.createChangeRequest(teacher.id, changeType, updateData);
+            setTeacher(prev => prev ? { ...prev, descriptionStatus: 'pending' } : null);
              toast({
                 title: "تم إرسال طلب التغيير بنجاح",
                 description: "طلبك قيد المراجعة من قبل الإدارة.",
@@ -127,6 +138,7 @@ export default function TeacherProfilePage() {
        
         setIsLoading(false);
         setEditingField(null);
+        setTempData({});
     };
 
     const handleEditClick = (field: keyof User | 'password' | 'description') => {
@@ -178,7 +190,7 @@ export default function TeacherProfilePage() {
                     fieldComponent = <Input type="tel" defaultValue={tempData.phone} onChange={(e) => setTempData(p => ({...p, phone: e.target.value}))} />;
                     onSaveHandler = () => handleSave('phone');
                     break;
-                case 'description': // Assuming description is a field on teacher user
+                case 'description':
                      title = 'تعديل الوصف المهني';
                     fieldComponent = <Textarea rows={6} defaultValue={(teacher as any).description} onChange={(e) => setTempData(p => ({...p, description: e.target.value}))} />;
                     isChangeReq = true;
