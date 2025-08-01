@@ -18,19 +18,6 @@ const { monthlyRegistrations, userDistribution } = db.getDashboardData();
 
 const COLORS = ['#1E3A8A', '#10B981', '#F59E0B']; // Primary, Accent, Yellow
 
-const RADIAN = Math.PI / 180;
-const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, index, name }: any) => {
-  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-  const x = cx + radius * Math.cos(-midAngle * RADIAN);
-  const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-  return (
-    <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central">
-      {`${name} ${(percent * 100).toFixed(0)}%`}
-    </text>
-  );
-};
-
 export default function AdminDashboard() {
     return (
         <div className="space-y-6">
@@ -84,7 +71,6 @@ export default function AdminDashboard() {
                                     cx="50%"
                                     cy="50%"
                                     labelLine={false}
-                                    label={renderCustomizedLabel}
                                     outerRadius={100}
                                     fill="#8884d8"
                                     dataKey="value"
