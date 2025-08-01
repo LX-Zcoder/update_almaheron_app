@@ -280,7 +280,7 @@ export const db = {
     createChangeRequest: (teacherId: string, type: 'avatar' | 'description', data: { description?: string, oldDescription?: string, avatar_url?: string, oldAvatarUrl?: string }) => {
         const state = getState();
         const teacherIndex = state.users.findIndex((u: User) => u.id === teacherId);
-        if (teacherIndex === -1) return;
+        if (teacherIndex === -1) throw new Error("Teacher not found");
 
         const teacher = state.users[teacherIndex];
 
@@ -300,22 +300,21 @@ export const db = {
         };
 
         if (type === 'description') {
-            newNotification.payload!.oldData.description = data.oldDescription;
-            newNotification.payload!.newData.description = data.description;
+            newNotification.payload!.oldData = { description: data.oldDescription };
+            newNotification.payload!.newData = { description: data.description };
         } else { // avatar
-            newNotification.payload!.oldData.avatar_url = data.oldAvatarUrl;
-            newNotification.payload!.newData.avatar_url = data.avatar_url;
+            newNotification.payload!.oldData = { avatar_url: data.oldAvatarUrl };
+            newNotification.payload!.newData = { avatar_url: data.avatar_url };
         }
 
-        // Add notification and update teacher status
-        state.notifications.unshift(newNotification);
         state.users[teacherIndex].descriptionStatus = 'pending';
+        state.notifications.unshift(newNotification);
 
-        // Save the updated state
         setState(state);
     },
     getNotifications: (): Notification[] => {
         const state = getState();
+        if (!state.notifications) state.notifications = [];
         return state.notifications.sort((a: Notification, b: Notification) => Number(b.id) - Number(a.id));
     },
     updateNotification: (id: string, action: 'approve' | 'reject', payload?: any) => {

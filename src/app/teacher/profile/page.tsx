@@ -108,32 +108,31 @@ export default function TeacherProfilePage() {
         setIsLoading(true);
         
         let updateData;
-        let changeType;
+        let changeType: 'description' | 'avatar' = field === 'description' ? 'description' : 'avatar';
 
         if (field === 'description') {
             updateData = { 
                 description: tempData.description,
                 oldDescription: teacher.description 
             };
-            changeType = 'description';
         } else { // avatar_url
             updateData = { 
                 avatar_url: avatarPreview,
                 oldAvatarUrl: teacher.avatar_url
             };
-            changeType = 'avatar';
         }
 
         try {
             db.createChangeRequest(teacher.id, changeType, updateData);
-            setTeacher(prev => prev ? { ...prev, descriptionStatus: 'pending' } : null);
-             toast({
+            const updatedTeacher = db.getUserById(teacher.id); // Re-fetch user to get updated status
+            setTeacher(updatedTeacher || null);
+            toast({
                 title: "تم إرسال طلب التغيير بنجاح",
                 description: "طلبك قيد المراجعة من قبل الإدارة.",
                 className: "bg-blue-600 border-blue-600 text-white",
-            })
-        } catch (e) {
-            toast({ title: "حدث خطأ", variant: 'destructive' });
+            });
+        } catch (e: any) {
+            toast({ title: "حدث خطأ", description: e.message, variant: 'destructive' });
         }
        
         setIsLoading(false);
@@ -234,7 +233,7 @@ export default function TeacherProfilePage() {
                             <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} />
                         </div>
                         {tempData.avatar_url && (
-                             <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar_url')}>
+                             <Button variant="outline" size="sm" onClick={() => handleChangeRequest('avatar_url')} disabled={isLoading}>
                                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إرسال طلب تغيير الصورة'}
                              </Button>
                         )}
