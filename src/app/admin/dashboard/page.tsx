@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Users, Ticket, User as UserIcon, UserCheck } from 'lucide-react';
 import { db } from '@/lib/data';
 
@@ -14,7 +14,11 @@ const statCards = [
     { title: 'المعلمين', value: db.getUsers().filter(u => u.type === 'teacher').length, icon: UserCheck, color: 'bg-purple-500' },
 ];
 
-const { monthlyRegistrations, userDistribution } = db.getDashboardData();
+const userDistribution = [
+    { name: 'الطلاب', value: db.getUsers().filter(u => u.type === 'student').length },
+    { name: 'المعلمين', value: db.getUsers().filter(u => u.type === 'teacher').length },
+    { name: 'الأدمن', value: db.getUsers().filter(u => u.type === 'admin').length },
+];
 
 const COLORS = ['#1E3A8A', '#10B981', '#F59E0B']; // Primary, Accent, Yellow
 
@@ -39,27 +43,8 @@ export default function AdminDashboard() {
             </div>
 
             {/* Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>التسجيلات الشهرية (آخر 6 أشهر)</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <ResponsiveContainer width="100%" height={300}>
-                            <LineChart data={monthlyRegistrations}>
-                                <CartesianGrid strokeDasharray="3 3" />
-                                <XAxis dataKey="name" />
-                                <YAxis />
-                                <Tooltip />
-                                <Legend />
-                                <Line type="monotone" dataKey="students" name="الطلاب" stroke="#1E3A8A" strokeWidth={2} />
-                                <Line type="monotone" dataKey="teachers" name="المعلمين" stroke="#10B981" strokeWidth={2} />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </CardContent>
-                </Card>
-
-                <Card>
+            <div className="flex justify-center">
+                <Card className="w-full lg:w-1/2">
                     <CardHeader>
                         <CardTitle>توزيع المستخدمين</CardTitle>
                     </CardHeader>
@@ -70,7 +55,6 @@ export default function AdminDashboard() {
                                     data={userDistribution}
                                     cx="50%"
                                     cy="50%"
-                                    labelLine={false}
                                     outerRadius={100}
                                     fill="#8884d8"
                                     dataKey="value"
