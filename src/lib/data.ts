@@ -290,39 +290,4 @@ export const db = {
         sessionsThisWeek: 3,
         dailyAverage: '25 د'
     }),
-    
-    // --- Admin Dashboard ---
-    getAdminDashboardStats: () => {
-        const students = users.filter(u => u.type === 'student').length;
-        const teachers = users.filter(u => u.type === 'teacher').length;
-        const admins = users.filter(u => u.type === 'admin').length;
-
-        const monthlyRegistrationsData = users.reduce((acc, user) => {
-            const month = new Date(user.created_at).toLocaleString('ar-EG', { month: 'long' });
-            if (!acc[month]) {
-                acc[month] = { month, students: 0, teachers: 0 };
-            }
-            if (user.type === 'student') {
-                acc[month].students++;
-            } else if (user.type === 'teacher') {
-                acc[month].teachers++;
-            }
-            return acc;
-        }, {} as { [key: string]: { month: string; students: number; teachers: number } });
-
-        const monthlyRegistrations = Object.values(monthlyRegistrationsData).slice(-6);
-
-        return {
-            totalUsers: users.length,
-            totalCodes: codes.length,
-            totalStudents: students,
-            totalTeachers: teachers,
-            monthlyRegistrations,
-            userDistribution: [
-                { name: 'طلاب', value: students, fill: 'hsl(var(--chart-1))' },
-                { name: 'معلمين', value: teachers, fill: 'hsl(var(--chart-2))' },
-                { name: 'أدمن', value: admins, fill: 'hsl(var(--chart-3))' },
-            ]
-        };
-    },
 };

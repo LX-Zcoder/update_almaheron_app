@@ -45,8 +45,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { db } from '@/lib/data';
 
 const menuItems = [
-    { href: '/admin/dashboard', label: 'الرئيسية', icon: Home },
-    { href: '/admin/users', label: 'المستخدمين', icon: Users },
+    { href: '/admin/users', label: 'الرئيسية', icon: Users },
     { href: '/admin/codes', label: 'الأكواد', icon: Ticket },
     { href: '/admin/settings', label: 'الإعدادات', icon: Settings },
 ];
