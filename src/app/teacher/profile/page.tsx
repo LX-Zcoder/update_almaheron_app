@@ -30,6 +30,16 @@ function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest 
     )
 }
 
+const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50">
+        <div>
+            <p className="font-semibold">{label}</p>
+            {value && <p className="text-sm text-muted-foreground">{value}</p>}
+        </div>
+        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+    </button>
+);
+
 export default function TeacherProfilePage() {
     const [view, setView] = useState('main'); // 'main', 'personal', 'security'
     const [editingField, setEditingField] = useState<string | null>(null); // 'fullName', 'email', 'phone', 'description', 'password'
@@ -259,3 +269,5 @@ export default function TeacherProfilePage() {
         </div>
     );
 }
+
+    
