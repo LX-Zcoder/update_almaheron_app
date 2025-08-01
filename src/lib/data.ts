@@ -1,4 +1,5 @@
 
+
 // This is a mock database for development purposes.
 // It simulates a real database by storing data in memory.
 // It uses localStorage to persist data across browser tabs and sessions.
@@ -109,9 +110,13 @@ function getState() {
             return JSON.parse(storedState);
         } catch (e) {
             console.error("Failed to parse state from localStorage", e);
+            // If parsing fails, reset to a clean state
+            localStorage.setItem('mockDbState', JSON.stringify(initialState));
             return initialState;
         }
     }
+    // If no state is in localStorage, initialize it
+    localStorage.setItem('mockDbState', JSON.stringify(initialState));
     return initialState;
 }
 
@@ -272,43 +277,41 @@ export const db = {
     },
 
     // --- Notifications & Approvals ---
-    createChangeRequest: (teacherId: string, type: 'avatar' | 'description', data: any) => {
+    createChangeRequest: (teacherId: string, type: 'avatar' | 'description', data: { description?: string, oldDescription?: string, avatar_url?: string, oldAvatarUrl?: string }) => {
         const state = getState();
-        const teacher = state.users.find((u: User) => u.id === teacherId);
-        if (!teacher) return;
-        
+        const teacherIndex = state.users.findIndex((u: User) => u.id === teacherId);
+        if (teacherIndex === -1) return;
+
+        const teacher = state.users[teacherIndex];
+
         const newNotification: Notification = {
             id: String(Date.now()),
             sender: { id: teacherId, name: teacher.name, avatar: teacher.avatar_url },
             time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
             type: 'approval_request',
             title: `طلب تحديث ${type === 'avatar' ? 'الصورة الشخصية' : 'الوصف'}`,
-            details: '',
+            details: `قام المعلم ${teacher.name} بطلب تحديث.`,
             isRead: false,
             payload: {
                 type: type,
-                oldData: {
-                    description: teacher.description,
-                    avatar_url: teacher.avatar_url,
-                },
-                newData: {}
+                oldData: {},
+                newData: {},
             }
         };
 
         if (type === 'description') {
+            newNotification.payload!.oldData.description = data.oldDescription;
             newNotification.payload!.newData.description = data.description;
-        } else {
+        } else { // avatar
+            newNotification.payload!.oldData.avatar_url = data.oldAvatarUrl;
             newNotification.payload!.newData.avatar_url = data.avatar_url;
         }
 
+        // Add notification and update teacher status
         state.notifications.unshift(newNotification);
-        teacher.descriptionStatus = 'pending';
-        
-        const index = state.users.findIndex((u: User) => u.id === teacherId);
-        if (index !== -1) {
-            state.users[index] = teacher;
-        }
+        state.users[teacherIndex].descriptionStatus = 'pending';
 
+        // Save the updated state
         setState(state);
     },
     getNotifications: (): Notification[] => {
