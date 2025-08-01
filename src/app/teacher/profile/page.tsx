@@ -13,6 +13,17 @@ import { useToast } from '@/hooks/use-toast';
 import { db, User } from '@/lib/data';
 import Loading from '@/app/loading';
 
+const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
+    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50">
+        <div>
+            <p className="font-semibold">{label}</p>
+            {value && <p className="text-sm text-muted-foreground">{value}</p>}
+        </div>
+        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+    </button>
+);
+
+
 function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest = false, isLoading = false }: { title: string, onSave: () => void, onCancel: () => void, children: ReactNode, isChangeRequest?: boolean, isLoading?: boolean }) {
     return (
         <div className="p-4">
@@ -29,16 +40,6 @@ function EditableFieldView({ title, onSave, onCancel, children, isChangeRequest 
         </div>
     )
 }
-
-const SettingsListItem = ({ label, value, onClick }: { label: string, value?: string, onClick: () => void }) => (
-    <button onClick={onClick} className="flex items-center justify-between w-full text-right p-4 border-b transition-colors hover:bg-muted/50">
-        <div>
-            <p className="font-semibold">{label}</p>
-            {value && <p className="text-sm text-muted-foreground">{value}</p>}
-        </div>
-        <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-    </button>
-);
 
 export default function TeacherProfilePage({ teacher: initialTeacher }: { teacher: User }) {
     const [view, setView] = useState('main'); // 'main', 'personal', 'security'
@@ -264,5 +265,3 @@ export default function TeacherProfilePage({ teacher: initialTeacher }: { teache
         </div>
     );
 }
-
-    
