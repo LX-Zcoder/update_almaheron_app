@@ -75,7 +75,6 @@ export default function AdminDashboard() {
                                     fill="#8884d8"
                                     dataKey="value"
                                     nameKey="name"
-                                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                                 >
                                     {userDistribution.map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -91,3 +90,4 @@ export default function AdminDashboard() {
         </div>
     );
 }
+
